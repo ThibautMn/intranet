@@ -1,0 +1,37 @@
+"""
+mapping brèves
+"""
+
+from sqlalchemy.dialects.postgresql import TSVECTOR
+
+from server import db
+
+
+class Breve(db.Model):
+    """
+    Brève (actualité courte) rédigée en Markdown, publiée dans un dépôt.
+    """
+    __tablename__ = "breve"
+    id = db.Column(db.Integer, primary_key=True)
+    # fil dans lequel la brève est publiée : "index" (accueil) ou un service
+    depot = db.Column(db.Unicode(50), nullable=False, index=True)
+    titre = db.Column(db.Unicode(255), nullable=False)
+    # source Markdown
+    contenu = db.Column(db.UnicodeText, nullable=False, server_default="")
+    auteur = db.Column(db.Unicode(150))
+    date_publication = db.Column(
+        db.DateTime(timezone=True),
+        nullable=False,
+        server_default=db.func.now(),
+        index=True)
+    # index plein texte, calculé par PostgreSQL (le titre pèse plus que le contenu)
+    recherche = db.Column(
+        TSVECTOR,
+        db.Computed(
+            "setweight(to_tsvector('french', coalesce(titre, '')), 'A') || "
+            "setweight(to_tsvector('french', coalesce(contenu, '')), 'B')",
+            persisted=True))
+
+    __table_args__ = (
+        db.Index("ix_breve_recherche", "recherche", postgresql_using="gin"),
+    )

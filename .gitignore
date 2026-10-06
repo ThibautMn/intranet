@@ -21,3 +21,4 @@ backend/config.py
 frontend/node_modules/
 frontend/dist/
 frontend/src/config.js
+.vscode/
