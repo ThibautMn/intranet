@@ -11,3 +11,13 @@ CLAUDE.md
 .claude/settings.local.json
 .claude/memory
 env.yaml
+todo.md
+# Nouvelle structure (backend / frontend / installation)
+installation/config_installation.yaml
+installation/deploy/*.service
+installation/deploy/*.nginx.conf
+backend/venv/
+backend/config.py
+frontend/node_modules/
+frontend/dist/
+frontend/src/config.js

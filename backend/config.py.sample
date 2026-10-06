@@ -1,0 +1,32 @@
+'''
+Fichier de configuration générale de l'application
+
+Copier ce fichier en config.py (non versionné) et renseigner les valeurs.
+En production, config.py est généré par installation/install.sh à partir de
+installation/config_installation.yaml.
+'''
+
+# Chaîne de connexion à la base de données PostgreSQL
+SQLALCHEMY_DATABASE_URI = 'postgresql://intranet:motdepasse@localhost:5432/intranet'
+SQLALCHEMY_TRACK_MODIFICATIONS = False
+
+# Clé secrète servant à signer les jetons de session.
+# Doit être une longue chaîne aléatoire ; la modifier déconnecte tous les utilisateurs.
+SECRET_KEY = 'changer-cette-cle'
+
+# Origines autorisées à appeler l'API depuis un navigateur (serveur de dev Vite).
+# Liste vide en production, où le front et l'API sont servis sous le même domaine.
+CORS_ORIGINS = ['http://localhost:5173', 'http://127.0.0.1:5173']
+
+# Dossier des fichiers téléversés, relatif au dossier backend/
+UPLOAD_DIR = 'static/upload'
+
+# Nom d'hôte du serveur LDAP (Active Directory) utilisé pour l'authentification
+LDAP_SERVER = 'ldap.exemple.int'
+# Format de l'identifiant envoyé au LDAP : domaine NTLM suivi du login
+LDAP_PREFIX = 'DOMAINE\\%s'
+# Compte de service LDAP utilisé pour lister les agents
+LDAP_USER = 'compte-de-service'
+LDAP_PASS = 'mot-de-passe'
+# Branche de l'annuaire dans laquelle les agents sont recherchés
+LDAP_BASE_PATH = 'ou=Personnel,dc=exemple,dc=int'

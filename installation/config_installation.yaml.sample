@@ -1,0 +1,90 @@
+# =====================================================================
+# Intranet — configuration d'installation (serveur de production)
+# =====================================================================
+#
+# Copier ce fichier en `installation/config_installation.yaml` (ignoré
+# par git car il contiendra des mots de passe) puis remplir CHAQUE
+# valeur avant de lancer `./installation/install.sh`.
+#
+#     cp installation/config_installation.yaml.sample installation/config_installation.yaml
+#
+# Format volontairement simple : `cle: valeur` sur une ligne, pas de
+# listes ni de structures imbriquées (install.sh le relit avec un petit
+# parseur maison, sans dépendance PyYAML). Les commentaires commencent
+# par #. Les chaînes peuvent être mises entre guillemets ou non ; pas de
+# caractère # dans une valeur non entourée de guillemets.
+
+# --- Réseau / domaine ---------------------------------------------------
+
+# Nom de domaine (ou IP) du serveur, SANS schéma, port ni chemin.
+# nginx sert le front à la racine et relaie /api/ vers le back.
+domain: "intranet.exemple.org"
+
+# URL publique complète par laquelle le NAVIGATEUR joint l'intranet,
+# sans / final. L'API est appelée sur <public_url>/api.
+public_url: "https://intranet.exemple.org"
+
+# HTTPS fait par un reverse proxy EN AMONT qui relaie vers ce serveur en
+# HTTP : mettre true et laisser ssl_certificate vide ; nginx écoute
+# alors en HTTP sur le port 80.
+behind_proxy: false
+
+# Certificat TLS (chemins sur le serveur, lisibles par nginx/root).
+# Renseignés → nginx sert en https (443, le port 80 redirige).
+# Vides → tout en HTTP.
+ssl_certificate: ""
+ssl_certificate_key: ""
+
+# --- Proxy sortant ------------------------------------------------------
+# Proxy HTTP à utiliser par pip et npm pendant l'installation, si le
+# serveur n'a pas d'accès direct à Internet. Laisser vide sinon.
+# Exemple : "http://proxy.exemple.int:3128"
+http_proxy: ""
+https_proxy: ""
+# Hôtes à joindre sans passer par le proxy, séparés par des virgules.
+no_proxy: "localhost,127.0.0.1"
+
+# --- Back-end (gunicorn) ------------------------------------------------
+
+# IP/port d'écoute de gunicorn. 127.0.0.1 : seul nginx, sur la même
+# machine, y accède.
+back_listen_ip: "127.0.0.1"
+back_port: 5001
+gunicorn_workers: 4
+
+# Clé secrète servant à signer les jetons de session. Longue chaîne
+# aléatoire, par exemple : python3 -c "import secrets; print(secrets.token_hex(32))"
+secret_key: ""                         # OBLIGATOIRE
+
+# --- Base de données PostgreSQL -----------------------------------------
+
+db_host: "localhost"
+db_port: 5432
+db_name: "intranet"
+db_user: "intranet"
+db_password: ""                        # OBLIGATOIRE
+
+# Si true, install.sh crée le rôle et la base ci-dessus via
+# `sudo -u postgres psql` (PostgreSQL doit tourner sur cette machine).
+# Mettre false si la base est déjà provisionnée.
+create_db: false
+
+# --- Authentification LDAP ----------------------------------------------
+
+# Nom d'hôte du serveur LDAP (Active Directory).
+ldap_server: ""
+# Format de l'identifiant envoyé au LDAP : domaine NTLM suivi du login (%s).
+ldap_prefix: 'DOMAINE\%s'
+# Compte de service utilisé pour lister les agents.
+ldap_user: ""
+ldap_pass: ""
+# Branche de l'annuaire dans laquelle les agents sont recherchés.
+ldap_base_path: "ou=Personnel,dc=exemple,dc=int"
+
+# --- Système ------------------------------------------------------------
+
+# Répertoire où le dépôt est déployé sur le serveur de prod.
+install_dir: "/opt/intranet"
+
+# Utilisateur système sous lequel tourne le service.
+system_user: "intranet"
