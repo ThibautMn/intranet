@@ -1,0 +1,46 @@
+{% extends "edit_layout.htm" %}
+
+{% block head_compl %}
+    <script src="/static/node_modules/vue/dist/vue.min.js"></script>
+    <script src="/static/node_modules/axios/dist/axios.min.js"></script>
+    <script>
+files = {{ files|safe }};
+    </script>
+{% endblock %}
+
+{% block content %}
+<div class="edit-form">
+    <h1>Édition de page</h1>
+    <div class="form" id="editform">
+    <form method="post">
+        <div class="form-group">
+            <label for="nom_page">Nom de la page</label>
+            <input class="form-control"
+                type="text"
+                id="nom_page"
+                name="nom_page"
+                value="{{ nom_page }}"
+                />
+        </div>
+        <div class="form-group">
+            <input type="checkbox" name="log_modif" id="log_modif" checked />
+            <label for="log_modif"> Signaler les modifications en première page</label>
+        </div>
+        <div class="form-group">
+            <label for="contenu">Contenu</label>
+            <editor
+                :add-upload="true"
+                pagename="{{ nom_page }}"
+                name="contenu"
+                target="/previsualize"
+                init="{{ contenu }}"></editor>
+        </div>
+        <div>
+            <input class="btn btn-success pull-right" type="submit" value="Envoyer"></input>
+        </div>
+    </form>
+    </div>
+</div>
+
+<script src="/static/js/form_compl.js"></script>
+{% endblock %}

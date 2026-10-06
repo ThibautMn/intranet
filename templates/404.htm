@@ -1,0 +1,16 @@
+{% extends "layout.htm" %}
+
+{% block content %}
+    <div>
+        <div class="panel panel-default">
+            <div class="panel-heading">Cette page n'existe pas !</div>
+            <div class="panel-body">
+                <p>Si vous avez entré directement l'adresse, vérifiez qu'il n'y a pas de coquille.</p>
+                </p>Si vous avez suivi un lien, alors ce lien était cassé. Merci de le signaler à qui de droit.</p>
+                <p>Si tout vous paraît normal, c'est que vous allez bientôt cliquer sur le lien ci-dessous.</p>
+                <p><a href="{{ url_for("admin.edit_page", pagename=pagename) }}">Je veux créer cette page !</a></p>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+

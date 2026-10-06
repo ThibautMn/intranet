@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="utf8" />
+        <link rel="stylesheet" href="/static/node_modules/bootstrap/dist/css/bootstrap.css" />
+        <link rel="stylesheet" href="/static/css/style.css" />
+        <title>Intranet - {{pagename}}</title>
+        {% block head_compl %}{% endblock %}
+    </head>
+    <body>
+        <nav class="topmenu print-hidden">
+            {% include 'menu.htm' %}
+            {% include 'nav_compl.htm' %}
+        </nav>
+        <div class="print-hidden">
+            {% include 'header.htm' %}
+        </div>
+        <div class="main-container">
+            <div class="last-updates print-hidden">
+                {% include 'last_updates.htm' %}
+            </div>
+            <div class="main-content">
+                {% block content %}{% endblock %}
+            </div>
+        </div>
+        <footer class="main-footer print-hidden">
+                {% block footer_blk %}{% endblock %}
+        </footer>
+    </body>
+</html>

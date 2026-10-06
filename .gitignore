@@ -1,0 +1,13 @@
+static/upload/*
+static/node_modules
+static/menu.json
+templates/menu.htm
+pages/*
+breves/*
+__pycache__
+*.pid
+CLAUDE.md
+.claude/
+.claude/settings.local.json
+.claude/memory
+env.yaml

@@ -1,0 +1,45 @@
+.breves-container {
+    flex: 4;
+}
+
+.breve{
+    margin: 0 0 1.5em 0;
+    padding: 0.3em;
+    border-bottom: 20px solid $calcaire;
+
+    img{
+        max-width: 100%;
+    }
+}
+
+.breve-header{
+    padding: 0;
+}
+
+.breve-title{
+    margin: 0;
+    padding: 0;
+}
+
+.breve-subtitle {
+    font-size: 1em;
+    margin: 0 0 1em 0;
+    border-bottom: 1px solid $granit;
+}
+
+.breve-text{
+    margin-left: 2em;
+
+    h1, h2{
+        text-decoration: underline;
+    }
+
+    li{
+        list-style-type: none;
+    }
+
+    li::before{
+        content: "··· ";
+        color: $orangePnc;
+    }
+}

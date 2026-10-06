@@ -1,0 +1,72 @@
+.topmenu {
+    width: 100%;
+    position: fixed;
+    top: 0;
+    z-index: 100;
+    overflow: hidden;
+    background-color: $schiste;
+
+    a, a:focus{
+        color: $neige;
+        font-weight: bold;
+        display: inline-block;
+        text-align: center;
+        padding: 7px 8px;
+        text-decoration: none;
+        min-width: 130px;
+        transition: background-color 0.3s linear;
+    }
+
+    a:hover{
+        background-color:$orangePnc; 
+    }
+
+    .mini, .mini:focus{
+        padding: inherit 0;
+        min-width: 30px;
+    }
+
+    h1{
+        font-size: 1.2em;
+        font-variant: small-caps;
+        font-weight: bold;
+        color: $orangePnc; 
+        text-decoration: underline;
+    }
+
+    .ddlargemenu a{
+        display: block;
+        color: $schiste;
+        text-align: left;
+        font-weight: bold;
+    }
+
+    .cols1, .cols2, .cols3, .cols4 {
+        display: block;
+        float: left;
+    }
+
+    .cols4 {
+        width: 25%;
+    }
+
+    .cols3 {
+        width: 33%;
+    }
+
+    .cols2 {
+        width: 50%;
+    }
+
+    .hidden-desc-item{
+        visibility: hidden;
+        display: inline-block;
+        width: 0;
+        transition: width 0.3s ease;
+    }
+
+    .hidden-desc:hover .hidden-desc-item{
+        visibility: visible;
+        width: 130px;
+    }
+}

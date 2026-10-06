@@ -1,0 +1,52 @@
+.text-content {
+    h1, h2, h3, h4, h5, h6{
+        margin-top: 1.2em;
+    }
+
+    h1:first-of-type {
+        margin-top: 0;
+    }
+
+    h1{
+        color: $schiste;
+        text-shadow: 2px 2px 2px $granit;
+        border-bottom: 1px solid $granit;
+    }
+
+    h2{
+        border-bottom: 1px solid $granit;
+    }
+
+    img{
+        max-width: 100%;
+        display: block;
+        border: 2px solid $granit;
+        margin: 2rem auto;
+        box-shadow: 5px 5px 5px $granit;
+    }
+
+    li{
+        list-style-type: none;
+    }
+
+    li::before{
+        content: "··· ";
+        color: $orangePnc;
+    }
+
+    .page_footer {
+        padding: 2em;
+        text-align: right;
+        margin-top: 10em;
+        height: 5em;
+    }
+}
+
+
+.edit-form {
+    margin: 0 5em 0 5em;
+
+    textarea {
+        min-height: 35em;
+    }
+}

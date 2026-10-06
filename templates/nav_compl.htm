@@ -1,0 +1,10 @@
+            <div class="right">
+                <a class="mini" href="/outils/agendas" title="consultation des agendas"><span class="glyphicon glyphicon-calendar"></span></a>
+                <a class="mini" href="" onclick="window.print();" title="Imprimer cette page"><span class="glyphicon glyphicon-print"></span></a>
+            {% if g.user.is_valid %}
+                <a class="mini" href="/doc_intranet" title="Documentation intranet"><span class="glyphicon glyphicon-question-sign"></span></a>
+                <a class="mini" href="/logout" title="Se déconnecter"><span class="glyphicon glyphicon-user"></span> {{ g.user.name }}</a>
+            {% else %}
+            <a class="mini hidden-desc" href="/login" title="Se connecter"><span class="glyphicon glyphicon-user"></span><span class="hidden-desc-item"> Connexion</span></a>
+            {% endif %}
+            </div>
