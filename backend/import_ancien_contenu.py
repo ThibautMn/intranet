@@ -1,0 +1,313 @@
+"""
+Import du contenu de l'ancienne application (fichiers) dans la base.
+
+Lit, dans le dossier de l'ancienne application :
+    pages/<slug>/current.md, current.htm, rev_*.md   -> page, page_revision
+    pages/last_updates.json                          -> page.date_signalement
+    static/upload/<slug>/*                           -> page_fichier (références seules)
+    breves/<depot>/breves.json                       -> breve
+    static/menu.json                                 -> menu "principal"
+
+Usage :
+    venv/bin/python import_ancien_contenu.py [--source DOSSIER] [--simulation] [--remplacer]
+
+Tout l'import se fait dans une seule transaction. Si la base contient déjà des
+pages ou des brèves, le script s'arrête sauf avec --remplacer, qui VIDE les
+tables page, page_revision, page_fichier, breve et le menu "principal" avant
+de réimporter.
+"""
+
+import argparse
+import datetime
+import json
+import os
+import re
+import sys
+from zoneinfo import ZoneInfo
+
+from sqlalchemy import func, select, text
+
+from server import db, get_app
+from modules.breves.models import Breve
+from modules.menu.models import Menu
+from modules.pages.models import Page, PageFichier, PageRevision
+
+TZ = ZoneInfo("Europe/Paris")
+MENU_CODE = "principal"
+
+# mention ajoutée par l'ancienne appli à la fin de chaque .md
+RE_PIED_MD = re.compile(
+    r"^`dernière modification le (\d\d/\d\d/\d{4} à \d\d:\d\d:\d\d) par (.*)`$")
+# même mention dans current.htm, où le nom de l'auteur est toujours correct
+RE_PIED_HTM = re.compile(
+    r"Dernière modification le (\d\d/\d\d/\d{4} à \d\d:\d\d:\d\d) par (.*)")
+RE_REV = re.compile(r"^rev_(\d{4})_(\d\d)_(\d\d)\.md$")
+
+
+def parse_date(chaine):
+    return datetime.datetime.strptime(chaine, "%d/%m/%Y à %H:%M:%S").replace(tzinfo=TZ)
+
+
+def nettoie_auteur(auteur):
+    """
+    L'ancienne appli a parfois écrit la représentation de l'objet utilisateur
+    à la place de son nom : l'auteur est alors inconnu.
+    """
+    auteur = (auteur or "").strip()
+    if not auteur or auteur.startswith("<"):
+        return None
+    return auteur
+
+
+def lit_md(chemin):
+    """
+    Retourne (contenu sans la mention finale, date, auteur) d'un fichier .md.
+    date et auteur valent None si la mention est absente.
+    """
+    with open(chemin, "r", encoding="utf-8") as fp:
+        lignes = fp.read().replace("\r\n", "\n").split("\n")
+    while lignes and not lignes[-1].strip():
+        lignes.pop()
+    date = auteur = None
+    if lignes:
+        pied = RE_PIED_MD.match(lignes[-1].strip())
+        if pied:
+            date = parse_date(pied.group(1))
+            auteur = nettoie_auteur(pied.group(2))
+            lignes.pop()
+    return "\n".join(lignes).rstrip() + "\n", date, auteur
+
+
+def lit_pied_htm(chemin):
+    if not os.path.isfile(chemin):
+        return None, None
+    with open(chemin, "r", encoding="utf-8") as fp:
+        pied = RE_PIED_HTM.search(fp.read())
+    if not pied:
+        return None, None
+    return parse_date(pied.group(1)), nettoie_auteur(pied.group(2))
+
+
+def titre_depuis_markdown(contenu):
+    """
+    Premier titre du Markdown (# Titre, ou Titre souligné de === / ---), sans
+    mise en forme. None si la page n'a pas de titre.
+    """
+    lignes = contenu.split("\n")
+    titre = None
+    for num, ligne in enumerate(lignes[:15]):
+        atx = re.match(r"^#{1,6}\s*(.*?)\s*#*\s*$", ligne)
+        if atx and atx.group(1):
+            titre = atx.group(1)
+            break
+        if (ligne.strip() and num + 1 < len(lignes)
+                and re.match(r"^(=+|-+)\s*$", lignes[num + 1])):
+            titre = ligne
+            break
+    if titre is None:
+        return None
+    titre = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", titre)
+    titre = re.sub(r"[*_`]", "", titre).replace("\xa0", " ")
+    return re.sub(r"\s+", " ", titre).strip()[:255] or None
+
+
+def importe_pages(source, rapport):
+    dossier = os.path.join(source, "pages")
+    signalements = {}
+    chemin_maj = os.path.join(dossier, "last_updates.json")
+    if os.path.isfile(chemin_maj):
+        with open(chemin_maj, "r", encoding="utf-8") as fp:
+            for item in json.load(fp):
+                signalements[item["name"]] = parse_date(item["date"])
+
+    for slug in sorted(os.listdir(dossier)):
+        rep = os.path.join(dossier, slug)
+        courant = os.path.join(rep, "current.md")
+        if not os.path.isdir(rep):
+            continue
+        if not os.path.isfile(courant):
+            rapport["avertissements"].append("page %s : pas de current.md, ignorée" % slug)
+            continue
+
+        contenu, date_modif, auteur_modif = lit_md(courant)
+        date_htm, auteur_htm = lit_pied_htm(os.path.join(rep, "current.htm"))
+        if date_modif is None:
+            date_modif = date_htm
+        if auteur_modif is None and date_htm == date_modif:
+            auteur_modif = auteur_htm
+
+        # anciennes versions : la date fiable est celle de la mention finale,
+        # le nom du fichier pouvant être décalé d'un jour
+        versions = {}
+        for fichier in sorted(os.listdir(rep)):
+            nom = RE_REV.match(fichier)
+            if not nom:
+                continue
+            rev_contenu, rev_date, rev_auteur = lit_md(os.path.join(rep, fichier))
+            if rev_date is None:
+                rev_date = datetime.datetime(
+                    int(nom.group(1)), int(nom.group(2)), int(nom.group(3)), tzinfo=TZ)
+                rapport["revisions_sans_date"] += 1
+            if rev_date == date_modif and rev_contenu == contenu:
+                continue
+            versions[(rev_date, rev_contenu)] = rev_auteur
+
+        revisions = sorted(
+            ((date, auteur, texte) for (date, texte), auteur in versions.items()),
+            key=lambda rev: rev[0])
+        if date_modif is None:
+            date_modif = revisions[-1][0] if revisions else datetime.datetime.fromtimestamp(
+                os.path.getmtime(courant), TZ)
+            rapport["avertissements"].append(
+                "page %s : date de modification absente, %s retenue"
+                % (slug, date_modif.strftime("%d/%m/%Y")))
+
+        titre = titre_depuis_markdown(contenu)
+        if titre is None:
+            titre = slug
+            rapport["avertissements"].append(
+                "page %s : pas de titre dans le Markdown, slug utilisé" % slug)
+
+        premiere = revisions[0] if revisions and revisions[0][0] < date_modif else None
+        page = Page(
+            slug=slug,
+            titre=titre,
+            contenu=contenu,
+            date_creation=premiere[0] if premiere else date_modif,
+            auteur_creation=premiere[1] if premiere else auteur_modif,
+            date_modification=date_modif,
+            auteur_modification=auteur_modif,
+            date_signalement=signalements.get(slug))
+        for date, auteur, texte in revisions:
+            page.revisions.append(PageRevision(contenu=texte, date=date, auteur=auteur))
+            rapport["revisions"] += 1
+            if auteur is None:
+                rapport["revisions_sans_auteur"] += 1
+        if auteur_modif is None:
+            rapport["pages_sans_auteur"] += 1
+
+        rep_fichiers = os.path.join(source, "static", "upload", slug)
+        if os.path.isdir(rep_fichiers):
+            for nom in sorted(os.listdir(rep_fichiers)):
+                chemin = os.path.join(rep_fichiers, nom)
+                if os.path.isfile(chemin):
+                    page.fichiers.append(PageFichier(
+                        nom=nom,
+                        date_ajout=datetime.datetime.fromtimestamp(
+                            os.path.getmtime(chemin), TZ)))
+                    rapport["fichiers"] += 1
+
+        db.session.add(page)
+        rapport["pages"] += 1
+
+    for slug in signalements:
+        if not os.path.isfile(os.path.join(dossier, slug, "current.md")):
+            rapport["avertissements"].append(
+                "last_updates.json : page %s introuvable" % slug)
+
+
+def importe_breves(source, rapport):
+    dossier = os.path.join(source, "breves")
+    for depot in sorted(os.listdir(dossier)):
+        chemin = os.path.join(dossier, depot, "breves.json")
+        if not os.path.isfile(chemin):
+            continue
+        with open(chemin, "r", encoding="utf-8") as fp:
+            items = json.load(fp)
+        # la liste est rangée de la plus récente à la plus ancienne et les
+        # dates n'ont pas d'heure : on ajoute quelques secondes pour conserver
+        # l'ordre entre brèves du même jour
+        for rang, item in enumerate(reversed(items)):
+            jour = datetime.datetime.strptime(item["date"], "%d/%m/%Y").replace(tzinfo=TZ)
+            db.session.add(Breve(
+                depot=depot,
+                titre=item["title"].strip()[:255],
+                contenu=item["content"].replace("\r\n", "\n").rstrip() + "\n",
+                auteur=nettoie_auteur(item.get("author")),
+                date_publication=jour + datetime.timedelta(seconds=rang)))
+            rapport["breves"] += 1
+
+
+def importe_menu(source, rapport):
+    chemin = os.path.join(source, "static", "menu.json")
+    if not os.path.isfile(chemin):
+        rapport["avertissements"].append("static/menu.json introuvable : menu non importé")
+        return
+    with open(chemin, "r", encoding="utf-8") as fp:
+        contenu = json.load(fp)
+    db.session.add(Menu(code=MENU_CODE, contenu=contenu))
+    rapport["menu"] = len(contenu)
+
+
+def base_non_vide():
+    return any(
+        db.session.scalar(select(func.count()).select_from(modele))
+        for modele in (Page, Breve)
+    ) or db.session.scalar(
+        select(func.count()).select_from(Menu).where(Menu.code == MENU_CODE))
+
+
+def vide_tables():
+    db.session.execute(text(
+        "TRUNCATE page, page_revision, page_fichier, breve RESTART IDENTITY"))
+    db.session.execute(Menu.__table__.delete().where(Menu.code == MENU_CODE))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0].strip())
+    parser.add_argument(
+        "--source",
+        default=os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+        help="dossier de l'ancienne application (défaut : racine du dépôt)")
+    parser.add_argument(
+        "--simulation", action="store_true",
+        help="lit et contrôle tout, affiche le bilan, n'enregistre rien")
+    parser.add_argument(
+        "--remplacer", action="store_true",
+        help="vide les pages, révisions, fichiers, brèves et le menu avant d'importer")
+    args = parser.parse_args()
+
+    for attendu in ("pages", "breves"):
+        if not os.path.isdir(os.path.join(args.source, attendu)):
+            sys.exit("Dossier introuvable : %s" % os.path.join(args.source, attendu))
+
+    rapport = {
+        "pages": 0, "revisions": 0, "fichiers": 0, "breves": 0, "menu": 0,
+        "pages_sans_auteur": 0, "revisions_sans_auteur": 0, "revisions_sans_date": 0,
+        "avertissements": [],
+    }
+
+    with get_app().app_context():
+        if base_non_vide():
+            if not args.remplacer:
+                sys.exit(
+                    "La base contient déjà des pages, des brèves ou un menu.\n"
+                    "Relancer avec --remplacer pour les SUPPRIMER et réimporter.")
+            vide_tables()
+
+        importe_pages(args.source, rapport)
+        importe_breves(args.source, rapport)
+        importe_menu(args.source, rapport)
+        db.session.flush()
+
+        for message in rapport["avertissements"]:
+            print("ATTENTION :", message)
+        print("Pages      : %d (dont %d sans auteur connu)"
+              % (rapport["pages"], rapport["pages_sans_auteur"]))
+        print("Révisions  : %d (dont %d sans auteur connu, %d datées par le nom du fichier)"
+              % (rapport["revisions"], rapport["revisions_sans_auteur"],
+                 rapport["revisions_sans_date"]))
+        print("Fichiers   : %d" % rapport["fichiers"])
+        print("Brèves     : %d" % rapport["breves"])
+        print("Menu       : %d entrées de premier niveau" % rapport["menu"])
+
+        if args.simulation:
+            db.session.rollback()
+            print("Simulation : rien n'a été enregistré.")
+        else:
+            db.session.commit()
+            print("Import enregistré.")
+
+
+if __name__ == "__main__":
+    main()
