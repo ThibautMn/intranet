@@ -30,3 +30,22 @@ LDAP_USER = 'compte-de-service'
 LDAP_PASS = 'mot-de-passe'
 # Branche de l'annuaire dans laquelle les agents sont recherchés
 LDAP_BASE_PATH = 'ou=Personnel,dc=exemple,dc=int'
+
+# Durée de validité d'une session, en jours ; repoussée à chaque utilisation
+SESSION_DAYS = 7
+
+# Connexion OpenID Connect via le Nextcloud « Échange » (application déclarée
+# côté Nextcloud). Désactivée si OIDC_DISCOVERY_URL ou OIDC_CLIENT_ID est vide.
+# Les comptes sont cherchés dans l'annuaire LDAP ci-dessus (même login, ou à
+# défaut même email s'il ne désigne qu'un compte).
+
+# Nom affiché sur le bouton de connexion
+OIDC_PROVIDER_NAME = 'Échange'
+# ex. 'https://echange.exemple.fr/index.php/.well-known/openid-configuration'
+OIDC_DISCOVERY_URL = ''
+OIDC_CLIENT_ID = ''
+OIDC_CLIENT_SECRET = ''
+# Doit correspondre exactement à l'URL de redirection déclarée dans Nextcloud :
+# le front, chemin /auth
+OIDC_REDIRECT_URI = 'http://localhost:5173/auth'
+OIDC_SCOPE = 'openid profile email'

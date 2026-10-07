@@ -1,0 +1,124 @@
+"""
+Authentification OpenID Connect (flux « authorization code ») auprès du
+Nextcloud « Échange ».
+
+Le navigateur est redirigé vers le fournisseur, qui renvoie un `code` sur
+`OIDC_REDIRECT_URI` (servie par le front). Le front transmet ce code au back,
+qui l'échange contre un jeton d'accès (avec le secret client, qui ne quitte
+jamais le serveur) puis lit les informations de l'utilisateur sur le
+endpoint userinfo. L'utilisateur est ensuite cherché dans l'annuaire LDAP
+(groupes = memberOf) : aucun compte n'est créé, un inconnu est refusé.
+"""
+
+import base64
+import json
+import urllib.error
+import urllib.parse
+import urllib.request
+
+from flask import current_app
+
+import config
+from . import ldap
+from .exc import InvalidAuthError
+
+TIMEOUT = 10
+
+_discovery = {}
+
+
+def is_enabled():
+    return bool(
+        getattr(config, "OIDC_DISCOVERY_URL", None)
+        and getattr(config, "OIDC_CLIENT_ID", None))
+
+
+def provider_name():
+    return getattr(config, "OIDC_PROVIDER_NAME", "Échange")
+
+
+def _http_json(req):
+    with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def discovery():
+    """
+    Lit (une seule fois par process) le document de découverte du fournisseur
+    """
+    if not _discovery:
+        _discovery.update(_http_json(config.OIDC_DISCOVERY_URL))
+    return _discovery
+
+
+def authorize_url(state):
+    """
+    URL vers laquelle rediriger le navigateur pour s'authentifier
+    """
+    params = {
+        "response_type": "code",
+        "client_id": config.OIDC_CLIENT_ID,
+        "redirect_uri": config.OIDC_REDIRECT_URI,
+        "scope": getattr(config, "OIDC_SCOPE", "openid profile email"),
+        "state": state,
+    }
+    return discovery()["authorization_endpoint"] + "?" + urllib.parse.urlencode(params)
+
+
+def exchange_code(code):
+    """
+    Échange le code d'autorisation contre un jeton puis renvoie les
+    informations de l'utilisateur (claims userinfo)
+    """
+    disc = discovery()
+    form = {
+        "grant_type": "authorization_code",
+        "code": code,
+        "redirect_uri": config.OIDC_REDIRECT_URI,
+    }
+    headers = {"Accept": "application/json"}
+    methods = disc.get("token_endpoint_auth_methods_supported", ["client_secret_basic"])
+    if "client_secret_post" in methods:
+        form["client_id"] = config.OIDC_CLIENT_ID
+        form["client_secret"] = config.OIDC_CLIENT_SECRET
+    else:
+        creds = "%s:%s" % (
+            urllib.parse.quote(config.OIDC_CLIENT_ID, safe=""),
+            urllib.parse.quote(config.OIDC_CLIENT_SECRET, safe=""))
+        headers["Authorization"] = "Basic " + base64.b64encode(
+            creds.encode("utf-8")).decode("ascii")
+
+    try:
+        tokens = _http_json(urllib.request.Request(
+            disc["token_endpoint"],
+            data=urllib.parse.urlencode(form).encode("utf-8"),
+            headers=headers,
+            method="POST"))
+        return _http_json(urllib.request.Request(
+            disc["userinfo_endpoint"],
+            headers={
+                "Authorization": "Bearer " + tokens["access_token"],
+                "Accept": "application/json",
+            }))
+    except (urllib.error.HTTPError, KeyError) as err:
+        raise InvalidAuthError from err
+
+
+def find_user(claims):
+    """
+    Retrouve dans l'annuaire le compte correspondant aux informations du
+    fournisseur (par login, puis par email s'il ne désigne qu'un seul compte)
+    et renvoie un objet AuthUser.
+    """
+    login = (claims.get("preferred_username") or claims.get("sub") or "").strip()
+    email = (claims.get("email") or "").strip()
+    if not login:
+        raise InvalidAuthError
+
+    user = ldap.find_user(login, email)
+    if user is None:
+        current_app.logger.warning(
+            "Connexion OpenID refusée : aucun compte LDAP unique pour "
+            "login=%r email=%r", login, email)
+        raise InvalidAuthError
+    return user

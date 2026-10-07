@@ -86,7 +86,11 @@ def check(conf):
             errors.append("public_url : doit commencer par http:// ou https://")
         if conf["public_url"].endswith("/"):
             errors.append("public_url : pas de / final")
-    for key in ("back_port", "db_port", "gunicorn_workers"):
+    if conf.get("oidc_discovery_url"):
+        for key in ("oidc_client_id", "oidc_client_secret", "ldap_server", "ldap_user", "ldap_pass"):
+            if not conf.get(key):
+                errors.append("%s : obligatoire quand oidc_discovery_url est renseigné" % key)
+    for key in ("back_port", "db_port", "gunicorn_workers", "session_days"):
         if conf.get(key) and not conf[key].isdigit():
             errors.append("%s : nombre entier attendu" % key)
     if bool(conf.get("ssl_certificate")) != bool(conf.get("ssl_certificate_key")):
@@ -136,6 +140,15 @@ def backend(conf):
         "LDAP_USER = %r" % conf.get("ldap_user", ""),
         "LDAP_PASS = %r" % conf.get("ldap_pass", ""),
         "LDAP_BASE_PATH = %r" % conf.get("ldap_base_path", ""),
+        "",
+        "SESSION_DAYS = %d" % int(conf.get("session_days") or 7),
+        "",
+        "OIDC_PROVIDER_NAME = %r" % conf.get("oidc_provider_name", "Échange"),
+        "OIDC_DISCOVERY_URL = %r" % conf.get("oidc_discovery_url", ""),
+        "OIDC_CLIENT_ID = %r" % conf.get("oidc_client_id", ""),
+        "OIDC_CLIENT_SECRET = %r" % conf.get("oidc_client_secret", ""),
+        "OIDC_REDIRECT_URI = %r" % (conf["public_url"] + "/auth"),
+        "OIDC_SCOPE = %r" % conf.get("oidc_scope", "openid profile email"),
     ]
     print("\n".join(lines))
 

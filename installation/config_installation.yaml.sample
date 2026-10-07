@@ -81,6 +81,24 @@ ldap_pass: ""
 # Branche de l'annuaire dans laquelle les agents sont recherchés.
 ldap_base_path: "ou=Personnel,dc=exemple,dc=int"
 
+# --- Connexion OpenID Connect (Nextcloud « Échange ») -------------------
+# Ajoute le bouton « Se connecter avec Échange » sur la page de connexion.
+# Laisser oidc_discovery_url vide pour désactiver. Les comptes sont
+# cherchés dans l'annuaire LDAP ci-dessus (options ldap_* requises).
+
+# Nom affiché sur le bouton.
+oidc_provider_name: "Échange"
+# Document de découverte OpenID du Nextcloud, ex.
+# "https://echange.exemple.fr/index.php/.well-known/openid-configuration"
+oidc_discovery_url: ""
+oidc_client_id: ""
+oidc_client_secret: ""
+oidc_scope: "openid profile email"
+# L'URL de redirection à déclarer dans Nextcloud est <public_url>/auth.
+
+# Durée de validité d'une session, en jours (repoussée à chaque utilisation).
+session_days: 7
+
 # --- Système ------------------------------------------------------------
 
 # Répertoire où le dépôt est déployé sur le serveur de prod.
