@@ -4,18 +4,38 @@ import { useAuthStore } from '@/store/auth'
 import Accueil from '@/modules/accueil/Accueil.vue'
 import Login from '@/modules/auth/Login.vue'
 import RetourOidc from '@/modules/auth/RetourOidc.vue'
+import Breves from '@/modules/breves/Breves.vue'
+import PageVue from '@/modules/pages/PageVue.vue'
+import Recherche from '@/modules/recherche/Recherche.vue'
 
 // meta.connecte : route réservée aux utilisateurs connectés
 // meta.groupes  : et membres d'au moins un de ces groupes (les admins passent toujours)
+// meta.nu       : page sans bandeau ni colonne latérale
+// meta.titre    : titre de l'onglet (les pages fixent le leur une fois chargées)
 const routes = [
-  { path: '/', name: 'accueil', component: Accueil },
-  { path: '/login', name: 'login', component: Login },
-  { path: '/auth', name: 'retour-oidc', component: RetourOidc }
+  { path: '/', name: 'accueil', component: Accueil, meta: { titre: 'Accueil' } },
+  { path: '/login', name: 'login', component: Login, meta: { nu: true, titre: 'Connexion' } },
+  { path: '/auth', name: 'retour-oidc', component: RetourOidc, meta: { nu: true, titre: 'Connexion' } },
+  {
+    path: '/recherche',
+    name: 'recherche',
+    component: Recherche,
+    props: (route) => ({ q: String(route.query.q || '') }),
+    meta: { titre: 'Recherche' }
+  },
+  { path: '/breves/:depot', name: 'breves', component: Breves, props: true, meta: { titre: 'Brèves' } },
+  // en dernier : toute autre adresse à un seul segment est une page
+  { path: '/:slug', name: 'page', component: PageVue, props: true }
 ]
 
 const router = createRouter({
   history: createWebHistory(),
-  routes
+  routes,
+  scrollBehavior (to, from, position) {
+    if (position) return position
+    if (to.hash) return { el: to.hash, top: 50 }
+    return { top: 0 }
+  }
 })
 
 router.beforeEach(async (to) => {
@@ -29,6 +49,10 @@ router.beforeEach(async (to) => {
   if (!auth.estConnecte) return { name: 'login', query: { retour: to.fullPath } }
   if (groupes && !groupes.some((groupe) => auth.estMembre(groupe))) return { name: 'accueil' }
   return true
+})
+
+router.afterEach((to) => {
+  document.title = (to.meta.titre ? to.meta.titre + ' — ' : '') + 'Intranet'
 })
 
 export default router

@@ -1,35 +1,34 @@
 <script setup>
-import { useRouter } from 'vue-router'
+import { computed } from 'vue'
+import { useRoute } from 'vue-router'
 
-import { useAuthStore } from '@/store/auth'
+import DernieresMaj from '@/components/DernieresMaj.vue'
+import EnTete from '@/components/EnTete.vue'
+import MenuPrincipal from '@/components/MenuPrincipal.vue'
 
-const auth = useAuthStore()
-const router = useRouter()
+const route = useRoute()
 
-async function deconnecte () {
-  await auth.deconnecte()
-  router.push({ name: 'accueil' })
-}
+// meta.nu : page sans bandeau ni colonne latérale (connexion)
+const nu = computed(() => Boolean(route.meta.nu))
 </script>
 
 <template>
-  <header class="entete">
-    <router-link :to="{ name: 'accueil' }">Intranet</router-link>
-    <span v-if="auth.estConnecte">
-      {{ auth.user.name }}
-      <button type="button" @click="deconnecte">Se déconnecter</button>
-    </span>
-    <router-link v-else :to="{ name: 'login' }">Se connecter</router-link>
-  </header>
-  <router-view />
+  <MenuPrincipal />
+  <EnTete v-if="!nu" />
+  <div class="main-container" :class="{ nu }">
+    <DernieresMaj v-if="!nu" />
+    <main class="main-content">
+      <router-view />
+    </main>
+  </div>
 </template>
 
 <style scoped>
-.entete {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0.5rem 1rem;
-  border-bottom: 1px solid #ccc;
+.nu {
+  margin-top: var(--hauteur-menu);
+}
+
+.nu .main-content {
+  margin: 0;
 }
 </style>

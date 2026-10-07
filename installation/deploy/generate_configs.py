@@ -201,12 +201,18 @@ def nginx(conf):
         proxy_set_header X-Forwarded-Proto {proto};
     }}
 
+    # Fichiers téléversés, liés depuis les pages en /static/upload/…
+    location /static/upload/ {{
+        alias {upload}/;
+    }}
+
     # Front (SPA Vue) : toute URL inconnue retombe sur index.html
     location / {{
         try_files $uri $uri/ /index.html;
     }}""".format(
         domain=conf["domain"],
         dist=dist,
+        upload="%s/backend/static/upload" % conf["install_dir"].rstrip("/"),
         ip=conf["back_listen_ip"],
         port=conf["back_port"],
         proto="https" if is_true(conf, "behind_proxy") else "$scheme",

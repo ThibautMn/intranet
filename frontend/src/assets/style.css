@@ -1,0 +1,160 @@
+:root {
+  --orange-pnc: #ef8809;
+  --neige: #fefefe;
+  --granit: #ddd;
+  --schiste: #333;
+  --calcaire: rgba(245, 245, 225, 0.98);
+  --menu-fond: rgba(255, 255, 255, 0.95);
+  --hauteur-menu: 34px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--schiste);
+  background-color: #fff;
+}
+
+a {
+  color: #23527c;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  line-height: 1.2;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+.main-container {
+  display: flex;
+  min-height: 70vh;
+}
+
+.last-updates {
+  flex: 1;
+  padding: 1em 2em 1em 1em;
+  margin: 0 3em 0 0;
+  background-color: var(--granit);
+}
+
+.main-content {
+  flex: 5;
+  min-width: 0;
+  margin: 0 4em 0 0;
+  padding: 2em 0 4em;
+}
+
+.message {
+  padding: 1em 1.5em;
+  border: 1px solid var(--granit);
+  border-radius: 4px;
+  background-color: var(--calcaire);
+}
+
+/* contenu rédigé en Markdown (pages et brèves) */
+.contenu-md h1,
+.contenu-md h2,
+.contenu-md h3,
+.contenu-md h4,
+.contenu-md h5,
+.contenu-md h6 {
+  margin-top: 1.2em;
+}
+
+.contenu-md img,
+.contenu-md video,
+.contenu-md iframe {
+  max-width: 100%;
+}
+
+.contenu-md li {
+  list-style-type: none;
+}
+
+.contenu-md li::before {
+  content: "··· ";
+  color: var(--orange-pnc);
+}
+
+.contenu-md table {
+  border-collapse: collapse;
+  margin: 1em 0;
+}
+
+.contenu-md th,
+.contenu-md td {
+  padding: 0.3em 0.7em;
+  border: 1px solid var(--granit);
+}
+
+.contenu-md th {
+  background-color: var(--calcaire);
+}
+
+.contenu-md pre {
+  padding: 0.8em 1em;
+  overflow: auto;
+  background-color: #f5f5f5;
+  border: 1px solid var(--granit);
+  border-radius: 4px;
+}
+
+.contenu-md blockquote {
+  margin-left: 0;
+  padding-left: 1em;
+  border-left: 4px solid var(--granit);
+}
+
+mark {
+  padding: 0 0.15em;
+  background-color: #ffe9a8;
+}
+
+@media (max-width: 900px) {
+  .main-container {
+    flex-direction: column-reverse;
+  }
+  .last-updates,
+  .main-content {
+    margin: 0;
+    padding: 1em;
+  }
+}
+
+@media print {
+  .print-hidden {
+    display: none !important;
+  }
+  .main-content {
+    margin: 0;
+    padding: 0;
+    widows: 3;
+    orphans: 3;
+  }
+  .main-content * {
+    font-family: serif;
+    line-height: 1.2em;
+  }
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    break-after: avoid;
+  }
+}
