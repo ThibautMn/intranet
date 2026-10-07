@@ -17,8 +17,6 @@ installation/config_installation.yaml
 installation/deploy/*.service
 installation/deploy/*.nginx.conf
 backend/venv/
-backend/config.py
 frontend/node_modules/
 frontend/dist/
-frontend/src/config.js
 .vscode/
