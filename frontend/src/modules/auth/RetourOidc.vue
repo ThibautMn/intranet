@@ -27,7 +27,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <main>
-    <p>Connexion en cours…</p>
-  </main>
+  <div class="chargement" role="status">
+    <ProgressSpinner aria-label="Connexion en cours" />
+  </div>
 </template>

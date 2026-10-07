@@ -1,11 +1,11 @@
+/* Habillage général. Les composants viennent de PrimeVue (thème défini dans
+   core/theme.js) : on réutilise ses variables (--p-…) pour rester cohérent. */
 :root {
   --orange-pnc: #ef8809;
+  --schiste: #1e293b;
   --neige: #fefefe;
-  --granit: #ddd;
-  --schiste: #333;
-  --calcaire: rgba(245, 245, 225, 0.98);
-  --menu-fond: rgba(255, 255, 255, 0.97);
-  --hauteur-menu: 34px;
+  --hauteur-menu: 3.2rem;
+  --largeur-max: 92rem;
 }
 
 *,
@@ -14,17 +14,26 @@
   box-sizing: border-box;
 }
 
-body {
-  margin: 0;
-  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+html {
   font-size: 15px;
-  line-height: 1.5;
-  color: var(--schiste);
-  background-color: #fff;
 }
 
-a {
-  color: #23527c;
+body {
+  margin: 0;
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.55;
+  color: var(--p-text-color);
+  background-color: var(--p-surface-50);
+}
+
+/* le thème PrimeVue est dans une couche CSS (@layer) : toute règle écrite ici
+   l'emporte sur lui, d'où l'exclusion des liens présentés en boutons */
+a:not(.p-button) {
+  color: var(--p-primary-700);
+}
+
+a.p-button {
+  text-decoration: none;
 }
 
 h1,
@@ -32,37 +41,60 @@ h2,
 h3,
 h4 {
   line-height: 1.2;
-}
-
-button,
-input {
-  font: inherit;
+  color: var(--schiste);
 }
 
 .main-container {
   display: flex;
+  gap: 2rem;
+  align-items: flex-start;
+  max-width: var(--largeur-max);
   min-height: 70vh;
-}
-
-.last-updates {
-  flex: 1;
-  padding: 1em 2em 1em 1em;
-  margin: 0 3em 0 0;
-  background-color: var(--granit);
+  margin: 0 auto;
+  padding: 2rem 1.5rem 4rem;
 }
 
 .main-content {
-  flex: 5;
+  flex: 1;
   min-width: 0;
-  margin: 0 4em 0 0;
-  padding: 2em 0 4em;
 }
 
-.message {
-  padding: 1em 1.5em;
-  border: 1px solid var(--granit);
-  border-radius: 4px;
-  background-color: var(--calcaire);
+/* bloc blanc sur le fond gris de la page */
+.carte {
+  padding: 1.5rem 2rem;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 10px;
+  background-color: var(--p-content-background);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.carte > h1:first-child {
+  margin-top: 0;
+}
+
+.discret {
+  color: var(--p-text-muted-color);
+  font-size: 0.9rem;
+}
+
+.chargement {
+  display: flex;
+  justify-content: center;
+  padding: 3rem 0;
+}
+
+.p-message {
+  margin: 1rem 0;
+}
+
+.p-tab {
+  font-family: inherit;
+  font-size: 1rem;
+}
+
+/* les notifications passent sous la barre de menu fixe */
+.p-toast {
+  top: calc(var(--hauteur-menu) + 1rem) !important;
 }
 
 /* contenu rédigé en Markdown (pages et brèves) */
@@ -72,7 +104,7 @@ input {
 .contenu-md h4,
 .contenu-md h5,
 .contenu-md h6 {
-  margin-top: 1.2em;
+  margin-top: 1.4em;
 }
 
 .contenu-md img,
@@ -81,12 +113,7 @@ input {
   max-width: 100%;
 }
 
-.contenu-md li {
-  list-style-type: none;
-}
-
-.contenu-md li::before {
-  content: "··· ";
+.contenu-md li::marker {
   color: var(--orange-pnc);
 }
 
@@ -97,41 +124,79 @@ input {
 
 .contenu-md th,
 .contenu-md td {
-  padding: 0.3em 0.7em;
-  border: 1px solid var(--granit);
+  padding: 0.4em 0.8em;
+  border: 1px solid var(--p-content-border-color);
 }
 
 .contenu-md th {
-  background-color: var(--calcaire);
+  background-color: var(--p-surface-100);
+  text-align: left;
 }
 
 .contenu-md pre {
   padding: 0.8em 1em;
   overflow: auto;
-  background-color: #f5f5f5;
-  border: 1px solid var(--granit);
-  border-radius: 4px;
+  background-color: var(--p-surface-100);
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 6px;
 }
 
 .contenu-md blockquote {
   margin-left: 0;
   padding-left: 1em;
-  border-left: 4px solid var(--granit);
+  border-left: 4px solid var(--orange-pnc);
+  color: var(--p-text-muted-color);
 }
 
 mark {
   padding: 0 0.15em;
+  border-radius: 2px;
   background-color: #ffe9a8;
+}
+
+/* formulaires d'édition */
+.edition h1 {
+  margin-top: 0;
+}
+
+.champ {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-bottom: 1.2rem;
+}
+
+.champ > label {
+  font-weight: 600;
+}
+
+.case {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  margin-top: 1.2rem;
+}
+
+.actions .a-droite {
+  margin-left: auto;
 }
 
 @media (max-width: 900px) {
   .main-container {
     flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 1.5rem;
+    padding: 1rem 0.75rem 3rem;
   }
-  .last-updates,
-  .main-content {
-    margin: 0;
-    padding: 1em;
+  .carte {
+    padding: 1rem 1.1rem;
   }
 }
 
@@ -139,9 +204,20 @@ mark {
   .print-hidden {
     display: none !important;
   }
-  .main-content {
-    margin: 0;
+  body {
+    background-color: #fff;
+  }
+  .main-container {
+    display: block;
+    max-width: none;
     padding: 0;
+  }
+  .carte {
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+  .main-content {
     widows: 3;
     orphans: 3;
   }
@@ -157,82 +233,4 @@ mark {
   h6 {
     break-after: avoid;
   }
-}
-
-/* formulaires d'édition */
-.edition {
-  max-width: 70em;
-}
-
-.edition h1 {
-  margin-top: 0;
-}
-
-.edition label {
-  font-weight: bold;
-}
-
-.edition input[type="text"],
-.edition textarea {
-  width: 100%;
-  padding: 0.4em 0.6em;
-  border: 1px solid #aaa;
-  border-radius: 4px;
-}
-
-.edition .champ {
-  margin-bottom: 1em;
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6em;
-  align-items: center;
-  margin-top: 1em;
-}
-
-.bouton {
-  display: inline-block;
-  padding: 0.35em 0.9em;
-  border: 1px solid #888;
-  border-radius: 4px;
-  background-color: #f2f2f2;
-  color: var(--schiste);
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.bouton:hover:not(:disabled) {
-  background-color: var(--granit);
-}
-
-.bouton:disabled {
-  cursor: default;
-  opacity: 0.6;
-}
-
-.bouton.principal {
-  border-color: #3d8b3d;
-  background-color: #4cae4c;
-  color: #fff;
-}
-
-.bouton.principal:hover:not(:disabled) {
-  background-color: #3d8b3d;
-}
-
-.bouton.danger {
-  border-color: #ac2925;
-  background-color: #d9534f;
-  color: #fff;
-}
-
-.bouton.petit {
-  padding: 0.1em 0.5em;
-  font-size: 0.9em;
-}
-
-.erreur {
-  color: #b00020;
 }

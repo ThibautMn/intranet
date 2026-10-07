@@ -1,7 +1,11 @@
 <script setup>
+import { useConfirm } from 'primevue/useconfirm'
+
 // Éditeur d'une liste d'éléments de menu. Un groupe contient des colonnes,
 // chacune étant à son tour une liste d'éléments : le composant est récursif.
 const elements = defineModel({ type: Array, required: true })
+
+const confirm = useConfirm()
 
 function ajouteLien () {
   elements.value.push({ type: 'link', label: '', target: '', open_ext: false })
@@ -23,8 +27,20 @@ function deplace (index, sens) {
 }
 
 function retireColonne (groupe, index) {
-  if (groupe.columns[index].length && !window.confirm('Supprimer cette colonne et tout son contenu ?')) return
-  groupe.columns.splice(index, 1)
+  const colonne = groupe.columns[index]
+  const retireLa = () => groupe.columns.splice(groupe.columns.indexOf(colonne), 1)
+  if (!colonne.length) {
+    retireLa()
+    return
+  }
+  confirm.require({
+    header: 'Supprimer la colonne',
+    message: 'Supprimer cette colonne et tout son contenu ?',
+    icon: 'pi pi-exclamation-triangle',
+    acceptProps: { label: 'Supprimer', severity: 'danger' },
+    rejectProps: { label: 'Annuler', severity: 'secondary', text: true },
+    accept: retireLa
+  })
 }
 </script>
 
@@ -32,16 +48,16 @@ function retireColonne (groupe, index) {
   <ul class="colonne">
     <li v-for="(element, index) in elements" :key="index" :class="element.type">
       <div class="ligne">
-        <span class="genre">{{ element.type === 'link' ? 'Lien' : 'Groupe' }}</span>
-        <input v-model="element.label" type="text" placeholder="Libellé" aria-label="Libellé">
+        <i class="genre" :class="element.type === 'link' ? 'pi pi-link' : 'pi pi-folder'" :title="element.type === 'link' ? 'Lien' : 'Groupe'" />
+        <InputText v-model="element.label" size="small" placeholder="Libellé" aria-label="Libellé" />
         <template v-if="element.type === 'link'">
-          <input v-model="element.target" type="text" placeholder="Adresse (/page ou https://…)" aria-label="Adresse">
-          <label class="onglet"><input v-model="element.open_ext" type="checkbox"> nouvel onglet</label>
+          <InputText v-model="element.target" size="small" placeholder="Adresse (/page ou https://…)" aria-label="Adresse" />
+          <label class="onglet"><Checkbox v-model="element.open_ext" binary /> nouvel onglet</label>
         </template>
         <span class="boutons">
-          <button type="button" class="bouton petit" title="Monter" :disabled="index === 0" @click="deplace(index, -1)">↑</button>
-          <button type="button" class="bouton petit" title="Descendre" :disabled="index === elements.length - 1" @click="deplace(index, 1)">↓</button>
-          <button type="button" class="bouton petit danger" @click="retire(index)">Supprimer</button>
+          <Button v-tooltip.top="'Monter'" icon="pi pi-arrow-up" severity="secondary" text rounded size="small" aria-label="Monter" :disabled="index === 0" @click="deplace(index, -1)" />
+          <Button v-tooltip.top="'Descendre'" icon="pi pi-arrow-down" severity="secondary" text rounded size="small" aria-label="Descendre" :disabled="index === elements.length - 1" @click="deplace(index, 1)" />
+          <Button v-tooltip.top="'Supprimer'" icon="pi pi-trash" severity="danger" text rounded size="small" aria-label="Supprimer" @click="retire(index)" />
         </span>
       </div>
 
@@ -50,16 +66,16 @@ function retireColonne (groupe, index) {
         <div v-for="(colonne, j) in element.columns" :key="j" class="sous-colonne">
           <div class="titre-colonne">
             Colonne {{ j + 1 }}
-            <button type="button" class="bouton petit danger" @click="retireColonne(element, j)">Supprimer la colonne</button>
+            <Button label="Supprimer la colonne" icon="pi pi-trash" severity="danger" text size="small" @click="retireColonne(element, j)" />
           </div>
           <MenuColonne v-model="element.columns[j]" />
         </div>
-        <button type="button" class="bouton petit" @click="element.columns.push([])">Ajouter une colonne</button>
+        <Button label="Ajouter une colonne" icon="pi pi-plus" severity="secondary" outlined size="small" @click="element.columns.push([])" />
       </details>
     </li>
     <li class="ajouts">
-      <button type="button" class="bouton petit" @click="ajouteLien">Ajouter un lien</button>
-      <button type="button" class="bouton petit" @click="ajouteGroupe">Ajouter un groupe</button>
+      <Button label="Ajouter un lien" icon="pi pi-link" severity="secondary" outlined size="small" @click="ajouteLien" />
+      <Button label="Ajouter un groupe" icon="pi pi-folder" severity="secondary" outlined size="small" @click="ajouteGroupe" />
     </li>
   </ul>
 </template>
@@ -72,69 +88,76 @@ function retireColonne (groupe, index) {
 }
 
 .colonne > li {
-  margin: 0.5em 0;
-  padding: 0.5em;
-  border: 2px solid #ccc;
+  margin: 0.5rem 0;
+  padding: 0.4rem 0.7rem;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 8px;
+  background-color: var(--p-content-background);
 }
 
 .colonne > li.group {
-  background-color: #eee;
+  background-color: var(--p-surface-50);
 }
 
 .colonne > li.ajouts {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0;
   border: 0;
-  padding-left: 0;
+  background: none;
 }
 
 .ligne {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5em;
+  gap: 0.5rem;
   align-items: center;
 }
 
-.ligne input[type="text"] {
-  flex: 1 1 12em;
-  width: auto;
+.ligne :deep(.p-inputtext) {
+  flex: 1 1 12rem;
 }
 
 .genre {
-  width: 4em;
-  font-weight: bold;
+  width: 1.5rem;
+  color: var(--p-text-muted-color);
+  text-align: center;
+}
+
+.group > .ligne > .genre {
+  color: var(--orange-pnc);
 }
 
 .onglet {
-  font-weight: normal;
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
   white-space: nowrap;
 }
 
 .boutons {
   display: flex;
-  gap: 0.3em;
 }
 
 details {
-  margin-top: 0.5em;
+  margin: 0.4rem 0;
 }
 
 summary {
+  color: var(--p-text-muted-color);
   cursor: pointer;
 }
 
 .sous-colonne {
-  margin: 0.5em 0 0.5em 1em;
-  padding: 0.5em 0.5em 0.5em 1em;
-  background-color: #fff;
-  border-left: 4px solid var(--orange-pnc);
+  margin: 0.5rem 0 0.8rem 0.5rem;
+  padding-left: 1rem;
+  border-left: 3px solid var(--orange-pnc);
 }
 
 .titre-colonne {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  font-weight: bold;
-}
-
-.ajouts .bouton + .bouton {
-  margin-left: 0.4em;
+  font-weight: 600;
 }
 </style>

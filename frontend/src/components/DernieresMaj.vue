@@ -16,32 +16,61 @@ onMounted(async () => {
 </script>
 
 <template>
-  <aside class="last-updates print-hidden">
-    <template v-if="pages.length">
-      <h1>Dernières mises à jour</h1>
-      <div v-for="page in pages" :key="page.id">
-        <h2>{{ formatJourHeure(page.date_signalement) }}</h2>
-        <p>
-          <router-link :to="{ name: 'page', params: { slug: page.slug } }">{{ page.titre }}</router-link>
-        </p>
-      </div>
-    </template>
+  <aside v-if="pages.length" class="last-updates carte print-hidden">
+    <h1><i class="pi pi-history" aria-hidden="true" /> Dernières mises à jour</h1>
+    <ul>
+      <li v-for="page in pages" :key="page.id">
+        <router-link :to="{ name: 'page', params: { slug: page.slug } }">{{ page.titre }}</router-link>
+        <span class="discret">{{ formatJourHeure(page.date_signalement) }}</span>
+      </li>
+    </ul>
   </aside>
 </template>
 
 <style scoped>
+.last-updates {
+  position: sticky;
+  top: calc(var(--hauteur-menu) + 1rem);
+  flex: 0 0 17rem;
+  padding: 1.2rem 1.3rem;
+}
+
 h1 {
-  font-size: 1.2em;
+  margin: 0 0 0.8rem;
+  font-size: 1rem;
 }
 
-h2 {
-  margin: 1em 0 0;
-  padding: 0 0.3em;
-  font-size: 1.05em;
-  background-color: var(--calcaire);
+h1 i {
+  margin-right: 0.3rem;
+  color: var(--orange-pnc);
 }
 
-p {
-  margin: 0.3em 0 0;
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: flex;
+  flex-direction: column;
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--p-content-border-color);
+}
+
+li a {
+  font-weight: 500;
+  text-decoration: none;
+}
+
+li a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 900px) {
+  .last-updates {
+    position: static;
+    flex-basis: auto;
+  }
 }
 </style>

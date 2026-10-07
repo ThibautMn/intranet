@@ -30,16 +30,21 @@ watch(() => props.q, async (q) => {
 </script>
 
 <template>
-  <section class="recherche">
+  <section class="recherche carte">
     <h1>Recherche : « {{ q }} »</h1>
 
-    <p v-if="etat === 'erreur'" class="message" role="alert">La recherche n'a pas abouti. Réessayez dans un instant.</p>
-    <p v-else-if="etat === 'ok' && !resultats.pages.length && !resultats.breves.length" class="message">
+    <div v-if="etat === 'charge'" class="chargement">
+      <ProgressSpinner aria-label="Recherche en cours" />
+    </div>
+    <Message v-else-if="etat === 'erreur'" severity="error" :closable="false">
+      La recherche n'a pas abouti. Réessayez dans un instant.
+    </Message>
+    <Message v-else-if="!resultats.pages.length && !resultats.breves.length" severity="info" :closable="false">
       Aucun résultat. Essayez d'autres mots, avec leurs accents.
-    </p>
+    </Message>
 
     <template v-if="etat === 'ok' && resultats.pages.length">
-      <h2>Pages ({{ resultats.pages.length }})</h2>
+      <h2><i class="pi pi-file" aria-hidden="true" /> Pages ({{ resultats.pages.length }})</h2>
       <article v-for="page in resultats.pages" :key="page.slug" class="resultat">
         <h3><router-link :to="{ name: 'page', params: { slug: page.slug } }">{{ page.titre }}</router-link></h3>
         <!-- extrait échappé par le back, seuls les <mark> sont du HTML -->
@@ -49,13 +54,13 @@ watch(() => props.q, async (q) => {
     </template>
 
     <template v-if="etat === 'ok' && resultats.breves.length">
-      <h2>Brèves ({{ resultats.breves.length }})</h2>
+      <h2><i class="pi pi-megaphone" aria-hidden="true" /> Brèves ({{ resultats.breves.length }})</h2>
       <article v-for="breve in resultats.breves" :key="breve.id" class="resultat">
         <h3>
           <router-link :to="breve.depot === 'index' ? { name: 'accueil' } : { name: 'breves', params: { depot: breve.depot } }">
             {{ breve.titre }}
           </router-link>
-          <small> — {{ formatJour(breve.date_publication) }}</small>
+          <small class="discret"> — {{ formatJour(breve.date_publication) }}</small>
         </h3>
         <!-- eslint-disable-next-line vue/no-v-html -->
         <p v-html="breve.extrait" />
@@ -65,16 +70,37 @@ watch(() => props.q, async (q) => {
 </template>
 
 <style scoped>
-h1 {
-  margin-top: 0;
+h2 {
+  margin-top: 2rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--p-content-border-color);
+  font-size: 1.15rem;
 }
 
-h2 {
-  border-bottom: 1px solid var(--granit);
+h2 i {
+  margin-right: 0.3rem;
+  color: var(--orange-pnc);
+}
+
+.resultat {
+  padding: 0.8rem 0;
+}
+
+.resultat + .resultat {
+  border-top: 1px solid var(--p-content-border-color);
 }
 
 .resultat h3 {
-  margin: 1em 0 0.2em;
+  margin: 0 0 0.2em;
+  font-size: 1.05rem;
+}
+
+.resultat h3 a {
+  text-decoration: none;
+}
+
+.resultat h3 a:hover {
+  text-decoration: underline;
 }
 
 .resultat p {

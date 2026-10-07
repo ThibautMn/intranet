@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 
 import api from '@/core/api'
 import ContenuMd from '@/components/ContenuMd.vue'
@@ -11,7 +11,8 @@ defineProps({
   id: { type: String, default: 'contenu' }
 })
 
-const apercu = ref(false)
+// onglet affiché : 'edition' ou 'apercu'
+const onglet = ref('edition')
 const html = ref('')
 const erreur = ref(false)
 
@@ -23,8 +24,11 @@ async function montreApercu () {
     erreur.value = true
     html.value = ''
   }
-  apercu.value = true
 }
+
+watch(onglet, (valeur) => {
+  if (valeur === 'apercu') montreApercu()
+})
 
 // la touche Tab insère une tabulation au lieu de quitter le champ
 function tabulation (event) {
@@ -37,50 +41,52 @@ function tabulation (event) {
 
 <template>
   <div class="editeur">
-    <div class="onglets" role="tablist">
-      <button type="button" role="tab" :aria-selected="!apercu" @click="apercu = false">Édition</button>
-      <button type="button" role="tab" :aria-selected="apercu" @click="montreApercu">Aperçu</button>
-      <router-link :to="{ name: 'page', params: { slug: 'doc_intranet' } }" target="_blank">Aide à la rédaction</router-link>
-    </div>
+    <router-link class="aide" :to="{ name: 'page', params: { slug: 'doc_intranet' } }" target="_blank">
+      <i class="pi pi-question-circle" aria-hidden="true" /> Aide à la rédaction
+    </router-link>
 
-    <textarea v-show="!apercu" :id="id" v-model="contenu" spellcheck="true" @keydown.tab.exact.prevent="tabulation" />
-    <div v-show="apercu" class="apercu">
-      <p v-if="erreur" class="erreur" role="alert">L'aperçu n'a pas pu être calculé.</p>
-      <ContenuMd :html="html" />
-    </div>
+    <Tabs v-model:value="onglet">
+      <TabList>
+        <Tab value="edition">Édition</Tab>
+        <Tab value="apercu">Aperçu</Tab>
+      </TabList>
+      <TabPanels>
+        <TabPanel value="edition">
+          <Textarea :id="id" v-model="contenu" spellcheck="true" @keydown.tab.exact.prevent="tabulation" />
+        </TabPanel>
+        <TabPanel value="apercu">
+          <div class="apercu">
+            <Message v-if="erreur" severity="error" :closable="false">L'aperçu n'a pas pu être calculé.</Message>
+            <ContenuMd :html="html" />
+          </div>
+        </TabPanel>
+      </TabPanels>
+    </Tabs>
   </div>
 </template>
 
 <style scoped>
-.onglets {
-  display: flex;
-  gap: 0.3em;
-  align-items: center;
+.editeur {
+  position: relative;
 }
 
-.onglets button {
-  padding: 0.3em 1em;
-  border: 1px solid #aaa;
-  border-bottom: 0;
-  border-radius: 4px 4px 0 0;
-  background-color: #f2f2f2;
-  cursor: pointer;
+.aide {
+  position: absolute;
+  top: 0.9rem;
+  right: 0;
+  z-index: 1;
+  text-decoration: none;
 }
 
-.onglets button[aria-selected="true"] {
-  background-color: #fff;
-  font-weight: bold;
-}
-
-.onglets a {
-  margin-left: auto;
+.editeur :deep(.p-tabpanels) {
+  padding: 0.8rem 0 0;
 }
 
 textarea {
   display: block;
+  width: 100%;
   min-height: 32em;
-  border-radius: 0 4px 4px 4px;
-  font-family: monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.95em;
   tab-size: 4;
   resize: vertical;
@@ -88,8 +94,8 @@ textarea {
 
 .apercu {
   min-height: 32em;
-  padding: 1em 1.5em;
-  border: 1px solid #aaa;
-  border-radius: 0 4px 4px 4px;
+  padding: 0.5rem 1.5rem;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 6px;
 }
 </style>

@@ -1,5 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
+import { useConfirm } from 'primevue/useconfirm'
+import { useToast } from 'primevue/usetoast'
 
 import api from '@/core/api'
 import { formatJour } from '@/core/dates'
@@ -7,6 +9,8 @@ import { useAuthStore } from '@/store/auth'
 import ContenuMd from '@/components/ContenuMd.vue'
 
 const auth = useAuthStore()
+const confirm = useConfirm()
+const toast = useToast()
 
 const props = defineProps({
   depot: { type: String, required: true }
@@ -37,15 +41,24 @@ async function chargeSuite () {
   }
 }
 
-async function supprime (breve) {
-  if (!window.confirm(`Supprimer définitivement la brève « ${breve.titre} » ?`)) return
-  try {
-    await api.delete(`/breves/${encodeURIComponent(props.depot)}/${breve.id}`)
-    breves.value = breves.value.filter((b) => b.id !== breve.id)
-    total.value -= 1
-  } catch (err) {
-    erreur.value = true
-  }
+function supprime (breve) {
+  confirm.require({
+    header: 'Supprimer la brève',
+    message: `Supprimer définitivement la brève « ${breve.titre} » ?`,
+    icon: 'pi pi-exclamation-triangle',
+    acceptProps: { label: 'Supprimer', severity: 'danger' },
+    rejectProps: { label: 'Annuler', severity: 'secondary', text: true },
+    accept: async () => {
+      try {
+        await api.delete(`/breves/${encodeURIComponent(props.depot)}/${breve.id}`)
+        breves.value = breves.value.filter((b) => b.id !== breve.id)
+        total.value -= 1
+        toast.add({ severity: 'success', summary: 'Brève supprimée', life: 3000 })
+      } catch (err) {
+        toast.add({ severity: 'error', summary: "La brève n'a pas pu être supprimée.", life: 6000 })
+      }
+    }
+  })
 }
 
 watch(() => props.depot, () => {
@@ -57,22 +70,43 @@ watch(() => props.depot, () => {
 
 <template>
   <div class="breves-container">
-    <p v-if="auth.estConnecte" class="print-hidden">
-      <router-link class="bouton" :to="{ name: 'edition-breve', params: { depot } }">Ajouter une brève</router-link>
+    <p v-if="auth.estConnecte" class="ajout print-hidden">
+      <Button as="router-link" icon="pi pi-plus" label="Ajouter une brève" :to="{ name: 'edition-breve', params: { depot } }" />
     </p>
-    <p v-if="erreur" class="message" role="alert">Les brèves n'ont pas pu être chargées.</p>
-    <div v-else-if="!charge && !breves.length" class="message">
-      <h1>Aucune brève n'a encore été postée sur le fil « {{ depot }} ».</h1>
+    <Message v-if="erreur" severity="error" :closable="false">Les brèves n'ont pas pu être chargées.</Message>
+    <Message v-else-if="!charge && !breves.length" severity="info" :closable="false">
+      Aucune brève n'a encore été postée sur le fil « {{ depot }} ».
+    </Message>
+    <div v-if="charge && !breves.length" class="chargement">
+      <ProgressSpinner aria-label="Chargement" />
     </div>
 
-    <article v-for="breve in breves" :key="breve.id" class="breve">
+    <article v-for="breve in breves" :key="breve.id" class="breve carte">
       <header>
-        <h1 class="breve-title">{{ breve.titre }}</h1>
-        <p v-if="auth.estConnecte" class="outils-breve print-hidden">
-          <router-link class="bouton petit" :to="{ name: 'edition-breve', params: { depot, id: breve.id } }">Modifier</router-link>
-          <button v-if="auth.estAdmin" type="button" class="bouton petit danger" @click="supprime(breve)">Supprimer</button>
-        </p>
-        <p class="breve-subtitle">
+        <div class="titre">
+          <h1 class="breve-title">{{ breve.titre }}</h1>
+          <div v-if="auth.estConnecte" class="outils-breve print-hidden">
+            <Button
+              as="router-link"
+              v-tooltip.top="'Modifier'"
+              text rounded severity="secondary"
+              icon="pi pi-pencil"
+              aria-label="Modifier"
+              :to="{ name: 'edition-breve', params: { depot, id: breve.id } }"
+            />
+            <Button
+              v-if="auth.estAdmin"
+              v-tooltip.top="'Supprimer'"
+              icon="pi pi-trash"
+              severity="danger"
+              text
+              rounded
+              aria-label="Supprimer"
+              @click="supprime(breve)"
+            />
+          </div>
+        </div>
+        <p class="breve-subtitle discret">
           <template v-if="breve.auteur">Par {{ breve.auteur }}, le </template>
           <template v-else>Le </template>{{ formatJour(breve.date_publication) }}
         </p>
@@ -80,44 +114,62 @@ watch(() => props.depot, () => {
       <ContenuMd class="breve-text" :html="breve.html" />
     </article>
 
-    <p v-if="reste > 0" class="print-hidden">
-      <button type="button" class="bouton" :disabled="charge" @click="chargeSuite">
-        Voir les brèves plus anciennes ({{ reste }})
-      </button>
+    <p v-if="reste > 0" class="suite print-hidden">
+      <Button
+        :label="`Voir les brèves plus anciennes (${reste})`"
+        icon="pi pi-angle-down"
+        outlined
+        :loading="charge"
+        @click="chargeSuite"
+      />
     </p>
   </div>
 </template>
 
 <style scoped>
+.ajout {
+  margin: 0 0 1rem;
+  text-align: right;
+}
+
 .breve {
-  margin: 0 0 1.5em;
-  padding: 0.3em;
-  border-bottom: 20px solid var(--calcaire);
+  margin: 0 0 1.5rem;
+  border-top: 3px solid var(--orange-pnc);
+}
+
+.titre {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+  justify-content: space-between;
 }
 
 .breve-title {
   margin: 0;
-  font-size: 2em;
+  font-size: 1.6rem;
 }
 
 .outils-breve {
   display: flex;
-  gap: 0.4em;
-  float: right;
-  margin: 0;
+  flex-shrink: 0;
+  margin-top: -0.4rem;
 }
 
 .breve-subtitle {
-  margin: 0 0 1em;
-  border-bottom: 1px solid var(--granit);
+  margin: 0.3rem 0 1rem;
+  padding-bottom: 0.8rem;
+  border-bottom: 1px solid var(--p-content-border-color);
 }
 
-.breve-text {
-  margin-left: 2em;
+.breve-text :deep(h1) {
+  font-size: 1.3rem;
 }
 
-.breve-text :deep(h1),
 .breve-text :deep(h2) {
-  text-decoration: underline;
+  font-size: 1.15rem;
+}
+
+.suite {
+  text-align: center;
 }
 </style>

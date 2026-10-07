@@ -14,21 +14,20 @@ const nu = computed(() => Boolean(route.meta.nu))
 
 <template>
   <MenuPrincipal />
-  <EnTete v-if="!nu" />
+  <!-- grand bandeau sur l'accueil, bandeau réduit ailleurs -->
+  <EnTete v-if="!nu" :reduit="route.name !== 'accueil'" />
   <div class="main-container" :class="{ nu }">
     <DernieresMaj v-if="!nu" />
     <main class="main-content">
       <router-view />
     </main>
   </div>
+  <Toast />
+  <ConfirmDialog />
 </template>
 
 <style scoped>
 .nu {
   margin-top: var(--hauteur-menu);
-}
-
-.nu .main-content {
-  margin: 0;
 }
 </style>

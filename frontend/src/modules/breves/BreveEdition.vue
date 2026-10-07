@@ -61,15 +61,15 @@ async function enregistre () {
 </script>
 
 <template>
-  <p v-if="etat === 'absente'" class="message">Cette brève n'existe pas ou a été supprimée.</p>
-  <p v-else-if="etat === 'erreur'" class="message" role="alert">La brève n'a pas pu être chargée.</p>
+  <Message v-if="etat === 'absente'" severity="warn" :closable="false">Cette brève n'existe pas ou a été supprimée.</Message>
+  <Message v-else-if="etat === 'erreur'" severity="error" :closable="false">La brève n'a pas pu être chargée.</Message>
 
-  <form v-else-if="etat === 'ok'" class="edition" @submit.prevent="enregistre">
+  <form v-else-if="etat === 'ok'" class="edition carte" @submit.prevent="enregistre">
     <h1>{{ id ? 'Modifier une brève' : 'Ajouter une brève' }}<small v-if="depot !== 'index'"> — fil « {{ depot }} »</small></h1>
 
     <div class="champ">
       <label for="titre">Titre</label>
-      <input id="titre" v-model="titre" type="text" maxlength="255" required>
+      <InputText id="titre" v-model="titre" maxlength="255" required fluid />
     </div>
 
     <div class="champ">
@@ -77,11 +77,11 @@ async function enregistre () {
       <EditeurMd id="contenu" v-model="contenu" />
     </div>
 
-    <p v-if="message" class="erreur" role="alert">{{ message }}</p>
+    <Message v-if="message" severity="error" :closable="false">{{ message }}</Message>
 
     <div class="actions">
-      <button type="submit" class="bouton principal" :disabled="enCours">Enregistrer</button>
-      <router-link class="bouton" :to="retour()">Annuler</router-link>
+      <Button type="submit" label="Enregistrer" icon="pi pi-check" :loading="enCours" />
+      <Button as="router-link" severity="secondary" outlined label="Annuler" :to="retour()" />
     </div>
   </form>
 </template>

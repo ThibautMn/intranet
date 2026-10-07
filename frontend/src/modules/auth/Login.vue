@@ -60,45 +60,51 @@ async function connecteOidc () {
 </script>
 
 <template>
-  <main class="login">
+  <div class="login carte">
     <h1>Connexion</h1>
 
-    <p v-if="erreur" class="erreur" role="alert">{{ erreur }}</p>
+    <Message v-if="erreur" severity="error" :closable="false">{{ erreur }}</Message>
 
-    <button v-if="oidc.enabled" type="button" @click="connecteOidc">
-      Se connecter avec {{ oidc.provider }}
-    </button>
+    <template v-if="oidc.enabled">
+      <Button
+        fluid
+        :label="'Se connecter avec ' + oidc.provider"
+        icon="pi pi-cloud"
+        outlined
+        @click="connecteOidc"
+      />
+      <Divider align="center">ou</Divider>
+    </template>
 
     <form @submit.prevent="connecte">
-      <label>
-        Identifiant
-        <input v-model.trim="login" type="text" autocomplete="username" required>
-      </label>
-      <label>
-        Mot de passe
-        <input v-model="passwd" type="password" autocomplete="current-password" required>
-      </label>
-      <button type="submit" :disabled="enCours">Se connecter</button>
+      <div class="champ">
+        <label for="login">Identifiant</label>
+        <InputText id="login" v-model.trim="login" autocomplete="username" required fluid />
+      </div>
+      <div class="champ">
+        <label for="passwd">Mot de passe</label>
+        <Password
+          v-model="passwd"
+          input-id="passwd"
+          :feedback="false"
+          toggle-mask
+          fluid
+          :input-props="{ autocomplete: 'current-password', required: true }"
+        />
+      </div>
+      <Button type="submit" fluid label="Se connecter" icon="pi pi-sign-in" :loading="enCours" />
     </form>
-  </main>
+  </div>
 </template>
 
 <style scoped>
 .login {
-  max-width: 22rem;
+  max-width: 24rem;
   margin: 3rem auto;
 }
-.login form,
-.login label {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-.login form {
-  gap: 0.75rem;
-  margin-top: 1.5rem;
-}
-.erreur {
-  color: #b00020;
+
+.login h1 {
+  margin-bottom: 1.5rem;
+  text-align: center;
 }
 </style>
