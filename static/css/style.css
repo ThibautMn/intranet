@@ -5,7 +5,7 @@
   height: 0;
   overflow: hidden;
   position: fixed;
-  background-color: rgba(255, 255, 255, 0.85);
+  background-color: rgba(255, 255, 255, 0.95);
   box-shadow: 0px 8px 16px 0px rgba(0, 0, 0, 0.4);
   z-index: 1;
   transition: height 0.2s ease;
@@ -34,7 +34,7 @@
 }
 
 .ddmenu a:hover {
-  background-color: rgba(255, 255, 255, 0.85);
+  background-color: rgba(255, 255, 255, 0.95);
   text-decoration: none;
   transition: height 0.5s ease;
 }
@@ -64,6 +64,7 @@ div.ddwn {
   overflow: hidden;
   background-color: #333;
 }
+
 .topmenu a, .topmenu a:focus {
   color: #fefefe;
   font-weight: bold;
@@ -74,13 +75,16 @@ div.ddwn {
   min-width: 130px;
   transition: background-color 0.3s linear;
 }
+
 .topmenu a:hover {
   background-color: #ef8809;
 }
+
 .topmenu .mini, .topmenu .mini:focus {
   padding: inherit 0;
   min-width: 30px;
 }
+
 .topmenu h1 {
   font-size: 1.2em;
   font-variant: small-caps;
@@ -88,31 +92,38 @@ div.ddwn {
   color: #ef8809;
   text-decoration: underline;
 }
+
 .topmenu .ddlargemenu a {
   display: block;
   color: #333;
   text-align: left;
   font-weight: bold;
 }
+
 .topmenu .cols1, .topmenu .cols2, .topmenu .cols3, .topmenu .cols4 {
   display: block;
   float: left;
 }
+
 .topmenu .cols4 {
   width: 25%;
 }
+
 .topmenu .cols3 {
   width: 33%;
 }
+
 .topmenu .cols2 {
   width: 50%;
 }
+
 .topmenu .hidden-desc-item {
   visibility: hidden;
   display: inline-block;
   width: 0;
   transition: width 0.3s ease;
 }
+
 .topmenu .hidden-desc:hover .hidden-desc-item {
   visibility: visible;
   width: 130px;
@@ -125,11 +136,13 @@ div.ddwn {
   background-image: url("../img/PNC_agents.jpg");
   background-position: center;
 }
+
 .main-header img {
   margin: 20px 20px 0 -110px;
   height: 220px;
   float: right;
 }
+
 .main-header .page-title {
   color: white;
   text-shadow: 2px 2px 5px black;
@@ -139,11 +152,13 @@ div.ddwn {
   height: 100%;
   text-align: right;
 }
+
 .main-header .page-title h3 {
   font-size: 400%;
   font-weight: bold;
   margin-bottom: -20px;
 }
+
 .main-header .page-title h1 {
   font-size: 600%;
   font-weight: bold;
@@ -159,6 +174,7 @@ div.ddwn {
   background-color: #333;
   color: #fefefe;
 }
+
 .main-footer a {
   color: #fefefe;
   font-weight: bold;
@@ -168,6 +184,7 @@ div.ddwn {
   text-decoration: none;
   transition: background-color 0.3s linear;
 }
+
 .main-footer a:hover {
   background-color: #ef8809;
 }
@@ -175,17 +192,21 @@ div.ddwn {
 .text-content h1, .text-content h2, .text-content h3, .text-content h4, .text-content h5, .text-content h6 {
   margin-top: 1.2em;
 }
+
 .text-content h1:first-of-type {
   margin-top: 0;
 }
+
 .text-content h1 {
   color: #333;
   text-shadow: 2px 2px 2px #DDD;
   border-bottom: 1px solid #DDD;
 }
+
 .text-content h2 {
   border-bottom: 1px solid #DDD;
 }
+
 .text-content img {
   max-width: 100%;
   display: block;
@@ -193,13 +214,16 @@ div.ddwn {
   margin: 2rem auto;
   box-shadow: 5px 5px 5px #DDD;
 }
+
 .text-content li {
   list-style-type: none;
 }
+
 .text-content li::before {
   content: "··· ";
   color: #ef8809;
 }
+
 .text-content .page_footer {
   padding: 2em;
   text-align: right;
@@ -214,15 +238,20 @@ div.ddwn {
   min-height: 35em;
 }
 
-.last-updates h1 {
+.last-updates h1, .right-updates h1 {
   font-size: 1.2em;
   font-weight: 999;
 }
-.last-updates h2 {
+
+.last-updates h2, .right-updates h2 {
   font-weight: 999;
   font-size: 1.1em;
   margin-bottom: 0;
-  background-color: rgba(245, 245, 225, 0.98);
+}
+
+.last-updates h2 {
+  padding: 3px;
+  background-color: rgba(225, 225, 225, 0.98);
 }
 
 .breves-container {
@@ -273,22 +302,54 @@ div.ddwn {
 
 .main-container {
   min-height: 70vh;
+  width: 100%;
   display: flex;
 }
 
 .last-updates {
   flex: 1;
   padding: 0 2em 0 1em;
+  background-color: #FDFDFD;
   margin: 0 3em 0 0;
-  background-color: #DDD;
+  border-right: 10px solid #ECECEC;
+}
+
+.right-updates {
+  flex: 1;
+  padding: 0 2em 0 1em;
+  background-color: #FDFDFD;
+  margin: 0 0 0 3em;
+  border-left: 10px solid #ECECEC;
 }
 
 .main-content {
-  width: 98%;
-  flex: 5;
+  width: 100%;
+  flex: 4;
   overflow: auto;
-  margin: 0 4em 0 0;
+  /*margin: 0 4em 0 0;*/
   padding: 2em 0;
+}
+
+.tiphidden {
+  text-decoration: none;
+}
+
+.tiphidden>div {
+  #border: 1px solid #AAA;
+  padding: 5px;
+  margin-bottom: 10px;
+  background-color: #EFEFEF;
+  color: #333;
+}
+
+.tiphidden .tip{
+  transition: height 0.3s ease;
+  height: 0px;
+  overflow: hidden;
+}
+
+.tiphidden:hover .tip{
+  height: 150px;
 }
 
 @media print {
@@ -300,15 +361,18 @@ div.ddwn {
     widows: 3;
     orphans: 3;
   }
+
   .main-content * {
     font-family: serif;
     line-height: 1.2em;
     letter-spacing: 0px;
   }
+  
   .main-content h1, .main-content h2, .main-content h3, .main-content h4, .main-content h5, .main-content h6 {
     page-break-after: avoid;
     break-after: avoid;
   }
+  
   .main-content p {
     page-break-before: avoid;
     break-before: avoid;

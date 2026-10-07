@@ -3,7 +3,10 @@ import { ref, watch } from 'vue'
 
 import api from '@/core/api'
 import { formatJourHeure } from '@/core/dates'
+import { useAuthStore } from '@/store/auth'
 import ContenuMd from '@/components/ContenuMd.vue'
+
+const auth = useAuthStore()
 
 const props = defineProps({
   slug: { type: String, required: true }
@@ -32,6 +35,9 @@ watch(() => props.slug, async (slug) => {
     <footer class="page-footer">
       Dernière modification le {{ formatJourHeure(page.date_modification) }}
       <template v-if="page.auteur_modification">par {{ page.auteur_modification }}</template>
+      <p v-if="auth.estConnecte" class="print-hidden">
+        <router-link class="bouton" :to="{ name: 'edition-page', params: { slug } }">Modifier cette page</router-link>
+      </p>
     </footer>
   </article>
 
@@ -39,6 +45,9 @@ watch(() => props.slug, async (slug) => {
     <h1>Cette page n'existe pas !</h1>
     <p>Si vous avez entré directement l'adresse, vérifiez qu'il n'y a pas de coquille.</p>
     <p>Si vous avez suivi un lien, alors ce lien était cassé. Merci de le signaler.</p>
+    <p v-if="auth.estConnecte">
+      <router-link class="bouton" :to="{ name: 'edition-page', params: { slug } }">Créer cette page</router-link>
+    </p>
   </div>
 
   <p v-else-if="etat === 'erreur'" class="message" role="alert">

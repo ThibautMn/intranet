@@ -4,10 +4,15 @@ mapping sessions et utilisateur authentifié
 
 from sqlalchemy.dialects.postgresql import JSONB
 
+import config
 from server import db
 
-# groupes LDAP dont les membres ont tous les droits
-ADMIN_GROUPS = ("admin-intranet", "Administrateurs")
+
+def admin_groups():
+    """
+    Groupes LDAP dont les membres ont tous les droits (config.ADMIN_GROUPS)
+    """
+    return tuple(getattr(config, "ADMIN_GROUPS", ("admin-intranet",)))
 
 
 class AuthSession(db.Model):
@@ -45,7 +50,7 @@ class AuthUser:
 
     @property
     def is_admin(self):
-        return any(group in self.groups for group in ADMIN_GROUPS)
+        return any(group in self.groups for group in admin_groups())
 
     def as_dict(self):
         return {

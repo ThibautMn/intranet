@@ -4,7 +4,10 @@ import { useAuthStore } from '@/store/auth'
 import Accueil from '@/modules/accueil/Accueil.vue'
 import Login from '@/modules/auth/Login.vue'
 import RetourOidc from '@/modules/auth/RetourOidc.vue'
+import BreveEdition from '@/modules/breves/BreveEdition.vue'
 import Breves from '@/modules/breves/Breves.vue'
+import MenuEdition from '@/modules/menu/MenuEdition.vue'
+import PageEdition from '@/modules/pages/PageEdition.vue'
 import PageVue from '@/modules/pages/PageVue.vue'
 import Recherche from '@/modules/recherche/Recherche.vue'
 
@@ -24,6 +27,20 @@ const routes = [
     meta: { titre: 'Recherche' }
   },
   { path: '/breves/:depot', name: 'breves', component: Breves, props: true, meta: { titre: 'Brèves' } },
+  { path: '/edition/page/:slug', name: 'edition-page', component: PageEdition, props: true, meta: { connecte: true } },
+  {
+    path: '/edition/breve/:depot/:id(\\d+)?',
+    name: 'edition-breve',
+    component: BreveEdition,
+    props: true,
+    meta: { connecte: true }
+  },
+  {
+    path: '/edition/menu',
+    name: 'edition-menu',
+    component: MenuEdition,
+    meta: { connecte: true, titre: 'Modifier le menu' }
+  },
   // en dernier : toute autre adresse à un seul segment est une page
   { path: '/:slug', name: 'page', component: PageVue, props: true }
 ]

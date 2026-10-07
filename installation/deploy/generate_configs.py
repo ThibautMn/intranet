@@ -141,6 +141,10 @@ def backend(conf):
         "LDAP_PASS = %r" % conf.get("ldap_pass", ""),
         "LDAP_BASE_PATH = %r" % conf.get("ldap_base_path", ""),
         "",
+        "ADMIN_GROUPS = %r" % [
+            g.strip() for g in conf.get("admin_groups", "admin-intranet").split(",") if g.strip()],
+        "MAX_CONTENT_LENGTH = 50 * 1024 * 1024",
+        "",
         "SESSION_DAYS = %d" % int(conf.get("session_days") or 7),
         "",
         "OIDC_PROVIDER_NAME = %r" % conf.get("oidc_provider_name", "Échange"),

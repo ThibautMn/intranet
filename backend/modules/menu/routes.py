@@ -2,15 +2,55 @@
 routes menu
 """
 
-from flask import Blueprint
+import datetime
+
+from flask import Blueprint, g, request
 
 from server import db
+from core.auth.utils import check_auth
 from core.utils import register_module
 from .models import Menu
 
 routes = Blueprint("menu", __name__)
 
 register_module("/menu", routes)
+
+PROFONDEUR_MAX = 6
+
+
+def _nettoie(elements, profondeur=0):
+    """
+    Copie validée d'une liste d'éléments de menu (liens et groupes), réduite
+    aux champs connus. ValueError si la structure est incorrecte.
+    """
+    if not isinstance(elements, list) or profondeur > PROFONDEUR_MAX:
+        raise ValueError
+    propre = []
+    for element in elements:
+        if not isinstance(element, dict) or not isinstance(element.get("label"), str):
+            raise ValueError
+        label = element["label"].strip()[:200]
+        if element.get("type") == "link":
+            if not isinstance(element.get("target"), str):
+                raise ValueError
+            propre.append({
+                "type": "link",
+                "label": label,
+                "target": element["target"].strip()[:500],
+                "open_ext": bool(element.get("open_ext")),
+            })
+        elif element.get("type") == "group":
+            colonnes = element.get("columns")
+            if not isinstance(colonnes, list):
+                raise ValueError
+            propre.append({
+                "type": "group",
+                "label": label,
+                "columns": [_nettoie(colonne, profondeur + 1) for colonne in colonnes],
+            })
+        else:
+            raise ValueError
+    return propre
 
 
 @routes.route("/<code>", methods=["GET"])
@@ -20,3 +60,31 @@ def get_menu(code):
     """
     menu = db.session.scalar(db.select(Menu).where(Menu.code == code))
     return menu.contenu if menu else []
+
+
+@routes.route("/<code>", methods=["PUT"])
+@check_auth()
+def save_menu(code):
+    """
+    Enregistre le contenu complet d'un menu.
+
+    Données attendues : la liste des éléments, {type: "link", label, target,
+    open_ext} ou {type: "group", label, columns: [[éléments]]}
+
+    Retour : 200 le contenu enregistré ; 400 {"err": "invalid data"}
+    """
+    try:
+        contenu = _nettoie(request.get_json(silent=True))
+    except ValueError:
+        return {"err": "invalid data"}, 400
+    menu = db.session.scalar(db.select(Menu).where(Menu.code == code))
+    if menu is None:
+        if len(code) > 50:
+            return {"err": "invalid data"}, 400
+        menu = Menu(code=code)
+        db.session.add(menu)
+    menu.contenu = contenu
+    menu.date_modification = datetime.datetime.now(datetime.timezone.utc)
+    menu.auteur_modification = g.user.name
+    db.session.commit()
+    return menu.contenu

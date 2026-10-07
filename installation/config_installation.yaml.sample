@@ -96,6 +96,10 @@ oidc_client_secret: ""
 oidc_scope: "openid profile email"
 # L'URL de redirection à déclarer dans Nextcloud est <public_url>/auth.
 
+# Groupes LDAP dont les membres sont administrateurs de l'intranet
+# (suppression de pages et de brèves), séparés par des virgules.
+admin_groups: "admin-intranet"
+
 # Durée de validité d'une session, en jours (repoussée à chaque utilisation).
 session_days: 7
 

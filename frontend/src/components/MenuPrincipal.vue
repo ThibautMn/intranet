@@ -1,25 +1,21 @@
 <script setup>
 import { onMounted, ref } from 'vue'
+import { storeToRefs } from 'pinia'
 import { useRouter } from 'vue-router'
 
-import api from '@/core/api'
 import { useAuthStore } from '@/store/auth'
+import { useMenuStore } from '@/store/menu'
 
 const auth = useAuthStore()
+const menuStore = useMenuStore()
 const router = useRouter()
 
-// liste d'éléments {type: 'link', label, target, open_ext}
-// ou {type: 'group', label, columns: [[{label, columns: [[liens]]}]]}
-const menu = ref([])
+// éléments de premier niveau : liens, ou groupes dont les colonnes contiennent
+// des sous-groupes {label, columns: [[liens]]}
+const { elements: menu } = storeToRefs(menuStore)
 const recherche = ref('')
 
-onMounted(async () => {
-  try {
-    menu.value = (await api.get('/menu/principal')).data
-  } catch (err) {
-    menu.value = [{ type: 'link', label: 'Accueil', target: '/' }]
-  }
-})
+onMounted(() => menuStore.charge())
 
 function estExterne (item) {
   return /^[a-z]+:/i.test(item.target)
@@ -58,13 +54,19 @@ async function deconnecte () {
           <div class="ddlargemenu">
             <template v-for="(colonne, i) in item.columns" :key="i">
               <div v-for="groupe in colonne" :key="groupe.label" :class="'cols' + item.columns.length">
-                <h1>{{ groupe.label }}</h1>
-                <div v-for="(liens, j) in groupe.columns" :key="j" :class="'cols' + groupe.columns.length">
-                  <template v-for="lien in liens" :key="lien.label">
-                    <a v-if="estExterne(lien)" :href="lien.target" :target="lien.open_ext ? '_blank' : null" rel="noopener">{{ lien.label }}</a>
-                    <router-link v-else :to="chemin(lien)">{{ lien.label }}</router-link>
-                  </template>
-                </div>
+                <template v-if="groupe.type === 'link'">
+                  <a v-if="estExterne(groupe)" :href="groupe.target" :target="groupe.open_ext ? '_blank' : null" rel="noopener">{{ groupe.label }}</a>
+                  <router-link v-else :to="chemin(groupe)">{{ groupe.label }}</router-link>
+                </template>
+                <template v-else>
+                  <h1>{{ groupe.label }}</h1>
+                  <div v-for="(liens, j) in groupe.columns" :key="j" :class="'cols' + groupe.columns.length">
+                    <template v-for="lien in liens.filter((l) => l.type === 'link')" :key="lien.label">
+                      <a v-if="estExterne(lien)" :href="lien.target" :target="lien.open_ext ? '_blank' : null" rel="noopener">{{ lien.label }}</a>
+                      <router-link v-else :to="chemin(lien)">{{ lien.label }}</router-link>
+                    </template>
+                  </div>
+                </template>
               </div>
             </template>
           </div>
@@ -77,6 +79,7 @@ async function deconnecte () {
         <input v-model="recherche" type="search" placeholder="Rechercher…" aria-label="Rechercher dans l'intranet">
       </form>
       <button type="button" class="mini" title="Imprimer cette page" @click="imprime">Imprimer</button>
+      <router-link v-if="auth.estConnecte" class="mini" :to="{ name: 'edition-menu' }" title="Modifier le menu">Menu</router-link>
       <button v-if="auth.estConnecte" type="button" class="mini" title="Se déconnecter" @click="deconnecte">
         {{ auth.user.name }} · Déconnexion
       </button>

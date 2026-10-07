@@ -32,7 +32,13 @@ class PageSchema(SQLAlchemyAutoSchema):
         dump_only = (
             "id", "date_creation", "date_modification", "date_signalement")
 
-    fichiers = fields.List(fields.Nested(PageFichierSchema), dump_only=True)
+    fichiers = fields.Method("get_fichiers", dump_only=True)
+
+    def get_fichiers(self, page):
+        fichiers = PageFichierSchema(many=True).dump(page.fichiers)
+        for fichier in fichiers:
+            fichier["url"] = "/static/upload/%s/%s" % (page.slug, fichier["nom"])
+        return fichiers
 
 
 class PageResumeSchema(SQLAlchemyAutoSchema):

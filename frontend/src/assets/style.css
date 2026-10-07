@@ -4,7 +4,7 @@
   --granit: #ddd;
   --schiste: #333;
   --calcaire: rgba(245, 245, 225, 0.98);
-  --menu-fond: rgba(255, 255, 255, 0.95);
+  --menu-fond: rgba(255, 255, 255, 0.97);
   --hauteur-menu: 34px;
 }
 
@@ -157,4 +157,82 @@ mark {
   h6 {
     break-after: avoid;
   }
+}
+
+/* formulaires d'édition */
+.edition {
+  max-width: 70em;
+}
+
+.edition h1 {
+  margin-top: 0;
+}
+
+.edition label {
+  font-weight: bold;
+}
+
+.edition input[type="text"],
+.edition textarea {
+  width: 100%;
+  padding: 0.4em 0.6em;
+  border: 1px solid #aaa;
+  border-radius: 4px;
+}
+
+.edition .champ {
+  margin-bottom: 1em;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6em;
+  align-items: center;
+  margin-top: 1em;
+}
+
+.bouton {
+  display: inline-block;
+  padding: 0.35em 0.9em;
+  border: 1px solid #888;
+  border-radius: 4px;
+  background-color: #f2f2f2;
+  color: var(--schiste);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.bouton:hover:not(:disabled) {
+  background-color: var(--granit);
+}
+
+.bouton:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.bouton.principal {
+  border-color: #3d8b3d;
+  background-color: #4cae4c;
+  color: #fff;
+}
+
+.bouton.principal:hover:not(:disabled) {
+  background-color: #3d8b3d;
+}
+
+.bouton.danger {
+  border-color: #ac2925;
+  background-color: #d9534f;
+  color: #fff;
+}
+
+.bouton.petit {
+  padding: 0.1em 0.5em;
+  font-size: 0.9em;
+}
+
+.erreur {
+  color: #b00020;
 }

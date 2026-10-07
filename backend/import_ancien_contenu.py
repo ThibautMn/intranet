@@ -28,6 +28,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import func, select, text
 
 from server import db, get_app
+from core.markdown import titre_depuis_markdown
 from modules.breves.models import Breve
 from modules.menu.models import Menu
 from modules.pages.models import Page, PageFichier, PageRevision
@@ -86,29 +87,6 @@ def lit_pied_htm(chemin):
     if not pied:
         return None, None
     return parse_date(pied.group(1)), nettoie_auteur(pied.group(2))
-
-
-def titre_depuis_markdown(contenu):
-    """
-    Premier titre du Markdown (# Titre, ou Titre souligné de === / ---), sans
-    mise en forme. None si la page n'a pas de titre.
-    """
-    lignes = contenu.split("\n")
-    titre = None
-    for num, ligne in enumerate(lignes[:15]):
-        atx = re.match(r"^#{1,6}\s*(.*?)\s*#*\s*$", ligne)
-        if atx and atx.group(1):
-            titre = atx.group(1)
-            break
-        if (ligne.strip() and num + 1 < len(lignes)
-                and re.match(r"^(=+|-+)\s*$", lignes[num + 1])):
-            titre = ligne
-            break
-    if titre is None:
-        return None
-    titre = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", titre)
-    titre = re.sub(r"[*_`]", "", titre).replace("\xa0", " ")
-    return re.sub(r"\s+", " ", titre).strip()[:255] or None
 
 
 def importe_pages(source, rapport):

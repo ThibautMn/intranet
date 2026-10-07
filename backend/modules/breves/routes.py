@@ -2,9 +2,10 @@
 routes brèves
 """
 
-from flask import Blueprint, request
+from flask import Blueprint, g, request
 
 from server import db
+from core.auth.utils import check_auth
 from core.markdown import render
 from core.utils import register_module
 from .models import Breve
@@ -13,6 +14,31 @@ from .schemas import BreveSchema
 routes = Blueprint("breves", __name__)
 
 register_module("/breves", routes)
+
+
+def _dump(breve):
+    data = BreveSchema().dump(breve)
+    data["html"] = render(breve.contenu)
+    return data
+
+
+def _get_breve(depot, id_breve):
+    breve = db.session.get(Breve, id_breve)
+    return breve if breve is not None and breve.depot == depot else None
+
+
+def _saisie():
+    """
+    (titre, contenu) saisis, ou None s'ils sont invalides
+    """
+    data = request.get_json(silent=True) or {}
+    titre, contenu = data.get("titre"), data.get("contenu")
+    if not isinstance(titre, str) or not isinstance(contenu, str):
+        return None
+    titre = titre.strip()
+    if not titre or len(titre) > 255:
+        return None
+    return titre, contenu.replace("\r\n", "\n").rstrip() + "\n"
 
 
 @routes.route("/<depot>", methods=["GET"])
@@ -38,7 +64,63 @@ def get_breves(depot):
         .order_by(Breve.date_publication.desc(), Breve.id.desc())
         .limit(limite)
         .offset(debut)).all()
-    data = BreveSchema(many=True).dump(breves)
-    for item, breve in zip(data, breves):
-        item["html"] = render(breve.contenu)
-    return {"total": total, "breves": data}
+    return {"total": total, "breves": [_dump(breve) for breve in breves]}
+
+
+@routes.route("/<depot>/<int:id_breve>", methods=["GET"])
+def get_breve(depot, id_breve):
+    breve = _get_breve(depot, id_breve)
+    if breve is None:
+        return {"err": "not found"}, 404
+    return _dump(breve)
+
+
+@routes.route("/<depot>", methods=["POST"])
+@check_auth()
+def add_breve(depot):
+    """
+    Publie une brève dans le dépôt.
+
+    Données attendues : {"titre": str, "contenu": str (Markdown)}
+    Retour : 201 la brève ; 400 {"err": "invalid data"}
+    """
+    saisie = _saisie()
+    depot = depot.strip()
+    if saisie is None or not depot or len(depot) > 50:
+        return {"err": "invalid data"}, 400
+    breve = Breve(depot=depot, titre=saisie[0], contenu=saisie[1], auteur=g.user.name)
+    db.session.add(breve)
+    db.session.commit()
+    return _dump(breve), 201
+
+
+@routes.route("/<depot>/<int:id_breve>", methods=["PUT"])
+@check_auth()
+def update_breve(depot, id_breve):
+    """
+    Modifie le titre et le contenu d'une brève ; son auteur et sa date de
+    publication sont conservés.
+    """
+    breve = _get_breve(depot, id_breve)
+    if breve is None:
+        return {"err": "not found"}, 404
+    saisie = _saisie()
+    if saisie is None:
+        return {"err": "invalid data"}, 400
+    breve.titre, breve.contenu = saisie
+    db.session.commit()
+    return _dump(breve)
+
+
+@routes.route("/<depot>/<int:id_breve>", methods=["DELETE"])
+@check_auth(groups=[])
+def delete_breve(depot, id_breve):
+    """
+    Supprime une brève (administrateurs).
+    """
+    breve = _get_breve(depot, id_breve)
+    if breve is None:
+        return {"err": "not found"}, 404
+    db.session.delete(breve)
+    db.session.commit()
+    return {"id": id_breve}

@@ -31,6 +31,13 @@ LDAP_PASS = 'mot-de-passe'
 # Branche de l'annuaire dans laquelle les agents sont recherchés
 LDAP_BASE_PATH = 'ou=Personnel,dc=exemple,dc=int'
 
+# Groupes LDAP dont les membres sont administrateurs de l'intranet (suppression
+# de pages et de brèves)
+ADMIN_GROUPS = ['admin-intranet']
+
+# Taille maximale d'un fichier téléversé, en octets
+MAX_CONTENT_LENGTH = 50 * 1024 * 1024
+
 # Durée de validité d'une session, en jours ; repoussée à chaque utilisation
 SESSION_DAYS = 7
 

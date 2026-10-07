@@ -23,8 +23,8 @@ def get_app():
 
     # Import des modules coeur
     from core.utils import registered_modules
-    from core import routes
     from core.auth import routes as auth_routes  # noqa
+    from core import routes
 
     app.register_blueprint(routes.main)
 

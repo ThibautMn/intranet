@@ -2,17 +2,55 @@
 routes pages
 """
 
-from flask import Blueprint, request
+import datetime
+import os
+import re
+import shutil
 
+from flask import Blueprint, current_app, g, request
+from werkzeug.utils import secure_filename
+
+import config
 from server import db
-from core.markdown import render
+from core.auth.utils import check_auth
+from core.markdown import render, titre_depuis_markdown
 from core.utils import register_module
-from .models import Page
-from .schemas import PageResumeSchema, PageSchema
+from .models import Page, PageFichier, PageRevision
+from .schemas import (
+    PageFichierSchema, PageResumeSchema, PageRevisionSchema, PageSchema)
 
 routes = Blueprint("pages", __name__)
 
 register_module("/pages", routes)
+
+RE_SLUG = re.compile(r"^[A-Za-z0-9_-]{1,100}$")
+# adresses utilisées par le front, qu'une page ne peut pas prendre
+SLUGS_RESERVES = {
+    "login", "auth", "recherche", "breves", "edition", "static", "api", "assets"}
+
+
+def _now():
+    return datetime.datetime.now(datetime.timezone.utc)
+
+
+def _get_page(slug):
+    return db.session.scalar(db.select(Page).where(Page.slug == slug))
+
+
+def _dump(page):
+    data = PageSchema().dump(page)
+    data["html"] = render(page.contenu)
+    return data
+
+
+def _dossier_fichiers(slug):
+    return os.path.join(current_app.root_path, config.UPLOAD_DIR, slug)
+
+
+def _dump_fichier(page, fichier):
+    data = PageFichierSchema().dump(fichier)
+    data["url"] = "/static/upload/%s/%s" % (page.slug, fichier.nom)
+    return data
 
 
 @routes.route("/", methods=["GET"])
@@ -44,9 +82,146 @@ def get_page(slug):
 
     Retour : 404 {"err": "not found"} si la page n'existe pas
     """
-    page = db.session.scalar(db.select(Page).where(Page.slug == slug))
+    page = _get_page(slug)
     if page is None:
         return {"err": "not found"}, 404
-    data = PageSchema().dump(page)
-    data["html"] = render(page.contenu)
+    return _dump(page)
+
+
+@routes.route("/<slug>", methods=["PUT"])
+@check_auth()
+def save_page(slug):
+    """
+    Crée la page ou enregistre une nouvelle version de son contenu. La version
+    précédente est conservée dans les révisions. Le titre est le premier titre
+    du Markdown (à défaut, le slug).
+
+    Données attendues :
+        contenu (str)   : source Markdown
+        signaler (bool) : inscrire la page dans les dernières mises à jour
+
+    Retour :
+        200 / 201 la page (201 si elle vient d'être créée)
+        400 {"err": "invalid slug"} ou {"err": "invalid data"}
+    """
+    data = request.get_json(silent=True) or {}
+    contenu = data.get("contenu")
+    if not isinstance(contenu, str):
+        return {"err": "invalid data"}, 400
+    contenu = contenu.replace("\r\n", "\n").rstrip() + "\n"
+    now = _now()
+
+    page = _get_page(slug)
+    cree = page is None
+    if cree:
+        if not RE_SLUG.match(slug) or slug.lower() in SLUGS_RESERVES:
+            return {"err": "invalid slug"}, 400
+        page = Page(
+            slug=slug, contenu=contenu, date_creation=now, auteur_creation=g.user.name,
+            date_modification=now, auteur_modification=g.user.name)
+        db.session.add(page)
+    elif contenu != page.contenu:
+        page.revisions.append(PageRevision(
+            contenu=page.contenu,
+            date=page.date_modification,
+            auteur=page.auteur_modification))
+        page.contenu = contenu
+        page.date_modification = now
+        page.auteur_modification = g.user.name
+    page.titre = titre_depuis_markdown(contenu) or slug
+    if data.get("signaler"):
+        page.date_signalement = now
+    db.session.commit()
+    return _dump(page), 201 if cree else 200
+
+
+@routes.route("/<slug>", methods=["DELETE"])
+@check_auth(groups=[])
+def delete_page(slug):
+    """
+    Supprime une page, ses révisions et ses fichiers (administrateurs).
+    """
+    page = _get_page(slug)
+    if page is None:
+        return {"err": "not found"}, 404
+    db.session.delete(page)
+    db.session.commit()
+    shutil.rmtree(_dossier_fichiers(slug), ignore_errors=True)
+    return {"slug": slug}
+
+
+@routes.route("/<slug>/revisions", methods=["GET"])
+@check_auth()
+def get_revisions(slug):
+    """
+    Anciennes versions d'une page, de la plus récente à la plus ancienne,
+    sans leur contenu.
+    """
+    page = _get_page(slug)
+    if page is None:
+        return {"err": "not found"}, 404
+    return PageRevisionSchema(many=True, exclude=("contenu",)).dump(page.revisions)
+
+
+@routes.route("/<slug>/revisions/<int:id_revision>", methods=["GET"])
+@check_auth()
+def get_revision(slug, id_revision):
+    """
+    Une ancienne version, avec son contenu Markdown et son rendu HTML.
+    """
+    revision = db.session.get(PageRevision, id_revision)
+    if revision is None or revision.page.slug != slug:
+        return {"err": "not found"}, 404
+    data = PageRevisionSchema().dump(revision)
+    data["html"] = render(revision.contenu)
     return data
+
+
+@routes.route("/<slug>/fichiers", methods=["POST"])
+@check_auth()
+def add_fichier(slug):
+    """
+    Téléverse un fichier rattaché à la page (champ de formulaire `fichier`).
+    Un fichier du même nom est remplacé.
+
+    Retour :
+        200 le fichier, avec son `url`
+        400 {"err": "invalid file"} si le fichier est absent ou son nom inutilisable
+    """
+    page = _get_page(slug)
+    if page is None:
+        return {"err": "not found"}, 404
+    envoi = request.files.get("fichier")
+    nom = secure_filename(envoi.filename) if envoi and envoi.filename else ""
+    if not nom:
+        return {"err": "invalid file"}, 400
+
+    dossier = _dossier_fichiers(slug)
+    os.makedirs(dossier, exist_ok=True)
+    envoi.save(os.path.join(dossier, nom))
+
+    fichier = next((f for f in page.fichiers if f.nom == nom), None)
+    if fichier is None:
+        fichier = PageFichier(nom=nom)
+        page.fichiers.append(fichier)
+    fichier.date_ajout = _now()
+    fichier.auteur = g.user.name
+    db.session.commit()
+    return _dump_fichier(page, fichier)
+
+
+@routes.route("/<slug>/fichiers/<int:id_fichier>", methods=["DELETE"])
+@check_auth()
+def delete_fichier(slug, id_fichier):
+    """
+    Supprime un fichier rattaché à la page.
+    """
+    fichier = db.session.get(PageFichier, id_fichier)
+    if fichier is None or fichier.page.slug != slug:
+        return {"err": "not found"}, 404
+    chemin = os.path.join(_dossier_fichiers(slug), fichier.nom)
+    db.session.delete(fichier)
+    db.session.commit()
+    if os.path.isfile(chemin):
+        os.remove(chemin)
+    return {"id": id_fichier}

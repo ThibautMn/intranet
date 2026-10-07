@@ -10,7 +10,7 @@ from flask import g, request
 
 import config
 from server import db
-from .models import ADMIN_GROUPS, AuthSession, AuthUser
+from .models import AuthSession, AuthUser, admin_groups
 
 
 def _now():
@@ -66,7 +66,8 @@ def check_auth(groups=None):
 
     Lit le jeton de session dans l'en-tête `token` et place l'utilisateur dans
     g.user (AuthUser). `groups` restreint la route aux membres d'au moins un
-    de ces groupes ; les administrateurs sont toujours acceptés.
+    de ces groupes ; les administrateurs sont toujours acceptés
+    (groups=[] réserve donc la route aux administrateurs).
 
     Réponses d'erreur :
         401 {"err": "not authentified"}  jeton absent
@@ -84,7 +85,7 @@ def check_auth(groups=None):
                 return {"err": "invalid auth"}, 401
             user = AuthUser(session.userdata)
             if groups is not None and not any(
-                    user.has_group(group) for group in tuple(groups) + ADMIN_GROUPS):
+                    user.has_group(group) for group in tuple(groups) + admin_groups()):
                 return {"err": "invalid groups"}, 403
             g.user = user
             return fn(*args, **kwargs)
