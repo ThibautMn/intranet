@@ -10,17 +10,17 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@primeuix/themes": "^2.0.3",
-    "axios": "^1.20.0",
-    "pinia": "^4.0.3",
-    "primeicons": "^7.0.0",
-    "primevue": "^4.5.5",
-    "vue": "^3.5.43",
-    "vue-router": "^5.3.1"
+    "@primeuix/themes": "2.0.3",
+    "axios": "1.20.0",
+    "pinia": "4.0.3",
+    "primeicons": "7.0.0",
+    "primevue": "4.5.5",
+    "vue": "3.5.43",
+    "vue-router": "5.3.1"
   },
   "devDependencies": {
-    "@vitejs/plugin-vue": "^6.0.9",
-    "vite": "^8.3.3",
-    "yaml": "^2.9.1"
+    "@vitejs/plugin-vue": "6.0.9",
+    "vite": "8.3.3",
+    "yaml": "2.9.1"
   }
 }
