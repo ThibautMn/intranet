@@ -17,7 +17,7 @@
    cp installation/config_installation.yaml.sample installation/config_installation.yaml
    ```
 
-   Ce fichier contient les mots de passe, clés, noms de serveur et proxy. Il est ignoré par git.
+   Ce fichier contient les mots de passe, clés, noms de serveur et proxy. Il est ignoré par git. C'est la seule source de configuration : le back le lit à chaque démarrage, le front au moment du build. Il doit être lisible par l'utilisateur système du service.
 
 3. Lancer l'installation, **sans sudo** :
 
@@ -25,7 +25,7 @@
    ./installation/install.sh
    ```
 
-   Le script installe les dépendances du back et du front, génère `backend/config.py` et `frontend/src/config.js`, crée la base si `create_db: true`, applique les migrations et construit le front.
+   Le script installe les dépendances du back et du front, crée la base si `create_db: true`, applique les migrations et construit le front.
 
 4. Installer le service systemd et la configuration nginx avec les commandes `sudo` affichées à la fin du script.
 

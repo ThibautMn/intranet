@@ -10,7 +10,7 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 # On réutilise get_app() / db plutôt qu'une URL en dur dans alembic.ini
-# (config.py, qui la porte, n'est pas versionné). get_app() importe tous les
+# (config.py la lit dans installation/config_installation.yaml). get_app() importe tous les
 # modules applicatifs, donc db.metadata connaît tous les modèles (autogenerate).
 from server import get_app, db  # noqa: E402
 

@@ -2,6 +2,10 @@
 # Intranet — configuration d'installation (serveur de production)
 # =====================================================================
 #
+# Seule source de configuration de l'application : backend/config.py et
+# frontend/vite.config.js lisent directement ce fichier, en production
+# comme en développement.
+#
 # Copier ce fichier en `installation/config_installation.yaml` (ignoré
 # par git car il contiendra des mots de passe) puis remplir CHAQUE
 # valeur avant de lancer `./installation/install.sh`.
@@ -9,10 +13,9 @@
 #     cp installation/config_installation.yaml.sample installation/config_installation.yaml
 #
 # Format volontairement simple : `cle: valeur` sur une ligne, pas de
-# listes ni de structures imbriquées (install.sh le relit avec un petit
-# parseur maison, sans dépendance PyYAML). Les commentaires commencent
-# par #. Les chaînes peuvent être mises entre guillemets ou non ; pas de
-# caractère # dans une valeur non entourée de guillemets.
+# listes ni de structures imbriquées. Le fichier est lu comme du YAML
+# par le back et le front, et par un petit parseur sans dépendance dans
+# install.sh. Mettre les chaînes entre guillemets (simples s'il y a un \).
 
 # --- Réseau / domaine ---------------------------------------------------
 
@@ -23,6 +26,21 @@ domain: "intranet.exemple.org"
 # URL publique complète par laquelle le NAVIGATEUR joint l'intranet,
 # sans / final. L'API est appelée sur <public_url>/api.
 public_url: "https://intranet.exemple.org"
+
+# URL par laquelle le NAVIGATEUR joint l'API, sans / final. Vide en
+# production : <public_url>/api (relayé par nginx). En développement,
+# l'adresse du back lancé par `make develop`, ex. "http://127.0.0.1:5001".
+api_url: ""
+
+# Origines autorisées à appeler l'API depuis un navigateur, séparées par
+# des virgules. Vide en production (front et API sous le même domaine).
+# En développement, le serveur Vite :
+# "http://localhost:5173,http://127.0.0.1:5173"
+cors_origins: ""
+
+# Hôte et port du serveur de développement Vite (`npm run dev`).
+front_dev_host: "localhost"
+front_dev_port: 5173
 
 # HTTPS fait par un reverse proxy EN AMONT qui relaie vers ce serveur en
 # HTTP : mettre true et laisser ssl_certificate vide ; nginx écoute
@@ -94,7 +112,10 @@ oidc_discovery_url: ""
 oidc_client_id: ""
 oidc_client_secret: ""
 oidc_scope: "openid profile email"
-# L'URL de redirection à déclarer dans Nextcloud est <public_url>/auth.
+# URL de redirection, à déclarer à l'identique dans Nextcloud : le front,
+# chemin /auth. Vide : <public_url>/auth. En développement :
+# "http://localhost:5173/auth"
+oidc_redirect_uri: ""
 
 # Groupes LDAP dont les membres sont administrateurs de l'intranet
 # (suppression de pages et de brèves), séparés par des virgules.

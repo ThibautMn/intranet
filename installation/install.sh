@@ -43,7 +43,7 @@ fi
 
 if [[ "$(id -u)" -eq 0 ]]; then
     echo "Ne pas lancer install.sh avec sudo : tout ce qu'il crée (venv," >&2
-    echo "config.py, node_modules, dist/...) appartiendrait à root, alors" >&2
+    echo "node_modules, dist/...) appartiendrait à root, alors" >&2
     echo "que le service tourne sous l'utilisateur '${CFG_SYSTEM_USER}'." >&2
     echo "Lancez-le en utilisateur normal ; seules la création de la base" >&2
     echo "(si create_db=true) et l'installation du service à la fin" >&2
@@ -74,9 +74,6 @@ fi
 venv/bin/pip install --upgrade pip
 venv/bin/pip install -r requirements.txt
 
-echo "== Backend : config.py =="
-( umask 077; "$PY" "$GEN" backend "$CONFIG_YAML" > "$BACK/config.py" )
-
 echo "== Backend : répertoire des fichiers téléversés =="
 mkdir -p "$BACK/static/upload"
 
@@ -98,9 +95,8 @@ fi
 echo "== Backend : migrations alembic =="
 venv/bin/alembic upgrade head
 
-echo "== Frontend : dépendances et config =="
+echo "== Frontend : dépendances =="
 cd "$FRONT"
-"$PY" "$GEN" frontend "$CONFIG_YAML" > "$FRONT/src/config.js"
 npm install
 
 echo "== Frontend : build de production =="
@@ -112,9 +108,11 @@ echo "== Service systemd et reverse proxy nginx =="
 
 echo
 echo "install.sh terminé."
-echo "Fichiers générés : backend/config.py, frontend/src/config.js,"
-echo "installation/deploy/intranet.service et installation/deploy/intranet.nginx.conf"
-echo "(recréés depuis le yaml à chaque exécution — non suivis par git)."
+echo "Le back et le front lisent directement config_installation.yaml"
+echo "(le front au moment du build : relancer install.sh après modification)."
+echo "Fichiers générés : installation/deploy/intranet.service et"
+echo "installation/deploy/intranet.nginx.conf (recréés depuis le yaml à chaque"
+echo "exécution — non suivis par git)."
 echo
 echo "Pour installer/mettre à jour le service systemd (nécessite root) :"
 echo "  sudo cp $DEPLOY/intranet.service /etc/systemd/system/intranet.service"

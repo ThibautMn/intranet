@@ -14,12 +14,19 @@ Les autres fichiers et dossiers à la racine (`server.py`, `routes/`, `utils/`, 
 
 ## Développement
 
+Toute la configuration (base, secrets, LDAP, URL…) est dans `installation/config_installation.yaml`, lu directement par le back et par le front :
+
+```bash
+cp installation/config_installation.yaml.sample installation/config_installation.yaml
+```
+
+En développement, y renseigner au minimum `db_*`, `secret_key`, `api_url`, `cors_origins` et `oidc_redirect_uri` (valeurs de développement indiquées en commentaire dans le fichier).
+
 ### Back
 
 ```bash
 cd backend
 make install                  # crée venv/ et installe requirements.txt
-cp config.py.sample config.py # puis renseigner la base et les secrets
 make upgrade                  # applique les migrations alembic
 make develop                  # API sur http://127.0.0.1:5001
 ```
@@ -31,7 +38,6 @@ Créer une migration après modification des modèles : `make migrate MSG="descr
 ```bash
 cd frontend
 npm install
-cp src/config.sample.js src/config.js
 npm run dev                   # http://localhost:5173
 npm run build                 # génère dist/
 ```
