@@ -4,12 +4,14 @@ import { useAuthStore } from '@/store/auth'
 import Accueil from '@/modules/accueil/Accueil.vue'
 import Login from '@/modules/auth/Login.vue'
 import RetourOidc from '@/modules/auth/RetourOidc.vue'
-import BreveEdition from '@/modules/breves/BreveEdition.vue'
 import Breves from '@/modules/breves/Breves.vue'
 import MenuEdition from '@/modules/menu/MenuEdition.vue'
 import PageEdition from '@/modules/pages/PageEdition.vue'
 import PageVue from '@/modules/pages/PageVue.vue'
 import Recherche from '@/modules/recherche/Recherche.vue'
+
+// chargée à la demande : l'éditeur visuel pèse lourd et ne sert qu'aux rédacteurs
+const BreveEdition = () => import('@/modules/breves/BreveEdition.vue')
 
 // meta.connecte : route réservée aux utilisateurs connectés
 // meta.groupes  : et membres d'au moins un de ces groupes (les admins passent toujours)

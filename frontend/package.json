@@ -11,6 +11,13 @@
   },
   "dependencies": {
     "@primeuix/themes": "2.0.3",
+    "@tiptap/extension-image": "3.31.4",
+    "@tiptap/extension-link": "3.31.4",
+    "@tiptap/extension-table": "3.31.4",
+    "@tiptap/extension-text-align": "3.31.4",
+    "@tiptap/pm": "3.31.4",
+    "@tiptap/starter-kit": "3.31.4",
+    "@tiptap/vue-3": "3.31.4",
     "axios": "1.20.0",
     "pinia": "4.0.3",
     "primeicons": "7.0.0",

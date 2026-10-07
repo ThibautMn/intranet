@@ -3,7 +3,7 @@ import { ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
 import api from '@/core/api'
-import EditeurMd from '@/components/EditeurMd.vue'
+import EditeurHtml from '@/components/EditeurHtml.vue'
 
 const props = defineProps({
   depot: { type: String, required: true },
@@ -36,7 +36,8 @@ watch(() => [props.depot, props.id], async () => {
   try {
     const { data } = await api.get(adresse())
     titre.value = data.titre
-    contenu.value = data.contenu
+    // rendu HTML : une brève encore en Markdown est convertie à l'ouverture
+    contenu.value = data.html
     etat.value = 'ok'
   } catch (err) {
     etat.value = err.response?.status === 404 ? 'absente' : 'erreur'
@@ -73,8 +74,8 @@ async function enregistre () {
     </div>
 
     <div class="champ">
-      <label for="contenu">Contenu</label>
-      <EditeurMd id="contenu" v-model="contenu" />
+      <label id="libelle-contenu">Contenu</label>
+      <EditeurHtml id="contenu" v-model="contenu" libelle-par="libelle-contenu" />
     </div>
 
     <Message v-if="message" severity="error" :closable="false">{{ message }}</Message>

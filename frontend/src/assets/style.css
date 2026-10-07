@@ -97,7 +97,7 @@ h4 {
   top: calc(var(--hauteur-menu) + 1rem) !important;
 }
 
-/* contenu rédigé en Markdown (pages et brèves) */
+/* contenu rédigé (pages et brèves), à l'affichage comme dans l'éditeur visuel */
 .contenu-md h1,
 .contenu-md h2,
 .contenu-md h3,
@@ -131,6 +131,15 @@ h4 {
 .contenu-md th {
   background-color: var(--p-surface-100);
   text-align: left;
+}
+
+/* l'éditeur visuel met le texte des cellules dans des paragraphes */
+.contenu-md :is(th, td) > p:first-child {
+  margin-top: 0;
+}
+
+.contenu-md :is(th, td) > p:last-child {
+  margin-bottom: 0;
 }
 
 .contenu-md pre {
