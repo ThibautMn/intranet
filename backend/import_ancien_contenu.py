@@ -235,8 +235,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0].strip())
     parser.add_argument(
         "--source",
-        default=os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-        help="dossier de l'ancienne application (défaut : racine du dépôt)")
+        default=os.path.join(
+            os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "old_intranet"),
+        help="dossier de l'ancienne application (défaut : old_intranet/ à la racine du dépôt)")
     parser.add_argument(
         "--simulation", action="store_true",
         help="lit et contrôle tout, affiche le bilan, n'enregistre rien")

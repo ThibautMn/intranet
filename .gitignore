@@ -1,16 +1,16 @@
-static/upload/*
-static/node_modules
-static/menu.json
-templates/menu.htm
-pages/*
-breves/*
+old_intranet/static/upload/*
+old_intranet/static/node_modules
+old_intranet/static/menu.json
+old_intranet/templates/menu.htm
+old_intranet/pages/*
+old_intranet/breves/*
 __pycache__
 *.pid
 CLAUDE.md
 .claude/
 .claude/settings.local.json
 .claude/memory
-env.yaml
+old_intranet/env.yaml
 todo.md
 # Nouvelle structure (backend / frontend / installation)
 installation/config_installation.yaml
