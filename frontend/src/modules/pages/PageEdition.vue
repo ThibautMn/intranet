@@ -7,7 +7,7 @@ import { useToast } from 'primevue/usetoast'
 import api from '@/core/api'
 import { formatJourHeure } from '@/core/dates'
 import { useAuthStore } from '@/store/auth'
-import EditeurMd from '@/components/EditeurMd.vue'
+import EditeurHtml from '@/components/EditeurHtml.vue'
 
 const props = defineProps({
   slug: { type: String, required: true }
@@ -30,7 +30,7 @@ const message = ref('')
 const enCours = ref(false)
 // progression du téléversement en cours (null : aucun)
 const progression = ref(null)
-const copie = ref(null)
+const editeur = ref(null)
 const televerseur = ref(null)
 
 watch(() => props.slug, async (slug) => {
@@ -114,15 +114,6 @@ function supprimePage () {
   )
 }
 
-function lienMarkdown (fichier) {
-  return `[${fichier.nom}](${fichier.url})`
-}
-
-async function copieLien (fichier) {
-  await navigator.clipboard.writeText(lienMarkdown(fichier))
-  copie.value = fichier.id
-}
-
 // appelé par le composant FileUpload dès qu'un fichier est choisi
 async function televerse (event) {
   const fichier = event.files[0]
@@ -181,8 +172,9 @@ function supprimeFichier (fichier) {
     </Message>
 
     <div class="champ">
-      <label for="contenu">Contenu</label>
-      <EditeurMd id="contenu" v-model="contenu" />
+      <label id="libelle-contenu">Contenu</label>
+      <EditeurHtml id="contenu" ref="editeur" v-model="contenu" libelle-par="libelle-contenu" />
+      <small class="discret">Le premier titre du texte donne son titre à la page.</small>
     </div>
 
     <div class="case">
@@ -221,20 +213,16 @@ function supprimeFichier (fichier) {
               <a :href="data.url" target="_blank" rel="noopener">{{ data.nom }}</a>
             </template>
           </Column>
-          <Column header="Lien à insérer dans le texte">
-            <template #body="{ data }">
-              <code>{{ lienMarkdown(data) }}</code>
-            </template>
-          </Column>
           <Column class="outils">
             <template #body="{ data }">
               <Button
-                :label="copie === data.id ? 'Copié' : 'Copier le lien'"
-                :icon="copie === data.id ? 'pi pi-check' : 'pi pi-copy'"
+                v-tooltip.top="'À l\'endroit du curseur : l\'image ou la vidéo, sinon un lien vers le fichier'"
+                label="Insérer dans le texte"
+                icon="pi pi-file-import"
                 severity="secondary"
                 text
                 size="small"
-                @click="copieLien(data)"
+                @click="editeur.insereFichier(data)"
               />
               <Button
                 v-tooltip.top="'Supprimer'"
@@ -298,10 +286,6 @@ h2 {
 h2 i {
   margin-right: 0.3rem;
   color: var(--orange-pnc);
-}
-
-.fichiers code {
-  word-break: break-all;
 }
 
 :deep(td.outils) {

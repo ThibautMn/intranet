@@ -36,8 +36,7 @@ watch(() => [props.depot, props.id], async () => {
   try {
     const { data } = await api.get(adresse())
     titre.value = data.titre
-    // rendu HTML : une brève encore en Markdown est convertie à l'ouverture
-    contenu.value = data.html
+    contenu.value = data.contenu
     etat.value = 'ok'
   } catch (err) {
     etat.value = err.response?.status === 404 ? 'absente' : 'erreur'

@@ -10,17 +10,11 @@ import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
 import Password from 'primevue/password'
 import Checkbox from 'primevue/checkbox'
-import Textarea from 'primevue/textarea'
 import Select from 'primevue/select'
 import Dialog from 'primevue/dialog'
 import FileUpload from 'primevue/fileupload'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
-import Tabs from 'primevue/tabs'
-import TabList from 'primevue/tablist'
-import Tab from 'primevue/tab'
-import TabPanels from 'primevue/tabpanels'
-import TabPanel from 'primevue/tabpanel'
 import Toast from 'primevue/toast'
 import ConfirmDialog from 'primevue/confirmdialog'
 import Message from 'primevue/message'
@@ -65,8 +59,8 @@ app.use(ConfirmationService)
 app.directive('tooltip', Tooltip)
 
 const composants = {
-  Button, InputText, Password, Checkbox, Textarea, Select, Dialog, FileUpload, DataTable, Column,
-  Tabs, TabList, Tab, TabPanels, TabPanel, Toast, ConfirmDialog, Message, Divider, ProgressBar, ProgressSpinner
+  Button, InputText, Password, Checkbox, Select, Dialog, FileUpload, DataTable, Column,
+  Toast, ConfirmDialog, Message, Divider, ProgressBar, ProgressSpinner
 }
 Object.entries(composants).forEach(([nom, composant]) => app.component(nom, composant))
 

@@ -9,14 +9,14 @@ from server import db
 
 class Breve(db.Model):
     """
-    Brève (actualité courte) rédigée en Markdown, publiée dans un dépôt.
+    Brève (actualité courte), publiée dans un dépôt.
     """
     __tablename__ = "breve"
     id = db.Column(db.Integer, primary_key=True)
     # fil dans lequel la brève est publiée : "index" (accueil) ou un service
     depot = db.Column(db.Unicode(50), nullable=False, index=True)
     titre = db.Column(db.Unicode(255), nullable=False)
-    # source Markdown
+    # HTML produit par l'éditeur visuel
     contenu = db.Column(db.UnicodeText, nullable=False, server_default="")
     auteur = db.Column(db.Unicode(150))
     date_publication = db.Column(
@@ -24,7 +24,8 @@ class Breve(db.Model):
         nullable=False,
         server_default=db.func.now(),
         index=True)
-    # index plein texte, calculé par PostgreSQL (le titre pèse plus que le contenu)
+    # index plein texte, calculé par PostgreSQL (le titre pèse plus que le
+    # contenu ; l'analyseur de texte ignore les balises HTML)
     recherche = db.Column(
         TSVECTOR,
         db.Computed(

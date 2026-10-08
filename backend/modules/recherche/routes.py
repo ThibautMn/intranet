@@ -3,7 +3,7 @@ routes recherche plein texte
 """
 
 import re
-from html import escape
+from html import escape, unescape
 
 from flask import Blueprint, request
 
@@ -34,23 +34,14 @@ def _recherche(modele, requete, *colonnes):
         .limit(LIMITE)).all()
 
 
-# syntaxe Markdown et HTML retirée des extraits, qui sont tirés de la source
-RE_SYNTAXE = re.compile(
-    r"\]\([^)]*\)"           # cible d'un lien : ](adresse)
-    r"|\(?[^\s()\[\]]*static/upload/\S*"  # adresse de fichier coupée par l'extrait
-    r"|<[^>]*>"               # balise HTML
-    r"|&nbsp;"
-    r"|[\[\]`]|!\["
-    r"|\*{2,}|_{2,}|={3,}|-{3,}"
-    r"|(?:^|(?<=\s))#{1,6}(?=\s)")
-
-
 def _extrait(texte):
     """
-    Extrait sûr à insérer dans une page : la syntaxe Markdown est retirée, le
-    texte est échappé, seuls les mots trouvés sont balisés.
+    Extrait sûr à insérer dans une page : il est tiré du contenu HTML, dont
+    les balises sont retirées ; le texte est échappé et seuls les mots trouvés
+    sont balisés.
     """
-    texte = re.sub(r"\s+", " ", RE_SYNTAXE.sub(" ", texte)).strip()
+    texte = unescape(re.sub(r"<[^>]*>", " ", texte)).replace("\xa0", " ")
+    texte = re.sub(r"\s+", " ", texte).strip()
     return escape(texte).replace(DEBUT, "<mark>").replace(FIN, "</mark>")
 
 

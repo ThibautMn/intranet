@@ -6,7 +6,7 @@ from flask import Blueprint, g, request
 
 from server import db
 from core.auth.utils import check_auth
-from core.markdown import render
+from core.contenu import render
 from core.utils import register_module
 from .models import Breve
 from .schemas import BreveSchema
@@ -44,8 +44,8 @@ def _saisie():
 @routes.route("/<depot>", methods=["GET"])
 def get_breves(depot):
     """
-    Brèves d'un dépôt, de la plus récente à la plus ancienne, avec leur rendu
-    HTML (`html`).
+    Brèves d'un dépôt, de la plus récente à la plus ancienne, avec leur version
+    à afficher (`html`).
 
     Paramètres GET :
         limite (int) : nombre de brèves retournées (10 par défaut, 50 au plus)
@@ -81,7 +81,7 @@ def add_breve(depot):
     """
     Publie une brève dans le dépôt.
 
-    Données attendues : {"titre": str, "contenu": str (Markdown)}
+    Données attendues : {"titre": str, "contenu": str (HTML)}
     Retour : 201 la brève ; 400 {"err": "invalid data"}
     """
     saisie = _saisie()

@@ -9,7 +9,7 @@ from server import db
 
 class Page(db.Model):
     """
-    Page de l'intranet, rédigée en Markdown.
+    Page de l'intranet.
 
     `contenu` porte la version courante ; les versions précédentes sont
     conservées dans PageRevision.
@@ -19,7 +19,7 @@ class Page(db.Model):
     # identifiant de la page dans l'URL (ex. "pnc_organigramme")
     slug = db.Column(db.Unicode(100), nullable=False, unique=True)
     titre = db.Column(db.Unicode(255), nullable=False)
-    # source Markdown
+    # HTML produit par l'éditeur visuel
     contenu = db.Column(db.UnicodeText, nullable=False, server_default="")
     date_creation = db.Column(
         db.DateTime(timezone=True), nullable=False, server_default=db.func.now())
@@ -30,7 +30,8 @@ class Page(db.Model):
     # renseignée quand l'auteur demande à signaler la modification : alimente
     # la liste des dernières mises à jour
     date_signalement = db.Column(db.DateTime(timezone=True), index=True)
-    # index plein texte, calculé par PostgreSQL (le titre pèse plus que le contenu)
+    # index plein texte, calculé par PostgreSQL (le titre pèse plus que le
+    # contenu ; l'analyseur de texte ignore les balises HTML)
     recherche = db.Column(
         TSVECTOR,
         db.Computed(

@@ -2,10 +2,10 @@
 import { computed, ref, watch } from 'vue'
 import { useEditor, EditorContent } from '@tiptap/vue-3'
 import StarterKit from '@tiptap/starter-kit'
-import Link from '@tiptap/extension-link'
-import Image from '@tiptap/extension-image'
 import TextAlign from '@tiptap/extension-text-align'
 import { TableKit } from '@tiptap/extension-table'
+
+import { Ancre, Cadre, ImageTexte, Lien, Video } from '@/core/editeurExtensions'
 
 // Éditeur visuel (Tiptap) : le texte est mis en forme directement, comme dans
 // un traitement de texte, et le modèle reçoit le HTML correspondant.
@@ -19,14 +19,6 @@ const props = defineProps({
   niveaux: { type: Array, default: () => [1, 2, 3] }
 })
 
-// Seule l'adresse d'un lien est enregistrée : l'ouverture des liens externes
-// dans un nouvel onglet est décidée à l'affichage, pas à la saisie.
-const Lien = Link.extend({
-  addAttributes () {
-    return { href: this.parent().href }
-  }
-})
-
 // sans les paragraphes vides de fin (l'éditeur en garde toujours un après un
 // tableau ou une image, pour pouvoir y placer le curseur)
 const html = (editor) => editor.isEmpty ? '' : editor.getHTML().replace(/(<p><\/p>)+$/, '')
@@ -36,8 +28,10 @@ const editeur = useEditor({
   extensions: [
     StarterKit.configure({ link: false }),
     Lien.configure({ openOnClick: false, HTMLAttributes: { target: null, rel: null } }),
-    // dans le texte, comme les images issues du Markdown
-    Image.configure({ inline: true }),
+    ImageTexte,
+    Video,
+    Cadre,
+    Ancre,
     TextAlign.configure({ types: ['heading', 'paragraph'] }),
     TableKit
   ],
@@ -50,8 +44,8 @@ const editeur = useEditor({
       ...(props.libellePar ? { 'aria-labelledby': props.libellePar } : {})
     }
   },
-  // un contenu venu d'ailleurs (Markdown rendu par le back) est remis au
-  // format de l'éditeur dès le chargement
+  // le contenu repris de l'ancienne application est remis au format de
+  // l'éditeur dès le chargement
   onCreate: ({ editor }) => { contenu.value = html(editor) },
   onUpdate: ({ editor }) => { contenu.value = html(editor) }
 })
@@ -115,6 +109,19 @@ function retireLien () {
   lienOuvert.value = false
   commande().extendMarkRange('link').unsetLink().run()
 }
+
+// --- fichier joint : image ou vidéo affichée dans le texte, ou lien vers le fichier ---
+function insereFichier ({ nom, url }) {
+  if (/\.(png|jpe?g|gif|webp|svg)$/i.test(nom)) {
+    commande().setImage({ src: url, alt: nom }).run()
+  } else if (/\.(mp4|webm|ogv)$/i.test(nom)) {
+    commande().insertContent({ type: 'video', attrs: { attributs: { controls: '' }, sources: [{ src: url }] } }).run()
+  } else {
+    commande().insertContent({ type: 'text', text: nom, marks: [{ type: 'link', attrs: { href: url } }] }).run()
+  }
+}
+
+defineExpose({ insereFichier })
 
 // --- barre d'outils ---
 const actif = (...args) => editeur.value.isActive(...args)
@@ -302,6 +309,34 @@ const outilsTableau = [
 /* cellules sélectionnées à la souris */
 .zone :deep(.selectedCell) {
   background-color: var(--p-primary-50);
+}
+
+/* vidéo ou cadre intégré : le pourtour sert à sélectionner le bloc */
+.zone :deep(.bloc-integre) {
+  width: fit-content;
+  max-width: 100%;
+  margin: 1em 0;
+  padding: 0.4rem;
+  border: 1px dashed var(--p-content-border-color);
+  border-radius: 6px;
+  line-height: 0;
+  cursor: pointer;
+}
+
+.zone :deep(.bloc-integre.ProseMirror-selectednode),
+.zone :deep(a[name].ProseMirror-selectednode) {
+  outline: 2px solid var(--p-primary-color);
+}
+
+/* ancre : invisible sur la page, signalée dans l'éditeur par son nom */
+.zone :deep(a[name])::before {
+  content: '⚓ ' attr(name);
+  padding: 0.05em 0.4em;
+  border-radius: 4px;
+  background-color: var(--p-surface-100);
+  color: var(--p-text-muted-color);
+  font-size: 0.8rem;
+  font-weight: 400;
 }
 
 .zone :deep(td),

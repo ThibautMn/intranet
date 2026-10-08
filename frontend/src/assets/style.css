@@ -87,11 +87,6 @@ h4 {
   margin: 1rem 0;
 }
 
-.p-tab {
-  font-family: inherit;
-  font-size: 1rem;
-}
-
 /* les notifications passent sous la barre de menu fixe */
 .p-toast {
   top: calc(var(--hauteur-menu) + 1rem) !important;

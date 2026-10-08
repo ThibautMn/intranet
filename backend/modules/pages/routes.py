@@ -13,7 +13,7 @@ from werkzeug.utils import secure_filename
 import config
 from server import db
 from core.auth.utils import check_auth
-from core.markdown import render, titre_depuis_markdown
+from core.contenu import render, titre_depuis_html
 from core.utils import register_module
 from .models import Page, PageFichier, PageRevision
 from .schemas import (
@@ -78,7 +78,8 @@ def get_pages():
 @routes.route("/<slug>", methods=["GET"])
 def get_page(slug):
     """
-    Une page, avec son contenu Markdown et son rendu HTML (`html`).
+    Une page, avec son contenu (HTML enregistré) et sa version à afficher
+    (`html`, voir core.contenu.render).
 
     Retour : 404 {"err": "not found"} si la page n'existe pas
     """
@@ -94,10 +95,10 @@ def save_page(slug):
     """
     Crée la page ou enregistre une nouvelle version de son contenu. La version
     précédente est conservée dans les révisions. Le titre est le premier titre
-    du Markdown (à défaut, le slug).
+    du contenu (à défaut, le slug).
 
     Données attendues :
-        contenu (str)   : source Markdown
+        contenu (str)   : HTML
         signaler (bool) : inscrire la page dans les dernières mises à jour
 
     Retour :
@@ -128,7 +129,7 @@ def save_page(slug):
         page.contenu = contenu
         page.date_modification = now
         page.auteur_modification = g.user.name
-    page.titre = titre_depuis_markdown(contenu) or slug
+    page.titre = titre_depuis_html(contenu) or slug
     if data.get("signaler"):
         page.date_signalement = now
     db.session.commit()
@@ -167,7 +168,7 @@ def get_revisions(slug):
 @check_auth()
 def get_revision(slug, id_revision):
     """
-    Une ancienne version, avec son contenu Markdown et son rendu HTML.
+    Une ancienne version, avec son contenu et sa version à afficher (`html`).
     """
     revision = db.session.get(PageRevision, id_revision)
     if revision is None or revision.page.slug != slug:

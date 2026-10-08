@@ -28,7 +28,8 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import func, select, text
 
 from server import db, get_app
-from core.markdown import titre_depuis_markdown
+from core.contenu import titre_depuis_html
+from core.markdown import markdown_vers_html
 from modules.breves.models import Breve
 from modules.menu.models import Menu
 from modules.pages.models import Page, PageFichier, PageRevision
@@ -140,11 +141,13 @@ def importe_pages(source, rapport):
                 "page %s : date de modification absente, %s retenue"
                 % (slug, date_modif.strftime("%d/%m/%Y")))
 
-        titre = titre_depuis_markdown(contenu)
+        # le Markdown de l'ancienne application est converti en HTML
+        contenu = markdown_vers_html(contenu)
+        titre = titre_depuis_html(contenu)
         if titre is None:
             titre = slug
             rapport["avertissements"].append(
-                "page %s : pas de titre dans le Markdown, slug utilisé" % slug)
+                "page %s : pas de titre dans le texte, slug utilisé" % slug)
 
         premiere = revisions[0] if revisions and revisions[0][0] < date_modif else None
         page = Page(
@@ -157,7 +160,8 @@ def importe_pages(source, rapport):
             auteur_modification=auteur_modif,
             date_signalement=signalements.get(slug))
         for date, auteur, texte in revisions:
-            page.revisions.append(PageRevision(contenu=texte, date=date, auteur=auteur))
+            page.revisions.append(PageRevision(
+                contenu=markdown_vers_html(texte), date=date, auteur=auteur))
             rapport["revisions"] += 1
             if auteur is None:
                 rapport["revisions_sans_auteur"] += 1
@@ -200,7 +204,7 @@ def importe_breves(source, rapport):
             db.session.add(Breve(
                 depot=depot,
                 titre=item["title"].strip()[:255],
-                contenu=item["content"].replace("\r\n", "\n").rstrip() + "\n",
+                contenu=markdown_vers_html(item["content"].replace("\r\n", "\n")),
                 auteur=nettoie_auteur(item.get("author")),
                 date_publication=jour + datetime.timedelta(seconds=rang)))
             rapport["breves"] += 1

@@ -6,12 +6,12 @@ import Login from '@/modules/auth/Login.vue'
 import RetourOidc from '@/modules/auth/RetourOidc.vue'
 import Breves from '@/modules/breves/Breves.vue'
 import MenuEdition from '@/modules/menu/MenuEdition.vue'
-import PageEdition from '@/modules/pages/PageEdition.vue'
 import PageVue from '@/modules/pages/PageVue.vue'
 import Recherche from '@/modules/recherche/Recherche.vue'
 
 // chargée à la demande : l'éditeur visuel pèse lourd et ne sert qu'aux rédacteurs
 const BreveEdition = () => import('@/modules/breves/BreveEdition.vue')
+const PageEdition = () => import('@/modules/pages/PageEdition.vue')
 
 // meta.connecte : route réservée aux utilisateurs connectés
 // meta.groupes  : et membres d'au moins un de ces groupes (les admins passent toujours)

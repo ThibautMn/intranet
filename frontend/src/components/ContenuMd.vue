@@ -1,7 +1,7 @@
 <script setup>
 import { useRouter } from 'vue-router'
 
-// Affiche du HTML produit par le back à partir de Markdown.
+// Affiche le contenu HTML d'une page ou d'une brève, tel que le back le renvoie.
 defineProps({
   html: { type: String, default: '' }
 })
