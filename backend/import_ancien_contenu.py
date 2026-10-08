@@ -4,12 +4,22 @@ Import du contenu de l'ancienne application (fichiers) dans la base.
 Lit, dans le dossier de l'ancienne application :
     pages/<slug>/current.md, current.htm, rev_*.md   -> page, page_revision
     pages/last_updates.json                          -> page.date_signalement
-    static/upload/<slug>/*                           -> page_fichier (références seules)
     breves/<depot>/breves.json                       -> breve
     static/menu.json                                 -> menu "principal"
 
+Les fichiers téléversés ne sont pas copiés par ce script : le dossier
+static/upload/ de l'ancienne application est à recopier au préalable dans
+static/upload/ du back (rsync), où ils sont servis. Ceux qui s'y trouvent
+dans le dossier d'une page (static/upload/<slug>/*) sont alors rattachés à
+cette page (page_fichier).
+
 Usage :
     venv/bin/python import_ancien_contenu.py [--source DOSSIER] [--simulation] [--remplacer]
+    venv/bin/python import_ancien_contenu.py --fichiers [--simulation]
+
+--fichiers ne fait que rattacher aux pages déjà en base les fichiers présents
+sur le disque et pas encore enregistrés (après une nouvelle copie de
+static/upload/ par exemple) ; rien d'autre n'est modifié.
 
 Tout l'import se fait dans une seule transaction. Si la base contient déjà des
 pages ou des brèves, le script s'arrête sauf avec --remplacer, qui VIDE les
@@ -27,6 +37,7 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, select, text
 
+import config
 from server import db, get_app
 from core.contenu import titre_depuis_html
 from core.markdown import markdown_vers_html
@@ -168,17 +179,6 @@ def importe_pages(source, rapport):
         if auteur_modif is None:
             rapport["pages_sans_auteur"] += 1
 
-        rep_fichiers = os.path.join(source, "static", "upload", slug)
-        if os.path.isdir(rep_fichiers):
-            for nom in sorted(os.listdir(rep_fichiers)):
-                chemin = os.path.join(rep_fichiers, nom)
-                if os.path.isfile(chemin):
-                    page.fichiers.append(PageFichier(
-                        nom=nom,
-                        date_ajout=datetime.datetime.fromtimestamp(
-                            os.path.getmtime(chemin), TZ)))
-                    rapport["fichiers"] += 1
-
         db.session.add(page)
         rapport["pages"] += 1
 
@@ -221,6 +221,32 @@ def importe_menu(source, rapport):
     rapport["menu"] = len(contenu)
 
 
+def importe_fichiers(rapport):
+    """
+    Rattache à chaque page les fichiers de son dossier static/upload/<slug>/
+    (celui du back) qui ne sont pas encore enregistrés.
+    """
+    racine = os.path.join(os.path.dirname(os.path.abspath(__file__)), config.UPLOAD_DIR)
+    if not os.path.isdir(racine) or not os.listdir(racine):
+        rapport["avertissements"].append(
+            "aucun fichier dans %s : static/upload/ de l'ancienne application "
+            "n'a pas été copié" % racine)
+        return
+    for page in db.session.scalars(select(Page)).all():
+        dossier = os.path.join(racine, page.slug)
+        if not os.path.isdir(dossier):
+            continue
+        connus = {fichier.nom for fichier in page.fichiers}
+        for nom in sorted(os.listdir(dossier)):
+            chemin = os.path.join(dossier, nom)
+            if nom in connus or not os.path.isfile(chemin):
+                continue
+            page.fichiers.append(PageFichier(
+                nom=nom,
+                date_ajout=datetime.datetime.fromtimestamp(os.path.getmtime(chemin), TZ)))
+            rapport["fichiers"] += 1
+
+
 def base_non_vide():
     return any(
         db.session.scalar(select(func.count()).select_from(modele))
@@ -248,7 +274,24 @@ def main():
     parser.add_argument(
         "--remplacer", action="store_true",
         help="vide les pages, révisions, fichiers, brèves et le menu avant d'importer")
+    parser.add_argument(
+        "--fichiers", action="store_true",
+        help="rattache seulement aux pages en base les fichiers de static/upload/ du back")
     args = parser.parse_args()
+
+    if args.fichiers:
+        rapport = {"fichiers": 0, "avertissements": []}
+        with get_app().app_context():
+            importe_fichiers(rapport)
+            for message in rapport["avertissements"]:
+                print("ATTENTION :", message)
+            print("Fichiers rattachés : %d" % rapport["fichiers"])
+            if args.simulation:
+                db.session.rollback()
+                print("Simulation : rien n'a été enregistré.")
+            else:
+                db.session.commit()
+        return
 
     for attendu in ("pages", "breves"):
         if not os.path.isdir(os.path.join(args.source, attendu)):
@@ -272,6 +315,7 @@ def main():
         importe_breves(args.source, rapport)
         importe_menu(args.source, rapport)
         db.session.flush()
+        importe_fichiers(rapport)
 
         for message in rapport["avertissements"]:
             print("ATTENTION :", message)
