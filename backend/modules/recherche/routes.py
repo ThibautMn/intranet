@@ -24,12 +24,12 @@ OPTIONS_EXTRAIT = (
     'FragmentDelimiter=" … "' % (DEBUT, FIN))
 
 
-def _recherche(modele, requete, *colonnes):
+def _recherche(modele, requete, *colonnes, filtre=db.true()):
     rang = db.func.ts_rank(modele.recherche, requete)
     extrait = db.func.ts_headline("french", modele.contenu, requete, OPTIONS_EXTRAIT)
     return db.session.execute(
         db.select(*colonnes, extrait.label("extrait"))
-        .where(modele.recherche.op("@@")(requete))
+        .where(modele.recherche.op("@@")(requete), filtre)
         .order_by(rang.desc())
         .limit(LIMITE)).all()
 
@@ -62,7 +62,8 @@ def recherche():
     requete = db.func.websearch_to_tsquery("french", texte)
     pages = _recherche(Page, requete, Page.slug, Page.titre)
     breves = _recherche(
-        Breve, requete, Breve.id, Breve.depot, Breve.titre, Breve.date_publication)
+        Breve, requete, Breve.id, Breve.depot, Breve.titre, Breve.date_publication,
+        filtre=Breve.archivee.is_(False))
     return {
         "pages": [
             {"slug": p.slug, "titre": p.titre, "extrait": _extrait(p.extrait)}

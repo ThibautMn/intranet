@@ -24,6 +24,9 @@ class Breve(db.Model):
         nullable=False,
         server_default=db.func.now(),
         index=True)
+    # une brève archivée n'est plus affichée nulle part, mais reste en base
+    archivee = db.Column(
+        db.Boolean, nullable=False, default=False, server_default=db.false())
     # index plein texte, calculé par PostgreSQL (le titre pèse plus que le
     # contenu ; l'analyseur de texte ignore les balises HTML)
     recherche = db.Column(

@@ -11,7 +11,8 @@ class Menu(db.Model):
     """
     Menu de navigation, enregistré d'un bloc tel que l'éditeur le produit.
 
-    `contenu` est une liste d'éléments {type: "link", label, target, open_ext}
+    `contenu` est une liste d'éléments {type: "link", label, target, open_ext,
+    icone?, description?, notice?}
     ou {type: "group", label, columns: [[éléments]]}.
     """
     __tablename__ = "menu"

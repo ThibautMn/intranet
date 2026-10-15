@@ -11,4 +11,4 @@ class BreveSchema(SQLAlchemyAutoSchema):
     class Meta:
         model = Breve
         exclude = ("recherche",)
-        dump_only = ("id", "date_publication")
+        dump_only = ("id", "date_publication", "archivee")

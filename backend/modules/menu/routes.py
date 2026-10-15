@@ -33,12 +33,18 @@ def _nettoie(elements, profondeur=0):
         if element.get("type") == "link":
             if not isinstance(element.get("target"), str):
                 raise ValueError
-            propre.append({
+            lien = {
                 "type": "link",
                 "label": label,
                 "target": element["target"].strip()[:500],
                 "open_ext": bool(element.get("open_ext")),
-            })
+            }
+            # facultatifs, pour la bande des applications de l'accueil
+            for champ, longueur in (("icone", 100), ("description", 300), ("notice", 500)):
+                valeur = element.get(champ)
+                if isinstance(valeur, str) and valeur.strip():
+                    lien[champ] = valeur.strip()[:longueur]
+            propre.append(lien)
         elif element.get("type") == "group":
             colonnes = element.get("columns")
             if not isinstance(colonnes, list):
@@ -69,7 +75,7 @@ def save_menu(code):
     Enregistre le contenu complet d'un menu.
 
     Données attendues : la liste des éléments, {type: "link", label, target,
-    open_ext} ou {type: "group", label, columns: [[éléments]]}
+    open_ext, icone?, description?, notice?} ou {type: "group", label, columns: [[éléments]]}
 
     Retour : 200 le contenu enregistré ; 400 {"err": "invalid data"}
     """

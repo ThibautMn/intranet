@@ -23,8 +23,13 @@ def _dump(breve):
 
 
 def _get_breve(depot, id_breve):
+    """
+    Brève du dépôt, ou None si elle n'existe pas ou est archivée
+    """
     breve = db.session.get(Breve, id_breve)
-    return breve if breve is not None and breve.depot == depot else None
+    if breve is None or breve.depot != depot or breve.archivee:
+        return None
+    return breve
 
 
 def _saisie():
@@ -44,7 +49,7 @@ def _saisie():
 @routes.route("/<depot>", methods=["GET"])
 def get_breves(depot):
     """
-    Brèves d'un dépôt, de la plus récente à la plus ancienne, avec leur version
+    Brèves non archivées d'un dépôt, de la plus récente à la plus ancienne, avec leur version
     à afficher (`html`).
 
     Paramètres GET :
@@ -55,7 +60,7 @@ def get_breves(depot):
     """
     limite = min(max(request.args.get("limite", 10, type=int), 1), 50)
     debut = max(request.args.get("debut", 0, type=int), 0)
-    filtre = Breve.depot == depot
+    filtre = db.and_(Breve.depot == depot, Breve.archivee.is_(False))
     total = db.session.scalar(
         db.select(db.func.count()).select_from(Breve).where(filtre))
     breves = db.session.scalars(
@@ -110,6 +115,21 @@ def update_breve(depot, id_breve):
     breve.titre, breve.contenu = saisie
     db.session.commit()
     return _dump(breve)
+
+
+@routes.route("/<depot>/<int:id_breve>/archive", methods=["POST"])
+@check_auth()
+def archive_breve(depot, id_breve):
+    """
+    Archive une brève : elle n'est plus affichée nulle part (listes, lecture,
+    recherche) mais reste en base.
+    """
+    breve = _get_breve(depot, id_breve)
+    if breve is None:
+        return {"err": "not found"}, 404
+    breve.archivee = True
+    db.session.commit()
+    return {"id": id_breve}
 
 
 @routes.route("/<depot>/<int:id_breve>", methods=["DELETE"])
