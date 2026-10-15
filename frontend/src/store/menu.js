@@ -2,8 +2,33 @@ import { defineStore } from 'pinia'
 
 import api from '@/core/api'
 
+// Groupes du menu dont les liens sont aussi présentés en bandes à gauche de l'accueil,
+// avec l'icône et la description de chaque lien (modifiables dans l'éditeur de menu)
+export const GROUPES_ACCUEIL = [
+  { label: 'Applications internes', icone: 'pi pi-th-large' },
+  { label: 'Applications SIG', icone: 'pi pi-map' }
+]
+
+function normalise (texte) {
+  return texte.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase()
+}
+
+// premier groupe portant ce libellé (sans tenir compte de la casse ni des accents),
+// à n'importe quelle profondeur ; null s'il n'y en a pas
+export function groupeMenu (elements, label) {
+  for (const element of elements) {
+    if (element.type !== 'group') continue
+    if (normalise(element.label) === normalise(label)) return element
+    for (const colonne of element.columns) {
+      const trouve = groupeMenu(colonne, label)
+      if (trouve) return trouve
+    }
+  }
+  return null
+}
+
 // Menu de navigation principal : liste d'éléments
-// {type: 'link', label, target, open_ext} ou {type: 'group', label, columns: [[éléments]]}
+// {type: 'link', label, target, open_ext, icone?, description?, notice?} ou {type: 'group', label, columns: [[éléments]]}
 export const useMenuStore = defineStore('menu', {
   state: () => ({
     elements: []

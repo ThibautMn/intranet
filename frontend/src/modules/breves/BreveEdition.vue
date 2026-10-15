@@ -1,6 +1,8 @@
 <script setup>
 import { ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { useConfirm } from 'primevue/useconfirm'
+import { useToast } from 'primevue/usetoast'
 
 import api from '@/core/api'
 import EditeurHtml from '@/components/EditeurHtml.vue'
@@ -12,6 +14,8 @@ const props = defineProps({
 })
 
 const router = useRouter()
+const confirm = useConfirm()
+const toast = useToast()
 
 // 'charge' | 'ok' | 'absente' | 'erreur'
 const etat = ref('charge')
@@ -58,6 +62,29 @@ async function enregistre () {
     enCours.value = false
   }
 }
+
+function archive () {
+  confirm.require({
+    header: 'Archiver la brève',
+    message: "La brève ne sera plus affichée nulle part, mais elle n'est pas supprimée.",
+    icon: 'pi pi-inbox',
+    acceptProps: { label: 'Archiver' },
+    rejectProps: { label: 'Annuler', severity: 'secondary', text: true },
+    accept: async () => {
+      enCours.value = true
+      message.value = ''
+      try {
+        await api.post(adresse() + '/archive')
+        toast.add({ severity: 'success', summary: 'Brève archivée', life: 3000 })
+        router.push(retour())
+      } catch {
+        message.value = "L'archivage a échoué."
+      } finally {
+        enCours.value = false
+      }
+    }
+  })
+}
 </script>
 
 <template>
@@ -82,6 +109,7 @@ async function enregistre () {
     <div class="actions">
       <Button type="submit" label="Enregistrer" icon="pi pi-check" :loading="enCours" />
       <Button as="router-link" severity="secondary" outlined label="Annuler" :to="retour()" />
+      <Button v-if="id" class="a-droite" severity="secondary" outlined label="Archiver" icon="pi pi-inbox" :disabled="enCours" @click="archive" />
     </div>
   </form>
 </template>

@@ -31,13 +31,13 @@ onMounted(async () => {
 .last-updates {
   position: sticky;
   top: calc(var(--hauteur-menu) + 1rem);
-  flex: 0 0 17rem;
+  flex: 0 0 24rem;
   padding: 1.2rem 1.3rem;
 }
 
 h1 {
   margin: 0 0 0.8rem;
-  font-size: 1rem;
+  font-size: 1.2rem;
 }
 
 h1 i {
@@ -56,11 +56,16 @@ li {
   flex-direction: column;
   padding: 0.6rem 0;
   border-top: 1px solid var(--p-content-border-color);
+  font-size: 1.1rem;
 }
 
 li a {
   font-weight: 500;
   text-decoration: none;
+}
+
+li .discret {
+  font-size: 1rem;
 }
 
 li a:hover {

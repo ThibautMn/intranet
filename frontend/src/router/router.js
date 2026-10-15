@@ -15,10 +15,11 @@ const PageEdition = () => import('@/modules/pages/PageEdition.vue')
 
 // meta.connecte : route réservée aux utilisateurs connectés
 // meta.groupes  : et membres d'au moins un de ces groupes (les admins passent toujours)
-// meta.nu       : page sans bandeau ni colonne latérale
+// meta.nu       : page sans bandeau
+// meta.pleineLargeur : contenu sur toute la largeur de l'écran
 // meta.titre    : titre de l'onglet (les pages fixent le leur une fois chargées)
 const routes = [
-  { path: '/', name: 'accueil', component: Accueil, meta: { titre: 'Accueil' } },
+  { path: '/', name: 'accueil', component: Accueil, meta: { titre: 'Accueil', pleineLargeur: true } },
   { path: '/login', name: 'login', component: Login, meta: { nu: true, titre: 'Connexion' } },
   { path: '/auth', name: 'retour-oidc', component: RetourOidc, meta: { nu: true, titre: 'Connexion' } },
   {

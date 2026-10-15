@@ -1,11 +1,26 @@
 <script setup>
+import { ref } from 'vue'
 import { useConfirm } from 'primevue/useconfirm'
+
+import ChoixIcone from './ChoixIcone.vue'
 
 // Éditeur d'une liste d'éléments de menu. Un groupe contient des colonnes,
 // chacune étant à son tour une liste d'éléments : le composant est récursif.
 const elements = defineModel({ type: Array, required: true })
 
 const confirm = useConfirm()
+
+// liens dont les champs icône / description sont dépliés
+const details = ref(new Set())
+
+function basculeDetails (element) {
+  if (details.value.has(element)) details.value.delete(element)
+  else details.value.add(element)
+}
+
+function detailsVisibles (element) {
+  return details.value.has(element) || Boolean(element.icone || element.description || element.notice)
+}
 
 function ajouteLien () {
   elements.value.push({ type: 'link', label: '', target: '', open_ext: false })
@@ -53,12 +68,25 @@ function retireColonne (groupe, index) {
         <template v-if="element.type === 'link'">
           <InputText v-model="element.target" size="small" placeholder="Adresse (/page ou https://…)" aria-label="Adresse" />
           <label class="onglet"><Checkbox v-model="element.open_ext" binary /> nouvel onglet</label>
+          <Button
+            v-tooltip.top="'Icône, description et notice (bandes de l\'accueil)'"
+            icon="pi pi-image" severity="secondary" text rounded size="small"
+            aria-label="Icône et description"
+            :aria-expanded="detailsVisibles(element)"
+            @click="basculeDetails(element)"
+          />
         </template>
         <span class="boutons">
           <Button v-tooltip.top="'Monter'" icon="pi pi-arrow-up" severity="secondary" text rounded size="small" aria-label="Monter" :disabled="index === 0" @click="deplace(index, -1)" />
           <Button v-tooltip.top="'Descendre'" icon="pi pi-arrow-down" severity="secondary" text rounded size="small" aria-label="Descendre" :disabled="index === elements.length - 1" @click="deplace(index, 1)" />
           <Button v-tooltip.top="'Supprimer'" icon="pi pi-trash" severity="danger" text rounded size="small" aria-label="Supprimer" @click="retire(index)" />
         </span>
+      </div>
+
+      <div v-if="element.type === 'link' && detailsVisibles(element)" class="ligne details-lien">
+        <ChoixIcone v-model="element.icone" />
+        <InputText v-model="element.description" size="small" maxlength="300" placeholder="Description courte (deux lignes au plus)" aria-label="Description" />
+        <InputText v-model="element.notice" size="small" placeholder="Adresse de la notice (facultatif)" aria-label="Adresse de la notice" />
       </div>
 
       <details v-if="element.type === 'group'">
@@ -116,6 +144,10 @@ function retireColonne (groupe, index) {
 
 .ligne :deep(.p-inputtext) {
   flex: 1 1 12rem;
+}
+
+.details-lien {
+  margin: 0.4rem 0 0.1rem 2rem;
 }
 
 .genre {

@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@primeuix/themes": "2.0.3",
+    "@primevue/core": "4.5.5",
     "@tiptap/extension-image": "3.31.4",
     "@tiptap/extension-link": "3.31.4",
     "@tiptap/extension-table": "3.31.4",
