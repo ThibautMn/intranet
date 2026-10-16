@@ -74,7 +74,7 @@ function chemin (lien) {
 
 h1 {
   margin: 0 0 0.6rem 0.5rem;
-  font-size: 1.2rem;
+  font-size: 1.05rem;
 }
 
 h1 i {
@@ -137,6 +137,7 @@ ul {
   color: var(--p-text-color);
   font-weight: 600;
   text-decoration: none;
+  transition: font-size 0.2s;
 }
 
 .titre:focus-visible {
@@ -181,6 +182,45 @@ a.notice:focus-visible {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
+}
+
+/* avec une souris : titre seul, en plus gros et centré ; la description (et
+   la notice) n'apparaît qu'au survol ou au focus clavier, le titre remontant et
+   reprenant sa taille. La place de la description (deux lignes) reste réservée
+   et la hauteur de ligne du titre est fixe : la ligne ne change pas de hauteur.
+   Le titre est centré par des marges opposées de la moitié de cette place (pas
+   de transform ni de position, qui borneraient le ::after qui couvre la ligne).
+   Sur écran tactile, sans survol, tout reste affiché. */
+@media (hover: hover) {
+  .titre {
+    font-size: 1.15rem;
+    line-height: 1.6rem;
+    transition: font-size 0.2s, margin 0.2s;
+  }
+
+  /* moitié de la description : 2 lignes × 1.3 × 0.9rem */
+  .titre:not(:only-child) {
+    margin: 1.17rem 0 -1.17rem;
+  }
+
+  .description {
+    min-height: 2.6em;
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity 0.2s, visibility 0.2s;
+  }
+
+  .application:hover .titre,
+  .application:focus-within .titre {
+    margin: 0;
+    font-size: 1rem;
+  }
+
+  .application:hover .description,
+  .application:focus-within .description {
+    visibility: visible;
+    opacity: 1;
+  }
 }
 
 /* écran moyen : bande étroite, sans les descriptions (reprises en infobulle) */

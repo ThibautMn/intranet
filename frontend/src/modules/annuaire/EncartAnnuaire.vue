@@ -80,7 +80,7 @@ function retire (id) {
 
 h1 {
   margin: 0 0 0.6rem;
-  font-size: 1.2rem;
+  font-size: 1.05rem;
 }
 
 h1 a {
