@@ -102,7 +102,7 @@ async function deconnecte () {
     <div class="outils">
       <form role="search" @submit.prevent="cherche">
         <i class="pi pi-search" aria-hidden="true" />
-        <InputText v-model="recherche" type="search" size="small" placeholder="Rechercher…" aria-label="Rechercher dans l'intranet" />
+        <InputText v-model="recherche" type="search" placeholder="Rechercher…" aria-label="Rechercher dans l'intranet" />
       </form>
       <Button v-tooltip.bottom="'Imprimer cette page'" class="imprimer" icon="pi pi-print" text rounded aria-label="Imprimer cette page" @click="imprime" />
       <template v-if="auth.estConnecte">
@@ -176,11 +176,12 @@ async function deconnecte () {
   display: inline-flex;
   gap: 0.35rem;
   align-items: center;
-  padding: 0 1rem;
+  padding: 0 1.8rem;
   border: 0;
   background: none;
   color: var(--neige);
   font: inherit;
+  font-size: 1.1rem;
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
@@ -226,7 +227,7 @@ async function deconnecte () {
 }
 
 .outils :deep(.p-inputtext) {
-  width: 15rem;
+  width: 20rem;
   padding-left: 2.2rem;
   border-color: transparent;
   background-color: rgba(255, 255, 255, 0.12);
@@ -247,36 +248,61 @@ async function deconnecte () {
   color: var(--p-text-muted-color);
 }
 
-/* menu déroulant sur toute la largeur */
+/* menu déroulant sur toute la largeur, qui descend comme un ascenseur :
+   display ne s'anime pas, le panneau est donc masqué par clip-path + visibility */
 .ddlargemenu {
   position: fixed;
   top: var(--hauteur-menu);
   left: 0;
   z-index: 1;
-  display: none;
+  visibility: hidden;
   width: 100%;
   max-height: calc(100vh - var(--hauteur-menu) - 2rem);
   overflow: auto;
   border-bottom: 3px solid var(--orange-pnc);
   background-color: var(--p-content-background);
   box-shadow: 0 12px 24px rgba(15, 23, 42, 0.18);
+  clip-path: inset(0 0 100% 0);
+  transition: clip-path 0.3s cubic-bezier(0.4, 0, 0.2, 1), visibility 0s linear 0.3s;
+}
+
+.panneau {
+  transform: translateY(-0.75rem);
+  opacity: 0;
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s;
 }
 
 .ddwn:hover .ddlargemenu,
 .ddwn:focus-within .ddlargemenu {
-  display: block;
+  visibility: visible;
+  /* marge négative en bas pour ne pas couper l'ombre */
+  clip-path: inset(0 0 -2rem 0);
+  transition: clip-path 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s;
+}
+
+.ddwn:hover .panneau,
+.ddwn:focus-within .panneau {
+  transform: none;
+  opacity: 1;
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) 0.05s, opacity 0.25s 0.05s;
 }
 
 .ddwn.replie .ddlargemenu {
-  display: none;
+  visibility: hidden;
+  clip-path: inset(0 0 100% 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ddlargemenu,
+  .panneau {
+    transition: none !important;
+  }
 }
 
 .panneau {
   display: flex;
-  gap: 2.5rem;
-  max-width: var(--largeur-max);
-  margin: 0 auto;
-  padding: 1.2rem 1.5rem 1.5rem;
+  gap: 3rem;
+  padding: 1.2rem 6% 1.5rem;
 }
 
 /* une colonne du menu ; ses groupes se placent côte à côte tant qu'il y a la place */
@@ -288,12 +314,17 @@ async function deconnecte () {
   align-content: flex-start;
 }
 
+/* les groupes et leurs colonnes de liens s'étirent pour occuper toute la largeur */
+.groupe {
+  flex: 1 1 auto;
+}
+
 .ddlargemenu h1 {
   margin: 0 0 0.5rem;
   padding-bottom: 0.35rem;
   border-bottom: 1px solid var(--p-content-border-color);
   color: var(--orange-pnc);
-  font-size: 0.8rem;
+  font-size: 0.87rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -304,6 +335,10 @@ async function deconnecte () {
   gap: 0 1.5rem;
 }
 
+.liens > div {
+  flex: 1;
+}
+
 .ddlargemenu a {
   display: block;
   min-width: 11rem;
@@ -311,6 +346,7 @@ async function deconnecte () {
   padding: 0.35rem 0.6rem;
   border-radius: 6px;
   color: var(--p-text-color);
+  font-size: 1.07rem;
   text-decoration: none;
 }
 
@@ -323,7 +359,7 @@ async function deconnecte () {
 
 @media (max-width: 1100px) {
   .outils :deep(.p-inputtext) {
-    width: 9rem;
+    width: 12rem;
   }
   .outils :deep(.compte .p-button-label) {
     display: none;
@@ -371,9 +407,26 @@ async function deconnecte () {
   }
   .ddlargemenu {
     position: static;
+    display: none;
+    visibility: visible;
+    clip-path: none;
+    transition: none;
     max-height: none;
     border-radius: 6px;
     box-shadow: none;
+  }
+  .ddwn:hover .ddlargemenu,
+  .ddwn:focus-within .ddlargemenu {
+    display: block;
+    clip-path: none;
+  }
+  .ddwn.replie .ddlargemenu {
+    display: none;
+  }
+  .panneau {
+    transform: none;
+    opacity: 1;
+    transition: none;
   }
   .panneau,
   .liens {
