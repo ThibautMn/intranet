@@ -43,7 +43,7 @@ from core.contenu import titre_depuis_html
 from core.markdown import markdown_vers_html
 from modules.breves.models import Breve
 from modules.menu.models import Menu
-from modules.pages.models import Page, PageFichier, PageRevision
+from modules.pages.models import MAX_REVISIONS, Page, PageFichier, PageRevision
 
 TZ = ZoneInfo("Europe/Paris")
 MENU_CODE = "principal"
@@ -170,7 +170,8 @@ def importe_pages(source, rapport):
             date_modification=date_modif,
             auteur_modification=auteur_modif,
             date_signalement=signalements.get(slug))
-        for date, auteur, texte in revisions:
+        # seules les MAX_REVISIONS plus récentes sont conservées
+        for date, auteur, texte in revisions[-MAX_REVISIONS:]:
             page.revisions.append(PageRevision(
                 contenu=markdown_vers_html(texte), date=date, auteur=auteur))
             rapport["revisions"] += 1

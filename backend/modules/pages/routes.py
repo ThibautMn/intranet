@@ -95,7 +95,8 @@ def get_page(slug):
 def save_page(slug):
     """
     Crée la page ou enregistre une nouvelle version de son contenu. La version
-    précédente est conservée dans les révisions. Le titre est le premier titre
+    précédente est conservée dans les révisions (les MAX_REVISIONS dernières,
+    les plus anciennes sont supprimées). Le titre est le premier titre
     du contenu (à défaut, le slug).
 
     Données attendues :
@@ -123,7 +124,7 @@ def save_page(slug):
             date_modification=now, auteur_modification=g.user.name)
         db.session.add(page)
     elif contenu != page.contenu:
-        page.revisions.append(PageRevision(
+        page.ajoute_revision(PageRevision(
             contenu=page.contenu,
             date=page.date_modification,
             auteur=page.auteur_modification))

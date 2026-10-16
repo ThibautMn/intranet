@@ -81,6 +81,13 @@ async function chargeRevision (revision) {
     const { data } = await api.get(`/pages/${encodeURIComponent(props.slug)}/revisions/${revision.id}`)
     contenu.value = data.contenu
     revisionChargee.value = revision
+    toast.add({
+      severity: 'success',
+      summary: 'Version chargée',
+      detail: `Version du ${formatJourHeure(revision.date)} chargée dans l'éditeur`,
+      styleClass: 'notification-grande',
+      life: 3000
+    })
   } catch (err) {
     message.value = "Cette version n'a pas pu être chargée."
   }

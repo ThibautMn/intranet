@@ -6,6 +6,9 @@ from sqlalchemy.dialects.postgresql import TSVECTOR
 
 from server import db
 
+# nombre de révisions conservées par page : les plus anciennes sont supprimées
+MAX_REVISIONS = 5
+
 
 class Page(db.Model):
     """
@@ -53,6 +56,15 @@ class Page(db.Model):
     __table_args__ = (
         db.Index("ix_page_recherche", "recherche", postgresql_using="gin"),
     )
+
+    def ajoute_revision(self, revision):
+        """
+        Ajoute une révision et supprime les plus anciennes au-delà de
+        MAX_REVISIONS.
+        """
+        self.revisions.append(revision)
+        self.revisions.sort(key=lambda rev: rev.date, reverse=True)
+        del self.revisions[MAX_REVISIONS:]
 
 
 class PageRevision(db.Model):
