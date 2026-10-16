@@ -10,8 +10,12 @@ import { useAuthStore } from '@/store/auth'
 import EditeurHtml from '@/components/EditeurHtml.vue'
 
 const props = defineProps({
-  slug: { type: String, required: true }
+  // absent : création d'une page dont le nom est saisi dans le formulaire
+  slug: { type: String, default: '' }
 })
+
+// mêmes règles que le back (modules/pages/routes.py)
+const RE_SLUG = /^[A-Za-z0-9_-]{1,100}$/
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -32,11 +36,22 @@ const enCours = ref(false)
 const progression = ref(null)
 const editeur = ref(null)
 const televerseur = ref(null)
+const nouveauSlug = ref('')
 
 watch(() => props.slug, async (slug) => {
   etat.value = 'charge'
   message.value = ''
   revisionChargee.value = null
+  if (!slug) {
+    existe.value = false
+    nouveauSlug.value = ''
+    contenu.value = ''
+    fichiers.value = []
+    revisions.value = []
+    etat.value = 'ok'
+    document.title = 'Nouvelle page — Intranet'
+    return
+  }
   try {
     const { data } = await api.get('/pages/' + encodeURIComponent(slug))
     existe.value = true
@@ -58,15 +73,34 @@ watch(() => props.slug, async (slug) => {
   document.title = 'Édition de ' + slug + ' — Intranet'
 }, { immediate: true })
 
+// en création, refuse un nom invalide ou déjà pris (le PUT écraserait la page)
+async function verifieNouveauSlug (slug) {
+  if (!RE_SLUG.test(slug)) {
+    return "Ce nom de page n'est pas utilisable (lettres, chiffres, tirets et tirets bas uniquement)."
+  }
+  try {
+    await api.get('/pages/' + encodeURIComponent(slug))
+    return `Une page « ${slug} » existe déjà : choisissez un autre nom.`
+  } catch (err) {
+    if (err.response?.status === 404) return ''
+    throw err
+  }
+}
+
 async function enregistre () {
   enCours.value = true
   message.value = ''
+  const slug = props.slug || nouveauSlug.value.trim()
   try {
-    await api.put('/pages/' + encodeURIComponent(props.slug), {
+    if (!props.slug) {
+      message.value = await verifieNouveauSlug(slug)
+      if (message.value) return
+    }
+    await api.put('/pages/' + encodeURIComponent(slug), {
       contenu: contenu.value,
       signaler: signaler.value
     })
-    router.push({ name: 'page', params: { slug: props.slug } })
+    router.push({ name: 'page', params: { slug } })
   } catch (err) {
     message.value = err.response?.data?.err === 'invalid slug'
       ? "Ce nom de page n'est pas utilisable (lettres, chiffres, tirets et tirets bas uniquement)."
@@ -171,12 +205,22 @@ function supprimeFichier (fichier) {
   </div>
 
   <form v-else-if="etat === 'ok'" class="edition carte" @submit.prevent="enregistre">
-    <h1>{{ existe ? 'Modifier' : 'Créer' }} la page « {{ slug }} »</h1>
+    <h1 v-if="slug">{{ existe ? 'Modifier' : 'Créer' }} la page « {{ slug }} »</h1>
+    <h1 v-else>Créer une page</h1>
 
     <Message v-if="revisionChargee" severity="info" :closable="false">
       Le texte ci-dessous est la version du {{ formatJourHeure(revisionChargee.date) }}.
       Enregistrez pour la rétablir ; la version actuelle sera conservée dans l'historique.
     </Message>
+
+    <div v-if="!slug" class="champ">
+      <label for="nouveau-slug">Nom de la page</label>
+      <InputText id="nouveau-slug" v-model="nouveauSlug" placeholder="ex. : ma_page_super_interessante" required autofocus />
+      <small class="discret">
+        Il forme l'adresse de la page (/<strong>{{ nouveauSlug.trim() || 'nom' }}</strong>) :
+        lettres sans accent, chiffres, tirets et tirets bas uniquement.
+      </small>
+    </div>
 
     <div class="champ">
       <label id="libelle-contenu">Contenu</label>
@@ -285,6 +329,10 @@ function supprimeFichier (fichier) {
 /* libellés et boutons agrandis, pour les yeux qui fatiguent */
 .champ > label {
   font-size: 1.2rem;
+}
+
+#nouveau-slug {
+  max-width: 30rem;
 }
 
 .actions .p-button-secondary {

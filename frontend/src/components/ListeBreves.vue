@@ -71,7 +71,8 @@ watch(() => props.depot, () => {
 <template>
   <div class="breves-container">
     <p v-if="auth.estConnecte" class="ajout print-hidden">
-      <Button as="router-link" icon="pi pi-plus" label="Ajouter une brève" :to="{ name: 'edition-breve', params: { depot } }" />
+      <slot name="ajout" />
+      <Button as="router-link" icon="pi pi-plus" label="Ajouter une brève" size="small" :to="{ name: 'edition-breve', params: { depot } }" />
     </p>
     <Message v-if="erreur" severity="error" :closable="false">Les brèves n'ont pas pu être chargées.</Message>
     <Message v-else-if="!charge && !breves.length" severity="info" :closable="false">
@@ -128,8 +129,11 @@ watch(() => props.depot, () => {
 
 <style scoped>
 .ajout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: flex-end;
   margin: 0 0 1rem;
-  text-align: right;
 }
 
 .breve {

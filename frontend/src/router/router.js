@@ -39,7 +39,7 @@ const routes = [
     meta: { connecte: true, titre: 'Annuaire', pleineLargeur: true }
   },
   { path: '/breves/:depot', name: 'breves', component: Breves, props: true, meta: { titre: 'Brèves' } },
-  { path: '/edition/page/:slug', name: 'edition-page', component: PageEdition, props: true, meta: { connecte: true } },
+  { path: '/edition/page/:slug?', name: 'edition-page', component: PageEdition, props: true, meta: { connecte: true } },
   {
     path: '/edition/breve/:depot/:id(\\d+)?',
     name: 'edition-breve',
