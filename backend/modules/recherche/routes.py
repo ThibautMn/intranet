@@ -17,6 +17,10 @@ routes = Blueprint("recherche", __name__)
 register_module("/recherche", routes)
 
 LIMITE = 30
+# configuration plein texte des colonnes `recherche` (français sans accents,
+# créée par la migration f1c7a2e9d4b3) : la requête et les extraits doivent
+# utiliser la même
+CONFIG = "french_unaccent"
 # marqueurs autour des mots trouvés, remplacés par <mark> après échappement
 DEBUT, FIN = "\x02", "\x03"
 OPTIONS_EXTRAIT = (
@@ -26,7 +30,7 @@ OPTIONS_EXTRAIT = (
 
 def _recherche(modele, requete, *colonnes, filtre=db.true()):
     rang = db.func.ts_rank(modele.recherche, requete)
-    extrait = db.func.ts_headline("french", modele.contenu, requete, OPTIONS_EXTRAIT)
+    extrait = db.func.ts_headline(CONFIG, modele.contenu, requete, OPTIONS_EXTRAIT)
     return db.session.execute(
         db.select(*colonnes, extrait.label("extrait"))
         .where(modele.recherche.op("@@")(requete), filtre)
@@ -59,7 +63,7 @@ def recherche():
     texte = request.args.get("q", "").strip()[:200]
     if not texte:
         return {"pages": [], "breves": []}
-    requete = db.func.websearch_to_tsquery("french", texte)
+    requete = db.func.websearch_to_tsquery(CONFIG, texte)
     pages = _recherche(Page, requete, Page.slug, Page.titre)
     breves = _recherche(
         Breve, requete, Breve.id, Breve.depot, Breve.titre, Breve.date_publication,

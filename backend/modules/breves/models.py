@@ -28,12 +28,13 @@ class Breve(db.Model):
     archivee = db.Column(
         db.Boolean, nullable=False, default=False, server_default=db.false())
     # index plein texte, calculé par PostgreSQL (le titre pèse plus que le
-    # contenu ; l'analyseur de texte ignore les balises HTML)
+    # contenu ; l'analyseur de texte ignore les balises HTML ; la configuration
+    # french_unaccent, créée par la migration f1c7a2e9d4b3, ignore les accents)
     recherche = db.Column(
         TSVECTOR,
         db.Computed(
-            "setweight(to_tsvector('french', coalesce(titre, '')), 'A') || "
-            "setweight(to_tsvector('french', coalesce(contenu, '')), 'B')",
+            "setweight(to_tsvector('french_unaccent', coalesce(titre, '')), 'A') || "
+            "setweight(to_tsvector('french_unaccent', coalesce(contenu, '')), 'B')",
             persisted=True))
 
     __table_args__ = (

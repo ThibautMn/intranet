@@ -34,12 +34,13 @@ class Page(db.Model):
     # la liste des dernières mises à jour
     date_signalement = db.Column(db.DateTime(timezone=True), index=True)
     # index plein texte, calculé par PostgreSQL (le titre pèse plus que le
-    # contenu ; l'analyseur de texte ignore les balises HTML)
+    # contenu ; l'analyseur de texte ignore les balises HTML ; la configuration
+    # french_unaccent, créée par la migration f1c7a2e9d4b3, ignore les accents)
     recherche = db.Column(
         TSVECTOR,
         db.Computed(
-            "setweight(to_tsvector('french', coalesce(titre, '')), 'A') || "
-            "setweight(to_tsvector('french', coalesce(contenu, '')), 'B')",
+            "setweight(to_tsvector('french_unaccent', coalesce(titre, '')), 'A') || "
+            "setweight(to_tsvector('french_unaccent', coalesce(contenu, '')), 'B')",
             persisted=True))
 
     revisions = db.relationship(
