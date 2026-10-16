@@ -3,7 +3,9 @@ import { computed, ref, watch } from 'vue'
 import { useEditor, EditorContent } from '@tiptap/vue-3'
 import StarterKit from '@tiptap/starter-kit'
 import TextAlign from '@tiptap/extension-text-align'
+import { FontSize, TextStyle } from '@tiptap/extension-text-style'
 import { TableKit } from '@tiptap/extension-table'
+import { TextSelection } from '@tiptap/pm/state'
 
 import { Ancre, Cadre, ImageTexte, Lien, Video } from '@/core/editeurExtensions'
 
@@ -16,7 +18,10 @@ const props = defineProps({
   // identifiant du libellé du champ (le <label> ne peut pas cibler l'éditeur)
   libellePar: { type: String, default: null },
   // niveaux de titre proposés dans la barre d'outils
-  niveaux: { type: Array, default: () => [1, 2, 3] }
+  niveaux: { type: Array, default: () => [1, 2, 3] },
+  // envoi d'une image choisie sur l'ordinateur : fonction (File) => Promise de
+  // son adresse ; sans elle, une image ne s'insère que par son adresse
+  televerseImage: { type: Function, default: null }
 })
 
 // sans les paragraphes vides de fin (l'éditeur en garde toujours un après un
@@ -33,6 +38,8 @@ const editeur = useEditor({
     Cadre,
     Ancre,
     TextAlign.configure({ types: ['heading', 'paragraph'] }),
+    TextStyle,
+    FontSize,
     TableKit
   ],
   editorProps: {
@@ -81,6 +88,28 @@ const style = computed({
   }
 })
 
+// --- taille du texte ---
+// relative (em) : le texte agrandi suit la taille de son paragraphe ou titre
+const tailles = [
+  { libelle: 'Petit', valeur: '0.85em' },
+  { libelle: 'Normal', valeur: null },
+  { libelle: 'Grand', valeur: '1.25em' },
+  { libelle: 'Très grand', valeur: '1.5em' },
+  { libelle: 'Énorme', valeur: '2em' }
+]
+
+const taille = computed({
+  get () {
+    const editor = editeur.value
+    if (!editor) return null
+    return editor.getAttributes('textStyle').fontSize ?? null
+  },
+  set (valeur) {
+    if (valeur) commande().setFontSize(valeur).run()
+    else commande().unsetFontSize().run()
+  }
+})
+
 // --- lien ---
 const lienOuvert = ref(false)
 const adresse = ref('')
@@ -123,6 +152,104 @@ function insereFichier ({ nom, url }) {
 
 defineExpose({ insereFichier })
 
+// --- image (par son adresse ou téléversée), cadre intégré, ancre ---
+// Si un élément du même type est sélectionné, la boîte de dialogue le reprend
+// et l'insertion le remplace.
+const INSERTIONS = {
+  image: { titre: 'Image', libelle: 'Adresse de l\'image', exemple: 'https://… ou /static/upload/…' },
+  cadre: { titre: 'Cadre intégré', libelle: 'Adresse ou code d\'intégration', exemple: 'https://www.youtube.com/watch?v=… ou <iframe …></iframe>' },
+  ancre: { titre: 'Ancre', libelle: 'Nom de l\'ancre', exemple: 'programme' }
+}
+const insertion = ref(null)
+const saisie = ref('')
+const texteAlternatif = ref('')
+const nomSelectionne = (type) => editeur.value.state.selection.node?.type.name === type
+
+function ouvreInsertion (type) {
+  const attrs = nomSelectionne(type) ? editeur.value.state.selection.node.attrs : {}
+  saisie.value = { image: attrs.src, cadre: attrs.attributs?.src, ancre: attrs.name }[type] || ''
+  texteAlternatif.value = attrs.alt || ''
+  erreurEnvoi.value = ''
+  insertion.value = type
+}
+
+// image choisie sur l'ordinateur : envoyée tout de suite, son adresse remplit
+// le champ (l'image n'est insérée qu'à la validation)
+const choixImage = ref(null)
+const envoiEnCours = ref(false)
+const erreurEnvoi = ref('')
+
+async function envoieImage (event) {
+  const fichier = event.target.files[0]
+  event.target.value = ''
+  if (!fichier) return
+  envoiEnCours.value = true
+  erreurEnvoi.value = ''
+  try {
+    saisie.value = await props.televerseImage(fichier)
+  } catch (err) {
+    erreurEnvoi.value = err.response?.status === 413
+      ? 'Cette image est trop volumineuse.'
+      : err.response?.status === 400
+        ? 'Seules les images (png, jpg, gif, webp, svg) sont acceptées.'
+        : "L'image n'a pas pu être envoyée."
+  } finally {
+    envoiEnCours.value = false
+  }
+}
+
+// adresse d'une vidéo YouTube (page de la vidéo, lien court ou « shorts »)
+// changée en adresse de son lecteur intégrable
+function adresseIntegrable (adresse) {
+  const youtube = adresse.match(/^(?:https?:\/\/)?(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/)|youtu\.be\/)([\w-]{6,})/i)
+  return youtube ? 'https://www.youtube.com/embed/' + youtube[1] : adresse
+}
+
+// attributs du cadre : ceux du code d'intégration collé, ou des valeurs
+// usuelles autour d'une simple adresse
+function attributsCadre (texte) {
+  if (/^<iframe[\s>]/i.test(texte)) {
+    const cadre = new DOMParser().parseFromString(texte, 'text/html').querySelector('iframe')
+    return cadre?.getAttribute('src')
+      ? Object.fromEntries([...cadre.attributes].map((a) => [a.name, a.value]))
+      : null
+  }
+  const src = adresseIntegrable(texte)
+  // le cadre sélectionné garde ses autres attributs (dimensions…)
+  const anciens = nomSelectionne('cadre') ? editeur.value.state.selection.node.attrs.attributs : null
+  return anciens
+    ? { ...anciens, src }
+    : { src, width: '560', height: '315', frameborder: '0', allowfullscreen: '' }
+}
+
+function appliqueInsertion () {
+  const texte = saisie.value.trim()
+  const type = insertion.value
+  if (!texte || envoiEnCours.value) return
+  if (type === 'image') {
+    commande().setImage({ src: texte, alt: texteAlternatif.value.trim() || null }).run()
+  } else if (type === 'cadre') {
+    const attributs = attributsCadre(texte)
+    if (!attributs) return
+    // le curseur est placé après le cadre, qui resterait sinon sélectionné
+    // (et serait remplacé par la frappe suivante), dans un paragraphe ajouté
+    // si le cadre termine le texte
+    commande()
+      .insertContent({ type: 'cadre', attrs: { attributs } })
+      .command(({ tr, state }) => {
+        const apres = tr.selection.to
+        if (!tr.doc.resolve(apres).nodeAfter?.isTextblock) tr.insert(apres, state.schema.nodes.paragraph.create())
+        tr.setSelection(TextSelection.create(tr.doc, apres + 1))
+        return true
+      })
+      .run()
+  } else {
+    // le nom sert dans les liens « #nom » : sans espace
+    commande().insertContent({ type: 'ancre', attrs: { name: texte.replace(/\s+/g, '-') } }).run()
+  }
+  insertion.value = null
+}
+
 // --- barre d'outils ---
 const actif = (...args) => editeur.value.isActive(...args)
 
@@ -152,6 +279,9 @@ const groupes = [
   ],
   [
     { titre: 'Lien', icone: 'pi pi-link', actif: () => actif('link'), action: ouvreLien },
+    { titre: 'Ancre (cible d\'un lien « #nom »)', icone: 'pi pi-bookmark', actif: () => nomSelectionne('ancre'), action: () => ouvreInsertion('ancre') },
+    { titre: 'Insérer une image', icone: 'pi pi-image', actif: () => nomSelectionne('image'), action: () => ouvreInsertion('image') },
+    { titre: 'Cadre intégré (vidéo YouTube…)', icone: 'pi pi-youtube', actif: () => nomSelectionne('cadre'), action: () => ouvreInsertion('cadre') },
     {
       titre: 'Insérer un tableau',
       icone: 'pi pi-table',
@@ -181,18 +311,32 @@ const outilsTableau = [
         option-label="libelle"
         option-value="valeur"
         placeholder="Style"
-        size="small"
         class="style"
         aria-label="Style du paragraphe"
         @hide="editeur.commands.focus()"
       />
+      <Select
+        v-model="taille"
+        v-tooltip.top="{ value: 'Taille du texte sélectionné', class: 'infobulle-large' }"
+        :options="tailles"
+        option-label="libelle"
+        option-value="valeur"
+        placeholder="Normal"
+        scroll-height="22rem"
+        class="taille"
+        aria-label="Taille du texte"
+        @hide="editeur.commands.focus()"
+      >
+        <template #option="{ option }">
+          <span :style="{ fontSize: option.valeur || undefined }">{{ option.libelle }}</span>
+        </template>
+      </Select>
       <div v-for="(groupe, rang) in groupes" :key="rang" class="groupe">
         <Button
           v-for="outil in groupe"
           :key="outil.titre"
-          v-tooltip.top="outil.titre"
+          v-tooltip.top="{ value: outil.titre, class: 'infobulle-large' }"
           type="button"
-          size="small"
           severity="secondary"
           text
           :icon="outil.icone"
@@ -208,9 +352,8 @@ const outilsTableau = [
         <Button
           v-for="outil in outilsTableau"
           :key="outil.titre"
-          v-tooltip.top="outil.titre"
+          v-tooltip.top="{ value: outil.titre, class: 'infobulle-large' }"
           type="button"
-          size="small"
           severity="secondary"
           text
           :icon="outil.icone"
@@ -222,14 +365,67 @@ const outilsTableau = [
 
     <EditorContent :editor="editeur" class="zone" />
 
-    <Dialog v-model:visible="lienOuvert" modal header="Lien" class="dialogue-lien">
+    <Dialog v-model:visible="lienOuvert" modal header="Lien" class="dialogue-large">
       <form class="champ" @submit.prevent="appliqueLien">
         <label :for="id + '-lien'">Adresse</label>
-        <InputText :id="id + '-lien'" v-model="adresse" placeholder="https://… ou /nom_de_page" autofocus fluid />
+        <InputText :id="id + '-lien'" v-model="adresse" placeholder="https://… ou /nom_de_page" size="large" autofocus fluid />
       </form>
       <template #footer>
-        <Button v-if="editeur.isActive('link')" type="button" severity="secondary" text label="Retirer le lien" @click="retireLien" />
-        <Button type="button" label="Appliquer" icon="pi pi-check" @click="appliqueLien" />
+        <Button v-if="editeur.isActive('link')" type="button" severity="secondary" text size="large" label="Retirer le lien" @click="retireLien" />
+        <Button type="button" label="Appliquer" icon="pi pi-check" size="large" @click="appliqueLien" />
+      </template>
+    </Dialog>
+
+    <Dialog
+      :visible="!!insertion"
+      modal
+      :header="INSERTIONS[insertion]?.titre"
+      class="dialogue-large"
+      @update:visible="insertion = null"
+    >
+      <form v-if="insertion" class="champ" @submit.prevent="appliqueInsertion">
+        <label :for="id + '-insertion'">{{ INSERTIONS[insertion].libelle }}</label>
+        <InputText
+          :id="id + '-insertion'"
+          v-model="saisie"
+          :placeholder="INSERTIONS[insertion].exemple"
+          size="large"
+          autofocus
+          fluid
+        />
+        <template v-if="insertion === 'image'">
+          <div v-if="televerseImage" class="envoi">
+            <Button
+              type="button"
+              severity="secondary"
+              outlined
+              label="Choisir sur l'ordinateur"
+              icon="pi pi-upload"
+              :loading="envoiEnCours"
+              @click="choixImage.click()"
+            />
+            <input ref="choixImage" type="file" accept="image/*" hidden @change="envoieImage">
+          </div>
+          <Message v-if="erreurEnvoi" severity="error" :closable="false">{{ erreurEnvoi }}</Message>
+          <img v-if="saisie.trim()" :src="saisie.trim()" alt="" class="apercu">
+          <label :for="id + '-alt'">Description (lue à la place de l'image)</label>
+          <InputText :id="id + '-alt'" v-model="texteAlternatif" size="large" fluid />
+        </template>
+        <small v-else-if="insertion === 'ancre'">
+          Un lien vers <code>#{{ saisie.trim().replace(/\s+/g, '-') || 'nom' }}</code> mène à cet endroit de la page.
+        </small>
+        <!-- validation par Entrée depuis n'importe quel champ -->
+        <button type="submit" hidden />
+      </form>
+      <template #footer>
+        <Button
+          type="button"
+          label="Insérer"
+          icon="pi pi-check"
+          size="large"
+          :disabled="!saisie.trim() || envoiEnCours"
+          @click="appliqueInsertion"
+        />
       </template>
     </Dialog>
   </div>
@@ -275,12 +471,22 @@ const outilsTableau = [
 }
 
 .style {
-  width: 9.5rem;
+  width: 11rem;
 }
 
+.taille {
+  width: 10.5rem;
+}
+
+/* boutons et icônes agrandis, pour les yeux qui fatiguent */
 .outils .p-button {
-  min-width: 2.1rem;
+  min-width: 2.6rem;
   color: var(--p-text-color);
+  font-size: 1.05rem;
+}
+
+.outils .p-button :deep(.p-button-icon) {
+  font-size: 1.2rem;
 }
 
 .outils .p-button.actif {
@@ -337,6 +543,19 @@ const outilsTableau = [
   color: var(--p-text-muted-color);
   font-size: 0.8rem;
   font-weight: 400;
+}
+
+.envoi {
+  display: flex;
+}
+
+/* aperçu de l'image à insérer */
+.apercu {
+  align-self: flex-start;
+  max-width: 100%;
+  max-height: 18rem;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 4px;
 }
 
 .zone :deep(td),

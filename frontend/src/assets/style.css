@@ -238,3 +238,40 @@ mark {
     break-after: avoid;
   }
 }
+
+/* boîtes d'insertion d'une image ou d'un cadre intégré (éditeur) : larges et
+   en gros caractères, pour lire l'adresse saisie sans effort (la boîte est
+   rendue hors du composant, d'où une règle globale) */
+.p-dialog.dialogue-large {
+  width: min(48rem, calc(100vw - 2rem));
+  font-size: 1.15rem;
+}
+
+.p-dialog.dialogue-large .p-dialog-title {
+  font-size: 1.5rem;
+}
+
+.p-dialog.dialogue-large .p-inputtext,
+.p-dialog.dialogue-large .p-button,
+.p-dialog.dialogue-large .p-message-text {
+  font-size: inherit;
+}
+
+.p-dialog.dialogue-large .p-button-secondary.p-button-outlined {
+  border-color: var(--p-text-muted-color);
+  color: var(--p-text-color);
+}
+
+.p-dialog.dialogue-large .p-button-secondary.p-button-text {
+  color: var(--p-text-color);
+}
+
+/* infobulles des boutons de la barre d'outils de l'éditeur */
+.p-tooltip.infobulle-large {
+  max-width: 20rem;
+}
+
+.p-tooltip.infobulle-large .p-tooltip-text {
+  padding: 0.5rem 0.75rem;
+  font-size: 1.2rem;
+}

@@ -24,7 +24,8 @@ routes = Blueprint("pages", __name__)
 register_module("/pages", routes)
 
 RE_SLUG = re.compile(r"^[A-Za-z0-9_-]{1,100}$")
-# adresses utilisées par le front, qu'une page ne peut pas prendre
+# adresses utilisées par le front, qu'une page ne peut pas prendre (« breves »
+# est aussi le dossier des images des brèves, voir modules/breves)
 SLUGS_RESERVES = {
     "login", "auth", "recherche", "breves", "edition", "static", "api", "assets"}
 

@@ -185,11 +185,12 @@ function supprimeFichier (fichier) {
     <Message v-if="message" severity="error" :closable="false">{{ message }}</Message>
 
     <div class="actions">
-      <Button type="submit" label="Enregistrer" icon="pi pi-check" :loading="enCours" />
+      <Button type="submit" label="Enregistrer" icon="pi pi-check" size="large" :loading="enCours" />
       <Button
         as="router-link"
         severity="secondary" outlined
         label="Annuler"
+        size="large"
         :to="existe ? { name: 'page', params: { slug } } : { name: 'accueil' }"
       />
       <Button
@@ -199,6 +200,7 @@ function supprimeFichier (fichier) {
         icon="pi pi-trash"
         severity="danger"
         outlined
+        size="large"
         @click="supprimePage"
       />
     </div>
@@ -273,6 +275,15 @@ function supprimeFichier (fichier) {
 </template>
 
 <style scoped>
+/* libellés et boutons agrandis, pour les yeux qui fatiguent */
+.champ > label {
+  font-size: 1.2rem;
+}
+
+.actions .p-button-secondary {
+  color: var(--p-text-color);
+}
+
 section {
   margin-top: 2.5rem;
 }

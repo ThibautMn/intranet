@@ -47,6 +47,14 @@ watch(() => [props.depot, props.id], async () => {
   }
 }, { immediate: true })
 
+// image insérée dans le texte : envoyée dans le dossier d'images du fil
+async function televerseImage (fichier) {
+  const donnees = new FormData()
+  donnees.append('fichier', fichier)
+  const { data } = await api.post('/breves/' + encodeURIComponent(props.depot) + '/images', donnees)
+  return data.url
+}
+
 async function enregistre () {
   enCours.value = true
   message.value = ''
@@ -101,15 +109,26 @@ function archive () {
 
     <div class="champ">
       <label id="libelle-contenu">Contenu</label>
-      <EditeurHtml id="contenu" v-model="contenu" libelle-par="libelle-contenu" />
+      <EditeurHtml id="contenu" v-model="contenu" libelle-par="libelle-contenu" :televerse-image="televerseImage" />
     </div>
 
     <Message v-if="message" severity="error" :closable="false">{{ message }}</Message>
 
     <div class="actions">
-      <Button type="submit" label="Enregistrer" icon="pi pi-check" :loading="enCours" />
-      <Button as="router-link" severity="secondary" outlined label="Annuler" :to="retour()" />
-      <Button v-if="id" class="a-droite" severity="secondary" outlined label="Archiver" icon="pi pi-inbox" :disabled="enCours" @click="archive" />
+      <Button type="submit" label="Enregistrer" icon="pi pi-check" size="large" :loading="enCours" />
+      <Button as="router-link" severity="secondary" outlined label="Annuler" size="large" :to="retour()" />
+      <Button v-if="id" class="a-droite" severity="secondary" outlined label="Archiver" icon="pi pi-inbox" size="large" :disabled="enCours" @click="archive" />
     </div>
   </form>
 </template>
+
+<style scoped>
+/* libellés et boutons agrandis, pour les yeux qui fatiguent */
+.champ > label {
+  font-size: 1.2rem;
+}
+
+.actions .p-button-secondary {
+  color: var(--p-text-color);
+}
+</style>
