@@ -2,26 +2,19 @@
 routes brèves
 """
 
-import os
-import re
-import uuid
-
-from flask import Blueprint, current_app, g, request
+from flask import Blueprint, g, request
 from werkzeug.utils import secure_filename
 
-import config
 from server import db
 from core.auth.utils import check_auth
 from core.contenu import render
-from core.utils import register_module
+from core.utils import enregistre_image, register_module
 from .models import Breve
 from .schemas import BreveSchema
 
 routes = Blueprint("breves", __name__)
 
 register_module("/breves", routes)
-
-RE_IMAGE = re.compile(r"\.(png|jpe?g|gif|webp|svg)$", re.IGNORECASE)
 
 
 def _dump(breve):
@@ -139,15 +132,12 @@ def add_image(depot):
         200 {"nom": str, "url": str}
         400 {"err": "invalid file"} si ce n'est pas une image ou si le nom est inutilisable
     """
-    envoi = request.files.get("fichier")
-    nom = secure_filename(envoi.filename) if envoi and envoi.filename else ""
-    if not RE_IMAGE.search(nom) or secure_filename(depot) != depot:
+    if secure_filename(depot) != depot:
         return {"err": "invalid file"}, 400
-    nom = "%s_%s" % (uuid.uuid4().hex[:8], nom)
-    dossier = os.path.join(current_app.root_path, config.UPLOAD_DIR, "breves", depot)
-    os.makedirs(dossier, exist_ok=True)
-    envoi.save(os.path.join(dossier, nom))
-    return {"nom": nom, "url": "/static/upload/breves/%s/%s" % (depot, nom)}
+    image = enregistre_image(request.files.get("fichier"), "breves", depot)
+    if image is None:
+        return {"err": "invalid file"}, 400
+    return image
 
 
 @routes.route("/<depot>/<int:id_breve>/archive", methods=["POST"])

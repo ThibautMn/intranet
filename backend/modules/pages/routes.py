@@ -14,7 +14,7 @@ import config
 from server import db
 from core.auth.utils import check_auth
 from core.contenu import render, slug_cible, slugs_lies, titre_depuis_html
-from core.utils import register_module
+from core.utils import enregistre_image, register_module
 from modules.breves.models import Breve
 from modules.menu.models import Menu
 from .models import Page, PageFichier, PageRevision
@@ -27,11 +27,11 @@ register_module("/pages", routes)
 
 RE_SLUG = re.compile(r"^[A-Za-z0-9_-]{1,100}$")
 # adresses utilisées par le front, qu'une page ne peut pas prendre (« breves »
-# est aussi le dossier des images des brèves, voir modules/breves ;
-# « mes-pages » est aussi une route de ce module)
+# et « pages » sont aussi les dossiers des images insérées dans les brèves et
+# les pages, voir add_image ; « mes-pages » est aussi une route de ce module)
 SLUGS_RESERVES = {
     "login", "auth", "recherche", "breves", "edition", "static", "api", "assets",
-    "annuaire", "fichier", "mes-pages"}
+    "annuaire", "fichier", "mes-pages", "pages"}
 
 
 def _now():
@@ -159,6 +159,27 @@ def get_mes_pages():
     for data in creees + modifiees:
         data["orpheline"] = data["slug"] not in lies
     return {"creees": creees, "modifiees": modifiees}
+
+
+@routes.route("/images", methods=["POST"])
+@check_auth()
+def add_image():
+    """
+    Téléverse une image à insérer dans une page depuis l'éditeur (champ de
+    formulaire `fichier`), utilisable aussi avant la création de la page.
+    Elle est rangée dans `<UPLOAD_DIR>/pages/` (nom réservé : aucune page n'a
+    ce dossier), sous un nom préfixé pour ne jamais remplacer une autre image.
+    Contrairement aux fichiers joints, elle n'est pas suivie en base : elle
+    reste si la page est modifiée ou supprimée.
+
+    Retour :
+        200 {"nom": str, "url": str}
+        400 {"err": "invalid file"} si ce n'est pas une image ou si le nom est inutilisable
+    """
+    image = enregistre_image(request.files.get("fichier"), "pages")
+    if image is None:
+        return {"err": "invalid file"}, 400
+    return image
 
 
 @routes.route("/<slug>", methods=["GET"])

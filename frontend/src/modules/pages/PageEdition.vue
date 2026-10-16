@@ -162,6 +162,16 @@ function supprimePage () {
   )
 }
 
+// image insérée dans le texte depuis l'éditeur : envoyée dans le dossier
+// d'images des pages (possible avant la création de la page, contrairement
+// aux fichiers joints)
+async function televerseImage (fichier) {
+  const donnees = new FormData()
+  donnees.append('fichier', fichier)
+  const { data } = await api.post('/pages/images', donnees)
+  return data.url
+}
+
 // appelé par le composant FileUpload dès qu'un fichier est choisi
 async function televerse (event) {
   const fichier = event.files[0]
@@ -231,7 +241,13 @@ function supprimeFichier (fichier) {
 
     <div class="champ">
       <label id="libelle-contenu">Contenu</label>
-      <EditeurHtml id="contenu" ref="editeur" v-model="contenu" libelle-par="libelle-contenu" />
+      <EditeurHtml
+        id="contenu"
+        ref="editeur"
+        v-model="contenu"
+        libelle-par="libelle-contenu"
+        :televerse-image="televerseImage"
+      />
       <small class="discret">Le premier titre du texte donne son titre à la page.</small>
     </div>
 
