@@ -8,6 +8,7 @@ import RetourOidc from '@/modules/auth/RetourOidc.vue'
 import Breves from '@/modules/breves/Breves.vue'
 import MenuEdition from '@/modules/menu/MenuEdition.vue'
 import FichierVue from '@/modules/pages/FichierVue.vue'
+import MesPages from '@/modules/pages/MesPages.vue'
 import PageVue from '@/modules/pages/PageVue.vue'
 import Recherche from '@/modules/recherche/Recherche.vue'
 
@@ -17,6 +18,7 @@ const PageEdition = () => import('@/modules/pages/PageEdition.vue')
 
 // meta.connecte : route réservée aux utilisateurs connectés
 // meta.groupes  : et membres d'au moins un de ces groupes (les admins passent toujours)
+// meta.admin    : réservée aux administrateurs (config.ADMIN_GROUPS côté back)
 // meta.nu       : page sans bandeau
 // meta.pleineLargeur : contenu sur toute la largeur de l'écran
 // meta.titre    : titre de l'onglet (les pages fixent le leur une fois chargées)
@@ -39,6 +41,7 @@ const routes = [
     meta: { connecte: true, titre: 'Annuaire', pleineLargeur: true }
   },
   { path: '/breves/:depot', name: 'breves', component: Breves, props: true, meta: { titre: 'Brèves' } },
+  { path: '/mes-pages', name: 'mes-pages', component: MesPages, meta: { connecte: true, titre: 'Mes pages' } },
   { path: '/edition/page/:slug?', name: 'edition-page', component: PageEdition, props: true, meta: { connecte: true } },
   {
     path: '/edition/breve/:depot/:id(\\d+)?',
@@ -51,7 +54,7 @@ const routes = [
     path: '/edition/menu',
     name: 'edition-menu',
     component: MenuEdition,
-    meta: { connecte: true, titre: 'Modifier le menu' }
+    meta: { admin: true, titre: 'Modifier le menu' }
   },
   // fichier téléversé (static/upload/<chemin>) affiché dans le site
   { path: '/fichier/:chemin(.+)', name: 'fichier', component: FichierVue, props: true, meta: { titre: 'Fichier' } },
@@ -76,8 +79,9 @@ router.beforeEach(async (to) => {
   if (to.name === 'login' && auth.estConnecte) return { name: 'accueil' }
 
   const groupes = to.meta.groupes
-  if (!to.meta.connecte && !groupes) return true
+  if (!to.meta.connecte && !groupes && !to.meta.admin) return true
   if (!auth.estConnecte) return { name: 'login', query: { retour: to.fullPath } }
+  if (to.meta.admin && !auth.estAdmin) return { name: 'accueil' }
   if (groupes && !groupes.some((groupe) => auth.estMembre(groupe))) return { name: 'accueil' }
   return true
 })

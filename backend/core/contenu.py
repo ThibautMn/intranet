@@ -4,6 +4,7 @@ Contenu des pages et des brèves, enregistré en HTML
 
 import re
 from html import unescape
+from urllib.parse import unquote, urlsplit
 
 # mêmes identifiants de titre que ceux que produisait le rendu Markdown, pour
 # que les liens existants vers une section restent valables
@@ -11,6 +12,11 @@ from markdown.extensions.toc import slugify, unique
 
 RE_TITRE = re.compile(r"<h([1-6])\b([^>]*)>(.*?)</h\1\s*>", re.I | re.S)
 RE_BALISE = re.compile(r"<[^>]*>")
+RE_HREF = re.compile(r"""\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')""", re.I)
+
+# adresses sous lesquelles l'intranet est publié : un lien absolu vers elles
+# mène à l'intranet lui-même
+DOMAINES_INTRANET = {"intranet.pnc.int", "intra.cevennes-parcnational.net"}
 
 
 def texte(html):
@@ -54,3 +60,38 @@ def titre_depuis_html(contenu):
         if libelle:
             return libelle[:255]
     return None
+
+
+def slug_cible(adresse):
+    """
+    Slug de la page de l'intranet visée par une adresse de lien ("/slug",
+    "slug", "slug#section", adresse complète de l'intranet…), None si
+    l'adresse mène ailleurs (site externe, fichier téléversé, autre route,
+    ancre de la page courante).
+    """
+    try:
+        url = urlsplit((adresse or "").strip())
+    except ValueError:
+        return None
+    if url.scheme or url.netloc:
+        if url.scheme not in ("http", "https", "") \
+                or (url.hostname or "").lower() not in DOMAINES_INTRANET:
+            return None
+    # les pages étant à un seul niveau ("/slug"), un lien relatif "slug"
+    # mène aussi à "/slug"
+    chemin = unquote(url.path).strip("/")
+    if not chemin or "/" in chemin:
+        return None
+    return chemin
+
+
+def slugs_lies(html):
+    """
+    Slugs des pages vers lesquelles pointent les liens d'un contenu HTML.
+    """
+    slugs = set()
+    for lien in RE_HREF.finditer(html or ""):
+        slug = slug_cible(unescape(lien.group(1) or lien.group(2)))
+        if slug:
+            slugs.add(slug)
+    return slugs

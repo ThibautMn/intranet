@@ -30,6 +30,12 @@ class Page(db.Model):
     date_modification = db.Column(
         db.DateTime(timezone=True), nullable=False, server_default=db.func.now())
     auteur_modification = db.Column(db.Unicode(150))
+    # un autre utilisateur que l'auteur de la création a enregistré une version
+    # ou joint un fichier : seul un administrateur peut alors supprimer la page
+    # (les révisions étant limitées à MAX_REVISIONS, elles ne suffisent pas à
+    # le savoir)
+    modifiee_par_autres = db.Column(
+        db.Boolean, nullable=False, server_default=db.false())
     # renseignée quand l'auteur demande à signaler la modification : alimente
     # la liste des dernières mises à jour
     date_signalement = db.Column(db.DateTime(timezone=True), index=True)
@@ -66,6 +72,24 @@ class Page(db.Model):
         self.revisions.append(revision)
         self.revisions.sort(key=lambda rev: rev.date, reverse=True)
         del self.revisions[MAX_REVISIONS:]
+
+    def note_contribution(self, nom):
+        """
+        Retient qu'un utilisateur a modifié la page (version ou fichier).
+        """
+        if nom != self.auteur_creation:
+            self.modifiee_par_autres = True
+
+    def supprimable_par(self, user):
+        """
+        Un administrateur peut toujours supprimer la page ; un autre
+        utilisateur seulement s'il l'a créée et que personne d'autre ne l'a
+        modifiée.
+        """
+        return user.is_admin or (
+            self.auteur_creation is not None
+            and self.auteur_creation == user.name
+            and not self.modifiee_par_autres)
 
 
 class PageRevision(db.Model):

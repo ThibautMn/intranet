@@ -108,6 +108,15 @@ async function deconnecte () {
       <template v-if="auth.estConnecte">
         <Button
           as="router-link"
+          v-tooltip.bottom="'Mes pages'"
+          text rounded
+          icon="pi pi-file"
+          aria-label="Mes pages"
+          :to="{ name: 'mes-pages' }"
+        />
+        <Button
+          as="router-link"
+          v-if="auth.estAdmin"
           v-tooltip.bottom="'Modifier le menu'"
           text rounded
           icon="pi pi-sliders-h"

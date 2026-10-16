@@ -69,10 +69,10 @@ def get_menu(code):
 
 
 @routes.route("/<code>", methods=["PUT"])
-@check_auth()
+@check_auth(groups=[])
 def save_menu(code):
     """
-    Enregistre le contenu complet d'un menu.
+    Enregistre le contenu complet d'un menu (administrateurs).
 
     Données attendues : la liste des éléments, {type: "link", label, target,
     open_ext, icone?, description?, notice?} ou {type: "group", label, columns: [[éléments]]}

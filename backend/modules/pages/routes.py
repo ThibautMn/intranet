@@ -13,8 +13,10 @@ from werkzeug.utils import secure_filename
 import config
 from server import db
 from core.auth.utils import check_auth
-from core.contenu import render, titre_depuis_html
+from core.contenu import render, slug_cible, slugs_lies, titre_depuis_html
 from core.utils import register_module
+from modules.breves.models import Breve
+from modules.menu.models import Menu
 from .models import Page, PageFichier, PageRevision
 from .schemas import (
     PageFichierSchema, PageResumeSchema, PageRevisionSchema, PageSchema)
@@ -25,9 +27,11 @@ register_module("/pages", routes)
 
 RE_SLUG = re.compile(r"^[A-Za-z0-9_-]{1,100}$")
 # adresses utilisées par le front, qu'une page ne peut pas prendre (« breves »
-# est aussi le dossier des images des brèves, voir modules/breves)
+# est aussi le dossier des images des brèves, voir modules/breves ;
+# « mes-pages » est aussi une route de ce module)
 SLUGS_RESERVES = {
-    "login", "auth", "recherche", "breves", "edition", "static", "api", "assets"}
+    "login", "auth", "recherche", "breves", "edition", "static", "api", "assets",
+    "annuaire", "fichier", "mes-pages"}
 
 
 def _now():
@@ -42,6 +46,37 @@ def _dump(page):
     data = PageSchema().dump(page)
     data["html"] = render(page.contenu)
     return data
+
+
+def _slugs_lies():
+    """
+    Slugs des pages vers lesquelles pointe au moins un lien de l'intranet :
+    contenu des autres pages, brèves non archivées, menu (liens et notices,
+    donc aussi les bandes d'outils de l'accueil). Une page qui n'y est pas
+    est orpheline. La liste des dernières mises à jour, générée par le site,
+    ne compte pas.
+    """
+    slugs = set()
+    for slug, contenu in db.session.execute(db.select(Page.slug, Page.contenu)):
+        slugs |= slugs_lies(contenu) - {slug}
+    for contenu in db.session.scalars(
+            db.select(Breve.contenu).where(Breve.archivee.is_(False))):
+        slugs |= slugs_lies(contenu)
+
+    def parcourt(element):
+        if isinstance(element, list):
+            for sous_element in element:
+                parcourt(sous_element)
+        elif isinstance(element, dict):
+            for cle in ("target", "notice"):
+                if isinstance(element.get(cle), str):
+                    slugs.add(slug_cible(element[cle]))
+            parcourt(element.get("columns"))
+
+    for contenu in db.session.scalars(db.select(Menu.contenu)):
+        parcourt(contenu)
+    slugs.discard(None)
+    return slugs
 
 
 def _dossier_fichiers(slug):
@@ -74,6 +109,56 @@ def get_pages():
     else:
         query = query.order_by(Page.titre)
     return PageResumeSchema(many=True).dump(db.session.scalars(query).all())
+
+
+@routes.route("/mes-pages", methods=["GET"])
+@check_auth()
+def get_mes_pages():
+    """
+    Pages de l'utilisateur connecté (auteur reconnu à son nom), sans leur
+    contenu.
+
+    Retour :
+        creees    : pages qu'il a créées, la plus récemment créée en premier
+        modifiees : pages dont il a enregistré une version, hors celles
+                    qu'il a créées (déjà dans `creees`),
+                    avec la date de sa dernière version (`date_ma_modification`),
+                    la plus récente en premier. Seules les MAX_REVISIONS
+                    dernières versions de chaque page étant conservées, ses
+                    modifications plus anciennes ne sont pas retrouvées.
+        Chaque page porte `orpheline` : aucun lien de l'intranet (autres
+        pages, brèves, menu) n'y mène.
+    """
+    nom = g.user.name
+    creees = db.session.scalars(
+        db.select(Page)
+        .where(Page.auteur_creation == nom)
+        .order_by(Page.date_creation.desc())).all()
+
+    # date de chaque version enregistrée par l'utilisateur : la version
+    # courante et les révisions
+    versions = db.union_all(
+        db.select(Page.id.label("page_id"), Page.date_modification.label("date"))
+        .where(Page.auteur_modification == nom),
+        db.select(PageRevision.page_id, PageRevision.date)
+        .where(PageRevision.auteur == nom)).subquery()
+    derniere = db.func.max(versions.c.date).label("date_ma_modification")
+    modifiees = []
+    for page, date in db.session.execute(
+            db.select(Page, derniere)
+            .join(versions, versions.c.page_id == Page.id)
+            .where(Page.auteur_creation.is_distinct_from(nom))
+            .group_by(Page.id)
+            .order_by(derniere.desc())):
+        data = PageResumeSchema().dump(page)
+        data["date_ma_modification"] = date.isoformat()
+        modifiees.append(data)
+    creees = PageResumeSchema(many=True).dump(creees)
+
+    lies = _slugs_lies()
+    for data in creees + modifiees:
+        data["orpheline"] = data["slug"] not in lies
+    return {"creees": creees, "modifiees": modifiees}
 
 
 @routes.route("/<slug>", methods=["GET"])
@@ -131,6 +216,7 @@ def save_page(slug):
         page.contenu = contenu
         page.date_modification = now
         page.auteur_modification = g.user.name
+        page.note_contribution(g.user.name)
     page.titre = titre_depuis_html(contenu) or slug
     if data.get("signaler"):
         page.date_signalement = now
@@ -139,14 +225,20 @@ def save_page(slug):
 
 
 @routes.route("/<slug>", methods=["DELETE"])
-@check_auth(groups=[])
+@check_auth()
 def delete_page(slug):
     """
-    Supprime une page, ses révisions et ses fichiers (administrateurs).
+    Supprime une page, ses révisions et ses fichiers : administrateurs, ou
+    auteur de la création si personne d'autre ne l'a modifiée
+    (Page.supprimable_par).
+
+    Retour : 403 {"err": "invalid groups"} si l'utilisateur n'y a pas droit
     """
     page = _get_page(slug)
     if page is None:
         return {"err": "not found"}, 404
+    if not page.supprimable_par(g.user):
+        return {"err": "invalid groups"}, 403
     db.session.delete(page)
     db.session.commit()
     shutil.rmtree(_dossier_fichiers(slug), ignore_errors=True)
@@ -209,6 +301,7 @@ def add_fichier(slug):
         page.fichiers.append(fichier)
     fichier.date_ajout = _now()
     fichier.auteur = g.user.name
+    page.note_contribution(g.user.name)
     db.session.commit()
     return _dump_fichier(page, fichier)
 

@@ -30,7 +30,8 @@ class PageSchema(SQLAlchemyAutoSchema):
         model = Page
         exclude = ("recherche",)
         dump_only = (
-            "id", "date_creation", "date_modification", "date_signalement")
+            "id", "date_creation", "date_modification", "date_signalement",
+            "modifiee_par_autres")
 
     fichiers = fields.Method("get_fichiers", dump_only=True)
 
@@ -47,4 +48,6 @@ class PageResumeSchema(SQLAlchemyAutoSchema):
     """
     class Meta:
         model = Page
-        fields = ("id", "slug", "titre", "date_modification", "date_signalement")
+        fields = (
+            "id", "slug", "titre", "date_creation", "date_modification",
+            "date_signalement")

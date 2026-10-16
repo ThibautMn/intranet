@@ -19,6 +19,7 @@ import Toast from 'primevue/toast'
 import ConfirmDialog from 'primevue/confirmdialog'
 import Message from 'primevue/message'
 import Divider from 'primevue/divider'
+import Tag from 'primevue/tag'
 import ProgressBar from 'primevue/progressbar'
 import ProgressSpinner from 'primevue/progressspinner'
 
@@ -60,7 +61,7 @@ app.directive('tooltip', Tooltip)
 
 const composants = {
   Button, InputText, Password, Checkbox, Select, Dialog, FileUpload, DataTable, Column,
-  Toast, ConfirmDialog, Message, Divider, ProgressBar, ProgressSpinner
+  Toast, ConfirmDialog, Message, Divider, ProgressBar, ProgressSpinner, Tag
 }
 Object.entries(composants).forEach(([nom, composant]) => app.component(nom, composant))
 

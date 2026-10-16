@@ -37,6 +37,9 @@ const progression = ref(null)
 const editeur = ref(null)
 const televerseur = ref(null)
 const nouveauSlug = ref('')
+// même règle que le back (Page.supprimable_par) : administrateur, ou auteur
+// de la création si personne d'autre n'a modifié la page
+const supprimable = ref(false)
 
 watch(() => props.slug, async (slug) => {
   etat.value = 'charge'
@@ -44,6 +47,7 @@ watch(() => props.slug, async (slug) => {
   revisionChargee.value = null
   if (!slug) {
     existe.value = false
+    supprimable.value = false
     nouveauSlug.value = ''
     contenu.value = ''
     fichiers.value = []
@@ -55,6 +59,8 @@ watch(() => props.slug, async (slug) => {
   try {
     const { data } = await api.get('/pages/' + encodeURIComponent(slug))
     existe.value = true
+    supprimable.value = auth.estAdmin || (
+      data.auteur_creation === auth.user?.name && !data.modifiee_par_autres)
     contenu.value = data.contenu
     fichiers.value = data.fichiers
     revisions.value = (await api.get(`/pages/${encodeURIComponent(slug)}/revisions`)).data
@@ -62,6 +68,7 @@ watch(() => props.slug, async (slug) => {
   } catch (err) {
     if (err.response?.status === 404) {
       existe.value = false
+      supprimable.value = false
       contenu.value = ''
       fichiers.value = []
       revisions.value = []
@@ -245,7 +252,7 @@ function supprimeFichier (fichier) {
         :to="existe ? { name: 'page', params: { slug } } : { name: 'accueil' }"
       />
       <Button
-        v-if="existe && auth.estAdmin"
+        v-if="existe && supprimable"
         class="a-droite"
         label="Supprimer la page"
         icon="pi pi-trash"
