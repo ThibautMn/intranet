@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 
 import { useAuthStore } from '@/store/auth'
 import Accueil from '@/modules/accueil/Accueil.vue'
+import Annuaire from '@/modules/annuaire/Annuaire.vue'
 import Login from '@/modules/auth/Login.vue'
 import RetourOidc from '@/modules/auth/RetourOidc.vue'
 import Breves from '@/modules/breves/Breves.vue'
@@ -28,6 +29,13 @@ const routes = [
     component: Recherche,
     props: (route) => ({ q: String(route.query.q || '') }),
     meta: { titre: 'Recherche' }
+  },
+  {
+    path: '/annuaire',
+    name: 'annuaire',
+    component: Annuaire,
+    props: (route) => ({ s: [route.query.s ?? []].flat() }),
+    meta: { connecte: true, titre: 'Annuaire' }
   },
   { path: '/breves/:depot', name: 'breves', component: Breves, props: true, meta: { titre: 'Brèves' } },
   { path: '/edition/page/:slug', name: 'edition-page', component: PageEdition, props: true, meta: { connecte: true } },

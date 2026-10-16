@@ -37,6 +37,22 @@ SQLALCHEMY_DATABASE_URI = "postgresql://%s:%s@%s:%s/%s" % (
 )
 SQLALCHEMY_TRACK_MODIFICATIONS = False
 
+# Base de tizoutis, dont l'intranet consulte l'annuaire (tables ann_*). Connexion
+# en lecture seule : les fiches se modifient dans tizoutis. Annuaire désactivé si
+# annuaire_db_name est vide.
+ANNUAIRE_ACTIF = bool(_conf.get("annuaire_db_name"))
+if ANNUAIRE_ACTIF:
+    SQLALCHEMY_BINDS = {
+        "annuaire": "postgresql://%s:%s@%s:%s/%s?options=%s" % (
+            quote(str(_conf["annuaire_db_user"]), safe=""),
+            quote(str(_conf.get("annuaire_db_password") or ""), safe=""),
+            _conf.get("annuaire_db_host") or "localhost",
+            _conf.get("annuaire_db_port") or 5432,
+            _conf["annuaire_db_name"],
+            quote("-c default_transaction_read_only=on", safe=""),
+        ),
+    }
+
 # Clé secrète servant à signer les jetons de session
 SECRET_KEY = str(_conf["secret_key"])
 

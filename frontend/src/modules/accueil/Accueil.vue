@@ -2,12 +2,14 @@
 import BandeApplications from '@/components/BandeApplications.vue'
 import DernieresMaj from '@/components/DernieresMaj.vue'
 import ListeBreves from '@/components/ListeBreves.vue'
+import EncartAnnuaire from '@/modules/annuaire/EncartAnnuaire.vue'
 import { GROUPES_ACCUEIL } from '@/store/menu'
 </script>
 
 <template>
   <div class="accueil">
     <div class="outils">
+      <EncartAnnuaire />
       <BandeApplications v-for="g in GROUPES_ACCUEIL" :key="g.label" :groupe="g.label" :icone="g.icone" />
     </div>
     <div class="fil">

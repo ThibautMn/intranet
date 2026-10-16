@@ -87,6 +87,17 @@ db_password: ""                        # OBLIGATOIRE
 # Mettre false si la base est déjà provisionnée.
 create_db: false
 
+# --- Annuaire (base de tizoutis) ----------------------------------------
+# L'encart « Annuaire » de l'accueil consulte, en lecture seule, les tables
+# ann_* de la base de tizoutis. Un rôle qui n'a que SELECT sur ces tables
+# suffit. Laisser annuaire_db_name vide pour désactiver l'annuaire.
+
+annuaire_db_host: "localhost"
+annuaire_db_port: 5432
+annuaire_db_name: ""
+annuaire_db_user: ""
+annuaire_db_password: ""
+
 # --- Authentification LDAP ----------------------------------------------
 
 # Nom d'hôte du serveur LDAP (Active Directory).
