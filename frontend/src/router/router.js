@@ -34,8 +34,8 @@ const routes = [
     path: '/annuaire',
     name: 'annuaire',
     component: Annuaire,
-    props: (route) => ({ s: [route.query.s ?? []].flat() }),
-    meta: { connecte: true, titre: 'Annuaire' }
+    props: (route) => ({ s: route.query.s }),
+    meta: { connecte: true, titre: 'Annuaire', pleineLargeur: true }
   },
   { path: '/breves/:depot', name: 'breves', component: Breves, props: true, meta: { titre: 'Brèves' } },
   { path: '/edition/page/:slug', name: 'edition-page', component: PageEdition, props: true, meta: { connecte: true } },

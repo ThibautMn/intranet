@@ -29,3 +29,8 @@ export async function telecharge (url, params, nomFichier) {
   lien.click()
   URL.revokeObjectURL(lien.href)
 }
+
+// identifiants des critères de l'adresse (?s=12 ou ?s=12&s=34)
+export function idsCriteres (s) {
+  return [s ?? []].flat().map(Number).filter(Boolean)
+}

@@ -47,7 +47,7 @@ async function exporteVcard () {
       <span v-if="e.telephone"><i class="pi pi-phone" aria-hidden="true" /> <a :href="'tel:' + e.telephone.replaceAll(' ', '')">{{ e.telephone }}</a></span>
       <span v-if="e.mobile"><i class="pi pi-mobile" aria-hidden="true" /> <a :href="'tel:' + e.mobile.replaceAll(' ', '')">{{ e.mobile }}</a></span>
       <span v-if="e.email"><i class="pi pi-envelope" aria-hidden="true" /> <a :href="'mailto:' + e.email">{{ e.email }}</a></span>
-      <span v-if="e.site_internet"><i class="pi pi-globe" aria-hidden="true" /> <a :href="e.site_internet" target="_blank" rel="noopener">{{ e.site_internet }}</a></span>
+      <span v-if="e.site_internet"><i class="pi pi-globe" aria-hidden="true" />&nbsp;<a :href="e.site_internet" target="_blank" rel="noopener">{{ e.site_internet }}</a></span>
     </div>
 
     <template v-if="aComplement">
