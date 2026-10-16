@@ -64,7 +64,7 @@ const routes = [
     meta: { admin: true, titre: 'Modifier le menu' }
   },
   // fichier téléversé (static/upload/<chemin>) affiché dans le site
-  { path: '/fichier/:chemin(.+)', name: 'fichier', component: FichierVue, props: true, meta: { titre: 'Fichier' } },
+  { path: '/fichier/:chemin(.+)', name: 'fichier', component: FichierVue, props: true, meta: { titre: 'Fichier', pleineLargeur: true } },
   // en dernier : toute autre adresse à un seul segment est une page
   { path: '/:slug', name: 'page', component: PageVue, props: true }
 ]

@@ -76,6 +76,13 @@ watch(url, async (adresse) => {
 </template>
 
 <style scoped>
+/* route en pleine largeur : la marge droite est portée par la page (voir App.vue) */
+@media (min-width: 901px) {
+  .fichier {
+    margin-right: 1.5rem;
+  }
+}
+
 .entete {
   display: flex;
   flex-wrap: wrap;
@@ -103,7 +110,7 @@ watch(url, async (adresse) => {
 .apercu {
   display: block;
   max-width: 100%;
-  max-height: 80vh;
+  max-height: 85vh;
   margin: 0 auto;
 }
 
@@ -114,7 +121,7 @@ watch(url, async (adresse) => {
 .cadre {
   display: block;
   width: 100%;
-  height: 80vh;
+  height: 85vh;
   border: 1px solid var(--p-content-border-color);
   border-radius: 6px;
 }
