@@ -9,14 +9,20 @@ defineProps({
 const router = useRouter()
 
 // Les liens vers d'autres pages de l'intranet passent par le routeur (pas de
-// rechargement) ; liens externes, fichiers et ancres gardent le comportement
-// normal du navigateur.
+// rechargement), ceux vers un fichier téléversé l'affichent dans le site
+// (route fichier) ; liens externes, autres fichiers statiques et ancres gardent
+// le comportement normal du navigateur.
 function suitLien (event) {
   if (event.defaultPrevented || event.button !== 0) return
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
   const lien = event.target.closest('a[href]')
   if (!lien || lien.target === '_blank' || lien.hasAttribute('download')) return
   if (lien.origin !== window.location.origin) return
+  if (lien.pathname.startsWith('/static/upload/')) {
+    event.preventDefault()
+    router.push('/fichier/' + lien.pathname.slice('/static/upload/'.length))
+    return
+  }
   if (lien.pathname.startsWith('/static/')) return
   if (lien.pathname === window.location.pathname && lien.hash) return
   event.preventDefault()

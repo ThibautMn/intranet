@@ -7,6 +7,7 @@ import Login from '@/modules/auth/Login.vue'
 import RetourOidc from '@/modules/auth/RetourOidc.vue'
 import Breves from '@/modules/breves/Breves.vue'
 import MenuEdition from '@/modules/menu/MenuEdition.vue'
+import FichierVue from '@/modules/pages/FichierVue.vue'
 import PageVue from '@/modules/pages/PageVue.vue'
 import Recherche from '@/modules/recherche/Recherche.vue'
 
@@ -52,6 +53,8 @@ const routes = [
     component: MenuEdition,
     meta: { connecte: true, titre: 'Modifier le menu' }
   },
+  // fichier téléversé (static/upload/<chemin>) affiché dans le site
+  { path: '/fichier/:chemin(.+)', name: 'fichier', component: FichierVue, props: true, meta: { titre: 'Fichier' } },
   // en dernier : toute autre adresse à un seul segment est une page
   { path: '/:slug', name: 'page', component: PageVue, props: true }
 ]
