@@ -9,6 +9,7 @@ import Breves from '@/modules/breves/Breves.vue'
 import MenuEdition from '@/modules/menu/MenuEdition.vue'
 import FichierVue from '@/modules/pages/FichierVue.vue'
 import MesPages from '@/modules/pages/MesPages.vue'
+import PagesOrphelines from '@/modules/pages/PagesOrphelines.vue'
 import PageVue from '@/modules/pages/PageVue.vue'
 import Recherche from '@/modules/recherche/Recherche.vue'
 
@@ -42,6 +43,12 @@ const routes = [
   },
   { path: '/breves/:depot', name: 'breves', component: Breves, props: true, meta: { titre: 'Brèves' } },
   { path: '/mes-pages', name: 'mes-pages', component: MesPages, meta: { connecte: true, titre: 'Mes pages' } },
+  {
+    path: '/pages-orphelines',
+    name: 'pages-orphelines',
+    component: PagesOrphelines,
+    meta: { admin: true, titre: 'Pages orphelines' }
+  },
   { path: '/edition/page/:slug?', name: 'edition-page', component: PageEdition, props: true, meta: { connecte: true } },
   {
     path: '/edition/breve/:depot/:id(\\d+)?',

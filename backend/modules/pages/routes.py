@@ -28,10 +28,12 @@ register_module("/pages", routes)
 RE_SLUG = re.compile(r"^[A-Za-z0-9_-]{1,100}$")
 # adresses utilisées par le front, qu'une page ne peut pas prendre (« breves »
 # et « pages » sont aussi les dossiers des images insérées dans les brèves et
-# les pages, voir add_image ; « mes-pages » est aussi une route de ce module)
+# les pages, voir add_image ; « mes-pages » et « orphelines » sont aussi des
+# routes de ce module)
 SLUGS_RESERVES = {
     "login", "auth", "recherche", "breves", "edition", "static", "api", "assets",
-    "annuaire", "fichier", "mes-pages", "pages"}
+    "annuaire", "fichier", "mes-pages", "pages", "pages-orphelines",
+    "orphelines"}
 
 
 def _now():
@@ -159,6 +161,27 @@ def get_mes_pages():
     for data in creees + modifiees:
         data["orpheline"] = data["slug"] not in lies
     return {"creees": creees, "modifiees": modifiees}
+
+
+@routes.route("/orphelines", methods=["GET"])
+@check_auth(groups=[])
+def get_orphelines():
+    """
+    Pages orphelines (aucun lien de l'intranet n'y mène, voir _slugs_lies),
+    sans leur contenu, la plus récemment modifiée en premier. Réservé aux
+    administrateurs.
+    """
+    pages = db.session.scalars(
+        db.select(Page)
+        .where(Page.slug.not_in(_slugs_lies()))
+        .order_by(Page.date_modification.desc())).all()
+    resultat = []
+    for page in pages:
+        data = PageResumeSchema().dump(page)
+        data["auteur_creation"] = page.auteur_creation
+        data["auteur_modification"] = page.auteur_modification
+        resultat.append(data)
+    return resultat
 
 
 @routes.route("/images", methods=["POST"])
