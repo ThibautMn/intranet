@@ -52,7 +52,7 @@ function retire (id) {
 </script>
 
 <template>
-  <aside v-if="actif" class="encart-annuaire carte print-hidden">
+  <aside v-if="actif" class="carte encart print-hidden">
     <h1>
       <router-link :to="{ name: 'annuaire' }"><i class="pi pi-address-book" aria-hidden="true" /> Annuaire</router-link>
     </h1>
@@ -74,15 +74,6 @@ function retire (id) {
 </template>
 
 <style scoped>
-.encart-annuaire {
-  padding: 1.2rem 1.3rem;
-}
-
-h1 {
-  margin: 0 0 0.6rem;
-  font-size: 1.05rem;
-}
-
 h1 a {
   color: inherit;
   text-decoration: none;

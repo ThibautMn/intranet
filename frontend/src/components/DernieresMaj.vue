@@ -16,7 +16,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <aside v-if="pages.length" class="last-updates carte print-hidden">
+  <aside v-if="pages.length" class="last-updates carte encart print-hidden">
     <h1><i class="pi pi-history" aria-hidden="true" /> Dernières mises à jour</h1>
     <ul>
       <li v-for="page in pages" :key="page.id">
@@ -32,12 +32,6 @@ onMounted(async () => {
   position: sticky;
   top: calc(var(--hauteur-menu) + 1rem);
   flex: 0 0 24rem;
-  padding: 1.2rem 1.3rem;
-}
-
-h1 {
-  margin: 0 0 0.8rem;
-  font-size: 1.2rem;
 }
 
 ul {

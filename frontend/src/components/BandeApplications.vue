@@ -28,7 +28,7 @@ const applications = computed(() => {
 </script>
 
 <template>
-  <aside v-if="applications.length" class="applications carte print-hidden" :class="{ apercu }">
+  <aside v-if="applications.length" class="applications carte encart print-hidden" :class="{ apercu }">
     <h1><i :class="icone" aria-hidden="true" /> {{ groupe }}</h1>
     <ul>
       <!-- toute la ligne mène à l'outil (le lien du titre la recouvre) ; la notice est un lien à part -->
@@ -59,8 +59,7 @@ const applications = computed(() => {
 }
 
 h1 {
-  margin: 0 0 0.6rem 0.5rem;
-  font-size: 1.05rem;
+  margin-left: 0.5rem;
 }
 
 ul {

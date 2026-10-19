@@ -72,6 +72,17 @@ h4 {
   margin-top: 0;
 }
 
+/* encart de la colonne d'outils (annuaire, bandes d'applications, dernières mises à jour) */
+.encart {
+  padding: 1.2rem 1.3rem;
+}
+
+/* :where : un composant peut retoucher le titre avec un simple h1 { … } */
+.encart > :where(h1) {
+  margin: 0 0 0.6rem;
+  font-size: 1.05rem;
+}
+
 /* icône en tête d'un titre */
 :is(h1, h2) i.pi {
   margin-right: 0.3rem;
