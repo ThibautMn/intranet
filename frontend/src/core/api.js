@@ -22,4 +22,13 @@ api.interceptors.response.use(
   }
 )
 
+// envoie un fichier (champ « fichier ») en multipart ; options : celles d'axios
+// (onUploadProgress…) ; renvoie les données de la réponse
+export async function envoieFichier (url, fichier, options) {
+  const donnees = new FormData()
+  donnees.append('fichier', fichier)
+  const { data } = await api.post(url, donnees, options)
+  return data
+}
+
 export default api

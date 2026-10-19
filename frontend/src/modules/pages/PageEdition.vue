@@ -3,7 +3,7 @@ import { ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useToast } from 'primevue/usetoast'
 
-import api from '@/core/api'
+import api, { envoieFichier } from '@/core/api'
 import { useConfirmeSuppression } from '@/core/confirmation'
 import { formatJourHeure } from '@/core/dates'
 import { useAuthStore } from '@/store/auth'
@@ -154,9 +154,7 @@ function supprimePage () {
 // d'images des pages (possible avant la création de la page, contrairement
 // aux fichiers joints)
 async function televerseImage (fichier) {
-  const donnees = new FormData()
-  donnees.append('fichier', fichier)
-  const { data } = await api.post('/pages/images', donnees)
+  const data = await envoieFichier('/pages/images', fichier)
   return data.url
 }
 
@@ -164,12 +162,10 @@ async function televerseImage (fichier) {
 async function televerse (event) {
   const fichier = event.files[0]
   if (!fichier) return
-  const donnees = new FormData()
-  donnees.append('fichier', fichier)
   progression.value = 0
   message.value = ''
   try {
-    const { data } = await api.post(`/pages/${encodeURIComponent(props.slug)}/fichiers`, donnees, {
+    const data = await envoieFichier(`/pages/${encodeURIComponent(props.slug)}/fichiers`, fichier, {
       onUploadProgress: (e) => { progression.value = e.total ? Math.round(e.loaded / e.total * 100) : null }
     })
     fichiers.value = [...fichiers.value.filter((f) => f.id !== data.id), data]

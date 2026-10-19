@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
 
-import api from '@/core/api'
+import api, { envoieFichier } from '@/core/api'
 import EditeurHtml from '@/components/EditeurHtml.vue'
 
 const props = defineProps({
@@ -49,9 +49,7 @@ watch(() => [props.depot, props.id], async () => {
 
 // image insérée dans le texte : envoyée dans le dossier d'images du fil
 async function televerseImage (fichier) {
-  const donnees = new FormData()
-  donnees.append('fichier', fichier)
-  const { data } = await api.post('/breves/' + encodeURIComponent(props.depot) + '/images', donnees)
+  const data = await envoieFichier('/breves/' + encodeURIComponent(props.depot) + '/images', fichier)
   return data.url
 }
 
