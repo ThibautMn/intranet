@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { storeToRefs } from 'pinia'
 
 import { groupeMenu, useMenuStore } from '@/store/menu'
+import LienMenu from '@/components/LienMenu.vue'
 
 // Bande de l'accueil : les liens d'un groupe du menu (ex. « Applications internes »
 // de la Boite à outils), avec l'icône et la description saisies dans l'éditeur de menu.
@@ -24,15 +25,6 @@ const applications = computed(() => {
   const groupe = groupeMenu(props.elements || menu.value, props.groupe)
   return groupe ? groupe.columns.flat().filter((l) => l.type === 'link') : []
 })
-
-function estExterne (lien) {
-  return /^[a-z]+:/i.test(lien.target)
-}
-
-// l'ancien menu contient quelques cibles sans / initial
-function chemin (lien) {
-  return lien.target.startsWith('/') ? lien.target : '/' + lien.target
-}
 </script>
 
 <template>
@@ -43,13 +35,7 @@ function chemin (lien) {
       <li v-for="lien in applications" :key="lien.label + lien.target" class="application" :title="lien.description || null">
         <span class="icone"><i :class="lien.icone || 'pi pi-external-link'" aria-hidden="true" /></span>
         <span class="texte">
-          <component
-            :is="apercu ? 'span' : estExterne(lien) ? 'a' : 'router-link'"
-            v-bind="apercu ? {} : estExterne(lien)
-              ? { href: lien.target, target: lien.open_ext ? '_blank' : null, rel: 'noopener' }
-              : { to: chemin(lien) }"
-            class="titre"
-          >{{ lien.label }}</component>
+          <LienMenu :lien="lien" :apercu="apercu" class="titre" />
           <span v-if="lien.description || lien.notice" class="description">
             <span v-if="lien.description" class="texte-description">{{ lien.description }}</span>
             <template v-if="lien.notice">

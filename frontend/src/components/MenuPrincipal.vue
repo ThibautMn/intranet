@@ -5,6 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 
 import { useAuthStore } from '@/store/auth'
 import { useMenuStore } from '@/store/menu'
+import LienMenu from '@/components/LienMenu.vue'
 
 const auth = useAuthStore()
 const menuStore = useMenuStore()
@@ -32,15 +33,6 @@ function replieGroupe (item, event) {
   document.activeElement?.blur()
 }
 
-function estExterne (item) {
-  return /^[a-z]+:/i.test(item.target)
-}
-
-// l'ancien menu contient quelques cibles sans / initial
-function chemin (item) {
-  return item.target.startsWith('/') ? item.target : '/' + item.target
-}
-
 function cherche () {
   const q = recherche.value.trim()
   if (q) router.push({ name: 'recherche', query: { q } })
@@ -64,10 +56,7 @@ async function deconnecte () {
 
     <div class="entrees">
       <template v-for="item in menu" :key="item.label">
-        <template v-if="item.type === 'link'">
-          <a v-if="estExterne(item)" class="entree" :href="item.target" :target="item.open_ext ? '_blank' : null" rel="noopener">{{ item.label }}</a>
-          <router-link v-else class="entree" :to="chemin(item)">{{ item.label }}</router-link>
-        </template>
+        <LienMenu v-if="item.type === 'link'" class="entree" :lien="item" />
         <div v-else class="ddwn" :class="{ replie: replie === item }" @mouseleave="replie = null">
           <button type="button" class="entree dropbtn" aria-haspopup="true">
             {{ item.label }} <i class="pi pi-angle-down" aria-hidden="true" />
@@ -76,18 +65,12 @@ async function deconnecte () {
             <div class="panneau">
               <div v-for="(colonne, i) in item.columns" :key="i" class="colonne">
                 <div v-for="groupe in colonne" :key="groupe.label" class="groupe">
-                  <template v-if="groupe.type === 'link'">
-                    <a v-if="estExterne(groupe)" :href="groupe.target" :target="groupe.open_ext ? '_blank' : null" rel="noopener">{{ groupe.label }}</a>
-                    <router-link v-else :to="chemin(groupe)">{{ groupe.label }}</router-link>
-                  </template>
+                  <LienMenu v-if="groupe.type === 'link'" :lien="groupe" />
                   <template v-else>
                     <h1 v-if="groupe.label.trim()">{{ groupe.label }}</h1>
                     <div class="liens">
                       <div v-for="(liens, j) in groupe.columns" :key="j">
-                        <template v-for="lien in liens.filter((l) => l.type === 'link')" :key="lien.label">
-                          <a v-if="estExterne(lien)" :href="lien.target" :target="lien.open_ext ? '_blank' : null" rel="noopener">{{ lien.label }}</a>
-                          <router-link v-else :to="chemin(lien)">{{ lien.label }}</router-link>
-                        </template>
+                        <LienMenu v-for="lien in liens.filter((l) => l.type === 'link')" :key="lien.label" :lien="lien" />
                       </div>
                     </div>
                   </template>
