@@ -229,6 +229,13 @@ mark {
   }
 }
 
+/* marges de la feuille imprimée ; Firefox ne respecte pas toujours @page,
+   d'où la marge latérale reportée aussi sur .main-container plus bas */
+@page {
+  size: A4 portrait;
+  margin: 1.5cm 1cm;
+}
+
 @media print {
   .print-hidden {
     display: none !important;
@@ -239,7 +246,7 @@ mark {
   .main-container {
     display: block;
     max-width: none;
-    padding: 0;
+    padding: 0 1cm;
   }
   .carte {
     padding: 0;
