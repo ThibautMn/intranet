@@ -92,11 +92,6 @@ h1 a:hover {
   color: var(--p-primary-700);
 }
 
-h1 i {
-  margin-right: 0.3rem;
-  color: var(--orange-pnc);
-}
-
 p {
   margin: 0;
 }

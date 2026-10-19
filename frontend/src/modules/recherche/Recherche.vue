@@ -44,7 +44,7 @@ watch(() => props.q, async (q) => {
     </Message>
 
     <template v-if="etat === 'ok' && resultats.pages.length">
-      <h2><i class="pi pi-file" aria-hidden="true" /> Pages ({{ resultats.pages.length }})</h2>
+      <h2 class="titre-section"><i class="pi pi-file" aria-hidden="true" /> Pages ({{ resultats.pages.length }})</h2>
       <article v-for="page in resultats.pages" :key="page.slug" class="resultat">
         <h3><router-link :to="{ name: 'page', params: { slug: page.slug } }">{{ page.titre }}</router-link></h3>
         <!-- extrait échappé par le back, seuls les <mark> sont du HTML -->
@@ -54,7 +54,7 @@ watch(() => props.q, async (q) => {
     </template>
 
     <template v-if="etat === 'ok' && resultats.breves.length">
-      <h2><i class="pi pi-megaphone" aria-hidden="true" /> Brèves ({{ resultats.breves.length }})</h2>
+      <h2 class="titre-section"><i class="pi pi-megaphone" aria-hidden="true" /> Brèves ({{ resultats.breves.length }})</h2>
       <article v-for="breve in resultats.breves" :key="breve.id" class="resultat">
         <h3>
           <router-link :to="breve.depot === 'index' ? { name: 'accueil' } : { name: 'breves', params: { depot: breve.depot } }">
@@ -70,18 +70,6 @@ watch(() => props.q, async (q) => {
 </template>
 
 <style scoped>
-h2 {
-  margin-top: 2rem;
-  padding-bottom: 0.4rem;
-  border-bottom: 1px solid var(--p-content-border-color);
-  font-size: 1.15rem;
-}
-
-h2 i {
-  margin-right: 0.3rem;
-  color: var(--orange-pnc);
-}
-
 .resultat {
   padding: 0.8rem 0;
 }

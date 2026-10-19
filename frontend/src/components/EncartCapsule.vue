@@ -43,7 +43,6 @@ h1 {
 }
 
 h1 .pi {
-  color: var(--orange-pnc);
   font-size: 1.2rem;
 }
 

@@ -63,11 +63,6 @@ h1 {
   font-size: 1.05rem;
 }
 
-h1 i {
-  margin-right: 0.3rem;
-  color: var(--orange-pnc);
-}
-
 ul {
   margin: 0;
   padding: 0;

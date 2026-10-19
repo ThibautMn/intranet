@@ -264,7 +264,7 @@ function supprimeFichier (fichier) {
     </div>
 
     <section>
-      <h2><i class="pi pi-paperclip" aria-hidden="true" /> Fichiers</h2>
+      <h2 class="titre-section"><i class="pi pi-paperclip" aria-hidden="true" /> Fichiers</h2>
       <p v-if="!existe" class="discret">Enregistrez d'abord la page pour pouvoir y joindre des fichiers.</p>
       <template v-else>
         <DataTable v-if="fichiers.length" :value="fichiers" data-key="id" size="small" class="fichiers">
@@ -316,7 +316,7 @@ function supprimeFichier (fichier) {
     </section>
 
     <section v-if="revisions.length">
-      <h2><i class="pi pi-history" aria-hidden="true" /> Versions précédentes ({{ revisions.length }})</h2>
+      <h2 class="titre-section"><i class="pi pi-history" aria-hidden="true" /> Versions précédentes ({{ revisions.length }})</h2>
       <DataTable :value="revisions" data-key="id" size="small" scrollable scroll-height="20rem">
         <Column header="Date">
           <template #body="{ data }">{{ formatJourHeure(data.date) }}</template>
@@ -348,17 +348,6 @@ function supprimeFichier (fichier) {
 
 section {
   margin-top: 2.5rem;
-}
-
-h2 {
-  padding-bottom: 0.4rem;
-  border-bottom: 1px solid var(--p-content-border-color);
-  font-size: 1.15rem;
-}
-
-h2 i {
-  margin-right: 0.3rem;
-  color: var(--orange-pnc);
 }
 
 :deep(td.outils) {

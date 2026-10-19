@@ -39,7 +39,7 @@ onMounted(async () => {
         (la liste des dernières mises à jour ne compte pas).
       </p>
 
-      <h2><i class="pi pi-file-plus" aria-hidden="true" /> Pages que j'ai créées ({{ creees.length }})</h2>
+      <h2 class="titre-section"><i class="pi pi-file-plus" aria-hidden="true" /> Pages que j'ai créées ({{ creees.length }})</h2>
       <Message v-if="!creees.length" severity="info" :closable="false">
         Vous n'avez encore créé aucune page.
       </Message>
@@ -74,7 +74,7 @@ onMounted(async () => {
         </Column>
       </DataTable>
 
-      <h2><i class="pi pi-pencil" aria-hidden="true" /> Pages que j'ai modifiées ({{ modifiees.length }})</h2>
+      <h2 class="titre-section"><i class="pi pi-pencil" aria-hidden="true" /> Pages que j'ai modifiées ({{ modifiees.length }})</h2>
       <p class="discret">
         Seules les cinq dernières versions de chaque page sont conservées :
         une modification plus ancienne n'apparaît pas ici.
@@ -117,20 +117,8 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-h2 {
-  margin-top: 2rem;
-  padding-bottom: 0.4rem;
-  border-bottom: 1px solid var(--p-content-border-color);
-  font-size: 1.15rem;
-}
-
 .orpheline {
   margin-left: 0.5rem;
   vertical-align: middle;
-}
-
-h2 i {
-  margin-right: 0.3rem;
-  color: var(--orange-pnc);
 }
 </style>

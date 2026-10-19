@@ -85,10 +85,6 @@ watch(url, async (adresse) => {
   overflow-wrap: anywhere;
 }
 
-.entete h1 i {
-  color: var(--orange-pnc);
-}
-
 .outils {
   display: flex;
   gap: 0.5rem;

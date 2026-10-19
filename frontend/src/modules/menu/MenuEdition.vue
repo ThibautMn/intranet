@@ -161,11 +161,6 @@ async function enregistre () {
   margin-top: 0;
 }
 
-.encart h2 i {
-  margin-right: 0.3rem;
-  color: var(--orange-pnc);
-}
-
 .encart-contenu {
   display: flex;
   gap: 1.5rem;

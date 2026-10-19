@@ -60,10 +60,6 @@ watch(ids, async (liste) => {
 </template>
 
 <style scoped>
-h1 i {
-  color: var(--orange-pnc);
-}
-
 .chargement {
   display: flex;
   justify-content: center;

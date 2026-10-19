@@ -72,6 +72,20 @@ h4 {
   margin-top: 0;
 }
 
+/* icône en tête d'un titre */
+:is(h1, h2) i.pi {
+  margin-right: 0.3rem;
+  color: var(--orange-pnc);
+}
+
+/* titre d'une partie de page, souligné */
+.titre-section {
+  margin-top: 2rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--p-content-border-color);
+  font-size: 1.15rem;
+}
+
 .discret {
   color: var(--p-text-muted-color);
   font-size: 0.9rem;
