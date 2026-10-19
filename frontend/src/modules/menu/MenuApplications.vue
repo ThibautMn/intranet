@@ -1,6 +1,8 @@
 <script setup>
 import { deplaceDans } from '@/core/listes'
 import BoutonsOrdre from '@/components/BoutonsOrdre.vue'
+import VignetteApplication from '@/components/VignetteApplication.vue'
+import CaseNouvelOnglet from './CaseNouvelOnglet.vue'
 import ChoixIcone from './ChoixIcone.vue'
 
 // Éditeur des liens du groupe « Applications internes » (bande de l'accueil).
@@ -42,11 +44,11 @@ function dernier (j, index) {
     <ul>
       <template v-for="(lien, index) in colonne" :key="index">
         <li v-if="lien.type === 'link'" class="application">
-          <span class="icone"><i :class="lien.icone || 'pi pi-external-link'" aria-hidden="true" /></span>
+          <VignetteApplication :icone="lien.icone" />
           <div class="champs">
             <InputText v-model="lien.label" size="small" placeholder="Nom de l'application" aria-label="Nom de l'application" />
             <InputText v-model="lien.target" size="small" placeholder="Adresse (https://… ou /page)" aria-label="Adresse" />
-            <label class="onglet"><Checkbox v-model="lien.open_ext" binary /> nouvel onglet</label>
+            <CaseNouvelOnglet v-model="lien.open_ext" />
             <ChoixIcone v-model="lien.icone" />
             <InputText
               v-model="lien.description"
@@ -103,21 +105,6 @@ ul {
   background-color: var(--p-content-background);
 }
 
-.icone {
-  display: flex;
-  flex: 0 0 3rem;
-  align-items: center;
-  justify-content: center;
-  height: 3rem;
-  border-radius: 10px;
-  background-color: var(--p-primary-50);
-  color: var(--p-primary-600);
-}
-
-.icone i {
-  font-size: 1.5rem;
-}
-
 .champs {
   display: flex;
   flex: 1;
@@ -139,18 +126,11 @@ ul {
   flex-basis: 16rem;
 }
 
-.onglet {
-  display: flex;
-  gap: 0.4rem;
-  align-items: center;
-  white-space: nowrap;
-}
-
 @media (max-width: 900px) {
   .application {
     flex-wrap: wrap;
   }
-  .icone {
+  .application > .vignette {
     display: none;
   }
 }

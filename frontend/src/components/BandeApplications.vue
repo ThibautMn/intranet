@@ -4,6 +4,7 @@ import { storeToRefs } from 'pinia'
 
 import { groupeMenu, useMenuStore } from '@/store/menu'
 import LienMenu from '@/components/LienMenu.vue'
+import VignetteApplication from '@/components/VignetteApplication.vue'
 
 // Bande de l'accueil : les liens d'un groupe du menu (ex. « Applications internes »
 // de la Boite à outils), avec l'icône et la description saisies dans l'éditeur de menu.
@@ -33,7 +34,7 @@ const applications = computed(() => {
     <ul>
       <!-- toute la ligne mène à l'outil (le lien du titre la recouvre) ; la notice est un lien à part -->
       <li v-for="lien in applications" :key="lien.label + lien.target" class="application" :title="lien.description || null">
-        <span class="icone"><i :class="lien.icone || 'pi pi-external-link'" aria-hidden="true" /></span>
+        <VignetteApplication :icone="lien.icone" />
         <span class="texte">
           <LienMenu :lien="lien" :apercu="apercu" class="titre" />
           <span v-if="lien.description || lien.notice" class="description">
@@ -85,24 +86,8 @@ ul {
   background-color: var(--p-surface-100);
 }
 
-.icone {
-  display: flex;
-  flex: 0 0 3rem;
-  align-items: center;
-  justify-content: center;
-  height: 3rem;
-  border-radius: 10px;
-  background-color: var(--p-primary-50);
-  color: var(--p-primary-600);
-  transition: background-color 0.2s, color 0.2s;
-}
-
-.icone i {
-  font-size: 1.5rem;
-}
-
-.application:hover .icone,
-.application:focus-within .icone {
+.application:hover .vignette,
+.application:focus-within .vignette {
   background-color: var(--orange-pnc);
   color: #fff;
 }

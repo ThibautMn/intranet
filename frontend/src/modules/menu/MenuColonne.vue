@@ -4,6 +4,7 @@ import { ref } from 'vue'
 import { useConfirmeSuppression } from '@/core/confirmation'
 import { deplaceDans } from '@/core/listes'
 import BoutonsOrdre from '@/components/BoutonsOrdre.vue'
+import CaseNouvelOnglet from './CaseNouvelOnglet.vue'
 import ChoixIcone from './ChoixIcone.vue'
 
 // Éditeur d'une liste d'éléments de menu. Un groupe contient des colonnes,
@@ -55,7 +56,7 @@ function retireColonne (groupe, index) {
         <InputText v-model="element.label" size="small" placeholder="Libellé" aria-label="Libellé" />
         <template v-if="element.type === 'link'">
           <InputText v-model="element.target" size="small" placeholder="Adresse (/page ou https://…)" aria-label="Adresse" />
-          <label class="onglet"><Checkbox v-model="element.open_ext" binary /> nouvel onglet</label>
+          <CaseNouvelOnglet v-model="element.open_ext" />
           <Button
             v-tooltip.top="'Icône, description et notice (bandes de l\'accueil)'"
             icon="pi pi-image" severity="secondary" text rounded size="small"
@@ -145,13 +146,6 @@ function retireColonne (groupe, index) {
 
 .group > .ligne > .genre {
   color: var(--orange-pnc);
-}
-
-.onglet {
-  display: flex;
-  gap: 0.4rem;
-  align-items: center;
-  white-space: nowrap;
 }
 
 details {
