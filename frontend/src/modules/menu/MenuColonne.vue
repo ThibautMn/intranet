@@ -3,9 +3,10 @@ import { ref } from 'vue'
 
 import { useConfirmeSuppression } from '@/core/confirmation'
 import { deplaceDans } from '@/core/listes'
+import { nouveauLien } from '@/store/menu'
 import BoutonsOrdre from '@/components/BoutonsOrdre.vue'
 import CaseNouvelOnglet from './CaseNouvelOnglet.vue'
-import ChoixIcone from './ChoixIcone.vue'
+import ChampsBandeLien from './ChampsBandeLien.vue'
 
 // Éditeur d'une liste d'éléments de menu. Un groupe contient des colonnes,
 // chacune étant à son tour une liste d'éléments : le composant est récursif.
@@ -26,7 +27,7 @@ function detailsVisibles (element) {
 }
 
 function ajouteLien () {
-  elements.value.push({ type: 'link', label: '', target: '', open_ext: false })
+  elements.value.push(nouveauLien())
 }
 
 function ajouteGroupe () {
@@ -72,9 +73,7 @@ function retireColonne (groupe, index) {
       </div>
 
       <div v-if="element.type === 'link' && detailsVisibles(element)" class="ligne details-lien">
-        <ChoixIcone v-model="element.icone" />
-        <InputText v-model="element.description" size="small" maxlength="300" placeholder="Description courte (deux lignes au plus)" aria-label="Description" />
-        <InputText v-model="element.notice" size="small" placeholder="Adresse de la notice (facultatif)" aria-label="Adresse de la notice" />
+        <ChampsBandeLien v-model:icone="element.icone" v-model:description="element.description" v-model:notice="element.notice" />
       </div>
 
       <details v-if="element.type === 'group'">

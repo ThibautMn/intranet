@@ -27,6 +27,11 @@ export function groupeMenu (elements, label) {
   return null
 }
 
+// lien de menu vide, avec tous ses champs ; options remplace les valeurs par défaut
+export function nouveauLien (options = {}) {
+  return { type: 'link', label: '', target: '', open_ext: false, icone: null, description: '', notice: '', ...options }
+}
+
 // Menu de navigation principal : liste d'éléments
 // {type: 'link', label, target, open_ext, icone?, description?, notice?} ou {type: 'group', label, columns: [[éléments]]}
 export const useMenuStore = defineStore('menu', {

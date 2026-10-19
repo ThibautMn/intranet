@@ -1,9 +1,10 @@
 <script setup>
 import { deplaceDans } from '@/core/listes'
+import { nouveauLien } from '@/store/menu'
 import BoutonsOrdre from '@/components/BoutonsOrdre.vue'
 import VignetteApplication from '@/components/VignetteApplication.vue'
 import CaseNouvelOnglet from './CaseNouvelOnglet.vue'
-import ChoixIcone from './ChoixIcone.vue'
+import ChampsBandeLien from './ChampsBandeLien.vue'
 
 // Éditeur des liens du groupe « Applications internes » (bande de l'accueil).
 // v-model = les colonnes du groupe, modifiées sur place : le menu complet
@@ -11,7 +12,7 @@ import ChoixIcone from './ChoixIcone.vue'
 const colonnes = defineModel({ type: Array, required: true })
 
 function ajoute (colonne) {
-  colonne.push({ type: 'link', label: '', target: '', open_ext: true, icone: null, description: '', notice: '' })
+  colonne.push(nouveauLien({ open_ext: true }))
 }
 
 function retire (colonne, index) {
@@ -49,22 +50,7 @@ function dernier (j, index) {
             <InputText v-model="lien.label" size="small" placeholder="Nom de l'application" aria-label="Nom de l'application" />
             <InputText v-model="lien.target" size="small" placeholder="Adresse (https://… ou /page)" aria-label="Adresse" />
             <CaseNouvelOnglet v-model="lien.open_ext" />
-            <ChoixIcone v-model="lien.icone" />
-            <InputText
-              v-model="lien.description"
-              class="description"
-              size="small"
-              maxlength="300"
-              placeholder="Description courte (deux lignes au plus)"
-              aria-label="Description"
-            />
-            <InputText
-              v-model="lien.notice"
-              class="notice"
-              size="small"
-              placeholder="Adresse de la notice (facultatif)"
-              aria-label="Adresse de la notice"
-            />
+            <ChampsBandeLien v-model:icone="lien.icone" v-model:description="lien.description" v-model:notice="lien.notice" />
           </div>
           <BoutonsOrdre
             :premier="premier(j, index)" :dernier="dernier(j, index)"
@@ -118,11 +104,11 @@ ul {
   flex: 1 1 12rem;
 }
 
-.champs > .description {
+.champs > :deep(.description) {
   flex-basis: 20rem;
 }
 
-.champs > .notice {
+.champs > :deep(.notice) {
   flex-basis: 16rem;
 }
 
