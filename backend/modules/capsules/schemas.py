@@ -2,12 +2,11 @@
 sérialisation capsules
 """
 
-from marshmallow_sqlalchemy import SQLAlchemyAutoSchema
-
+from core.schemas import ContenuSchema
 from .models import Capsule
 
 
-class CapsuleSchema(SQLAlchemyAutoSchema):
+class CapsuleSchema(ContenuSchema):
     class Meta:
         model = Capsule
         dump_only = ("id", "date_modification")

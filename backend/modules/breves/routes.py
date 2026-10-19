@@ -7,7 +7,6 @@ from werkzeug.utils import secure_filename
 
 from server import db
 from core.auth.utils import check_auth
-from core.contenu import render
 from core.utils import enregistre_image, register_module
 from .models import Breve
 from .schemas import BreveSchema
@@ -15,12 +14,6 @@ from .schemas import BreveSchema
 routes = Blueprint("breves", __name__)
 
 register_module("/breves", routes)
-
-
-def _dump(breve):
-    data = BreveSchema().dump(breve)
-    data["html"] = render(breve.contenu)
-    return data
 
 
 def _get_breve(depot, id_breve):
@@ -70,7 +63,7 @@ def get_breves(depot):
         .order_by(Breve.date_publication.desc(), Breve.id.desc())
         .limit(limite)
         .offset(debut)).all()
-    return {"total": total, "breves": [_dump(breve) for breve in breves]}
+    return {"total": total, "breves": BreveSchema(many=True).dump(breves)}
 
 
 @routes.route("/<depot>/<int:id_breve>", methods=["GET"])
@@ -78,7 +71,7 @@ def get_breve(depot, id_breve):
     breve = _get_breve(depot, id_breve)
     if breve is None:
         return {"err": "not found"}, 404
-    return _dump(breve)
+    return BreveSchema().dump(breve)
 
 
 @routes.route("/<depot>", methods=["POST"])
@@ -97,7 +90,7 @@ def add_breve(depot):
     breve = Breve(depot=depot, titre=saisie[0], contenu=saisie[1], auteur=g.user.name)
     db.session.add(breve)
     db.session.commit()
-    return _dump(breve), 201
+    return BreveSchema().dump(breve), 201
 
 
 @routes.route("/<depot>/<int:id_breve>", methods=["PUT"])
@@ -115,7 +108,7 @@ def update_breve(depot, id_breve):
         return {"err": "invalid data"}, 400
     breve.titre, breve.contenu = saisie
     db.session.commit()
-    return _dump(breve)
+    return BreveSchema().dump(breve)
 
 
 @routes.route("/<depot>/images", methods=["POST"])

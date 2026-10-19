@@ -13,7 +13,7 @@ from werkzeug.utils import secure_filename
 import config
 from server import db
 from core.auth.utils import check_auth
-from core.contenu import render, slug_cible, slugs_lies, titre_depuis_html
+from core.contenu import slug_cible, slugs_lies, titre_depuis_html
 from core.utils import enregistre_image, register_module
 from modules.breves.models import Breve
 from modules.menu.models import Menu
@@ -42,12 +42,6 @@ def _now():
 
 def _get_page(slug):
     return db.session.scalar(db.select(Page).where(Page.slug == slug))
-
-
-def _dump(page):
-    data = PageSchema().dump(page)
-    data["html"] = render(page.contenu)
-    return data
 
 
 def _slugs_lies():
@@ -216,7 +210,7 @@ def get_page(slug):
     page = _get_page(slug)
     if page is None:
         return {"err": "not found"}, 404
-    return _dump(page)
+    return PageSchema().dump(page)
 
 
 @routes.route("/<slug>", methods=["PUT"])
@@ -265,7 +259,7 @@ def save_page(slug):
     if data.get("signaler"):
         page.date_signalement = now
     db.session.commit()
-    return _dump(page), 201 if cree else 200
+    return PageSchema().dump(page), 201 if cree else 200
 
 
 @routes.route("/<slug>", methods=["DELETE"])
@@ -299,7 +293,7 @@ def get_revisions(slug):
     page = _get_page(slug)
     if page is None:
         return {"err": "not found"}, 404
-    return PageRevisionSchema(many=True, exclude=("contenu",)).dump(page.revisions)
+    return PageRevisionSchema(many=True, exclude=("contenu", "html")).dump(page.revisions)
 
 
 @routes.route("/<slug>/revisions/<int:id_revision>", methods=["GET"])
@@ -311,9 +305,7 @@ def get_revision(slug, id_revision):
     revision = db.session.get(PageRevision, id_revision)
     if revision is None or revision.page.slug != slug:
         return {"err": "not found"}, 404
-    data = PageRevisionSchema().dump(revision)
-    data["html"] = render(revision.contenu)
-    return data
+    return PageRevisionSchema().dump(revision)
 
 
 @routes.route("/<slug>/fichiers", methods=["POST"])

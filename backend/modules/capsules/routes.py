@@ -22,7 +22,6 @@ from sqlalchemy.dialects.postgresql import insert
 from server import db
 from core.auth.ldap import list_groups
 from core.auth.utils import check_auth
-from core.contenu import render
 from core.utils import register_module
 from .models import NIVEAUX, Capsule, CapsuleNiveau, CapsuleSuivi
 from .schemas import CapsuleSchema
@@ -37,12 +36,6 @@ FUSEAU = ZoneInfo("Europe/Paris")
 
 def _aujourdhui():
     return datetime.datetime.now(FUSEAU).date()
-
-
-def _dump(capsule):
-    data = CapsuleSchema().dump(capsule)
-    data["html"] = render(capsule.contenu)
-    return data
 
 
 def _groupes(user):
@@ -124,7 +117,7 @@ def get_capsule_du_jour():
             suivi.capsule_id, suivi.position = capsule.id, capsule.position
             suivi.date_vue = aujourdhui
     db.session.commit()
-    return {"capsule": _dump(capsule) if capsule is not None else None}
+    return {"capsule": CapsuleSchema().dump(capsule) if capsule is not None else None}
 
 
 def _saisie():
@@ -166,7 +159,7 @@ def get_capsules():
     capsules = db.session.scalars(
         db.select(Capsule).order_by(Capsule.niveau.desc(), Capsule.position, Capsule.id)).all()
     return {
-        "capsules": [_dump(capsule) for capsule in capsules],
+        "capsules": CapsuleSchema(many=True).dump(capsules),
         "cycles": CapsuleNiveau.cycles(),
     }
 
@@ -237,7 +230,7 @@ def add_capsule():
     capsule = Capsule(auteur=g.user.name, **saisie)
     db.session.add(capsule)
     db.session.commit()
-    return _dump(capsule), 201
+    return CapsuleSchema().dump(capsule), 201
 
 
 @routes.route("/ordre", methods=["POST"])
@@ -264,9 +257,8 @@ def ordonne_capsules():
     for position, id_capsule in enumerate(ids, 1):
         capsules[id_capsule].position = position
     db.session.commit()
-    return {"capsules": [
-        _dump(capsule)
-        for capsule in sorted(capsules.values(), key=lambda c: (c.position, c.id))]}
+    return {"capsules": CapsuleSchema(many=True).dump(
+        sorted(capsules.values(), key=lambda c: (c.position, c.id)))}
 
 
 @routes.route("/<int:id_capsule>", methods=["PUT"])
@@ -285,7 +277,7 @@ def update_capsule(id_capsule):
         setattr(capsule, champ, valeur)
     capsule.auteur = g.user.name
     db.session.commit()
-    return _dump(capsule)
+    return CapsuleSchema().dump(capsule)
 
 
 @routes.route("/<int:id_capsule>", methods=["DELETE"])

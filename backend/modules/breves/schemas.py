@@ -2,12 +2,11 @@
 sérialisation brèves
 """
 
-from marshmallow_sqlalchemy import SQLAlchemyAutoSchema
-
+from core.schemas import ContenuSchema
 from .models import Breve
 
 
-class BreveSchema(SQLAlchemyAutoSchema):
+class BreveSchema(ContenuSchema):
     class Meta:
         model = Breve
         exclude = ("recherche",)

@@ -5,10 +5,12 @@ sérialisation pages
 from marshmallow import fields
 from marshmallow_sqlalchemy import SQLAlchemyAutoSchema
 
+from core.schemas import ContenuSchema
+
 from .models import Page, PageFichier, PageRevision
 
 
-class PageRevisionSchema(SQLAlchemyAutoSchema):
+class PageRevisionSchema(ContenuSchema):
     class Meta:
         model = PageRevision
         include_fk = True
@@ -22,7 +24,7 @@ class PageFichierSchema(SQLAlchemyAutoSchema):
         dump_only = ("id", "date_ajout")
 
 
-class PageSchema(SQLAlchemyAutoSchema):
+class PageSchema(ContenuSchema):
     """
     Page complète, avec ses fichiers (les révisions se demandent à part).
     """
