@@ -8,6 +8,7 @@ import { TableKit } from '@tiptap/extension-table'
 import { TextSelection } from '@tiptap/pm/state'
 
 import { Ancre, Cadre, ImageTexte, Lien, Video } from '@/core/editeurExtensions'
+import { genreFichier } from '@/core/fichiers'
 
 // Éditeur visuel (Tiptap) : le texte est mis en forme directement, comme dans
 // un traitement de texte, et le modèle reçoit le HTML correspondant.
@@ -141,9 +142,10 @@ function retireLien () {
 
 // --- fichier joint : image ou vidéo affichée dans le texte, ou lien vers le fichier ---
 function insereFichier ({ nom, url }) {
-  if (/\.(png|jpe?g|gif|webp|svg)$/i.test(nom)) {
+  const genre = genreFichier(nom)
+  if (genre === 'image') {
     commande().setImage({ src: url, alt: nom }).run()
-  } else if (/\.(mp4|webm|ogv)$/i.test(nom)) {
+  } else if (genre === 'video') {
     commande().insertContent({ type: 'video', attrs: { attributs: { controls: '' }, sources: [{ src: url }] } }).run()
   } else {
     commande().insertContent({ type: 'text', text: nom, marks: [{ type: 'link', attrs: { href: url } }] }).run()

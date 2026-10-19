@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
+import { genreFichier, urlUpload } from '@/core/fichiers'
 
 // Fichier téléversé (static/upload/…) affiché dans le site, sous le menu et le
 // bandeau, au lieu de quitter l'intranet. Les liens du contenu y mènent (ContenuMd).
@@ -8,23 +9,9 @@ const props = defineProps({
   chemin: { type: String, required: true }
 })
 
-const IMAGES = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp', 'avif']
-const VIDEOS = ['mp4', 'webm', 'ogv', 'mov']
-const SONS = ['mp3', 'wav', 'oga', 'ogg', 'm4a', 'flac']
-// affichés par le navigateur dans un cadre
-const DOCUMENTS = ['pdf', 'txt', 'htm', 'html']
-
-const url = computed(() => '/static/upload/' + props.chemin.split('/').map(encodeURIComponent).join('/'))
+const url = computed(() => urlUpload(props.chemin))
 const nom = computed(() => props.chemin.split('/').pop())
-const extension = computed(() => (nom.value.match(/\.([^.]+)$/)?.[1] || '').toLowerCase())
-const genre = computed(() => {
-  const ext = extension.value
-  if (IMAGES.includes(ext)) return 'image'
-  if (VIDEOS.includes(ext)) return 'video'
-  if (SONS.includes(ext)) return 'son'
-  if (DOCUMENTS.includes(ext)) return 'document'
-  return 'autre'
-})
+const genre = computed(() => genreFichier(nom.value))
 
 // 'charge' | 'ok' | 'absent' | 'erreur'
 const etat = ref('charge')

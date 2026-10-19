@@ -1,5 +1,6 @@
 <script setup>
 import { useRouter } from 'vue-router'
+import { cheminUpload } from '@/core/fichiers'
 
 // Affiche le contenu HTML d'une page ou d'une brève, tel que le back le renvoie.
 defineProps({
@@ -18,9 +19,10 @@ function suitLien (event) {
   const lien = event.target.closest('a[href]')
   if (!lien || lien.target === '_blank' || lien.hasAttribute('download')) return
   if (lien.origin !== window.location.origin) return
-  if (lien.pathname.startsWith('/static/upload/')) {
+  const chemin = cheminUpload(lien.pathname)
+  if (chemin !== null) {
     event.preventDefault()
-    router.push('/fichier/' + lien.pathname.slice('/static/upload/'.length))
+    router.push('/fichier/' + chemin)
     return
   }
   if (lien.pathname.startsWith('/static/')) return
