@@ -33,7 +33,7 @@ RE_SLUG = re.compile(r"^[A-Za-z0-9_-]{1,100}$")
 SLUGS_RESERVES = {
     "login", "auth", "recherche", "breves", "edition", "static", "api", "assets",
     "annuaire", "fichier", "mes-pages", "pages", "pages-orphelines",
-    "orphelines"}
+    "orphelines", "capsules"}
 
 
 def _now():

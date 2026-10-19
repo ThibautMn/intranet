@@ -73,13 +73,6 @@ LDAP_BASE_PATH = _conf.get("ldap_base_path") or ""
 # de pages et de brèves)
 ADMIN_GROUPS = _liste(_conf.get("admin_groups") or "admin-intranet")
 
-# Nombre de passages d'un utilisateur dans les capsules de chaque niveau, au
-# rythme d'une capsule par jour de visite : -1 sans fin, 0 niveau désactivé
-CAPSULES_CYCLES = {
-    "nouvel_arrivant": int(_conf.get("nb_cycles_nouvel_arrivant", 2)),
-    "agent": int(_conf.get("nb_cycles_agent", 2)),
-}
-
 # Taille maximale d'un fichier téléversé, en octets
 MAX_CONTENT_LENGTH = 50 * 1024 * 1024
 

@@ -8,6 +8,8 @@ from server import db
 
 # niveaux de capsules, dans l'ordre où un utilisateur les parcourt
 NIVEAUX = ("nouvel_arrivant", "agent")
+# nombre de passages dans un niveau tant qu'il n'a pas été réglé
+NB_CYCLES_DEFAUT = 2
 
 
 class Capsule(db.Model):
@@ -43,6 +45,26 @@ class Capsule(db.Model):
         Vrai si un utilisateur membre de `groupes` (en minuscules) peut voir la capsule
         """
         return self.active and (not self.groupes or bool(set(self.groupes) & groupes))
+
+
+class CapsuleNiveau(db.Model):
+    """
+    Réglage d'un niveau de capsules, modifiable depuis la page de gestion
+    """
+    __tablename__ = "capsule_niveau"
+    niveau = db.Column(db.Unicode(20), primary_key=True)
+    # nombre de passages d'un utilisateur dans les capsules du niveau :
+    # -1 sans fin, 0 niveau désactivé
+    nb_cycles = db.Column(db.Integer, nullable=False, server_default=str(NB_CYCLES_DEFAUT))
+
+    @staticmethod
+    def cycles():
+        """
+        {niveau: nombre de passages} pour tous les niveaux
+        """
+        regles = dict(db.session.execute(
+            db.select(CapsuleNiveau.niveau, CapsuleNiveau.nb_cycles)).all())
+        return {niveau: regles.get(niveau, NB_CYCLES_DEFAUT) for niveau in NIVEAUX}
 
 
 class CapsuleSuivi(db.Model):

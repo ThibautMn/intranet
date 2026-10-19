@@ -126,6 +126,15 @@ async function deconnecte () {
         <Button
           as="router-link"
           v-if="auth.estAdmin"
+          v-tooltip.bottom="'Capsules informatives'"
+          text rounded
+          icon="pi pi-lightbulb"
+          aria-label="Capsules informatives"
+          :to="{ name: 'capsules' }"
+        />
+        <Button
+          as="router-link"
+          v-if="auth.estAdmin"
           v-tooltip.bottom="'Modifier le menu'"
           text rounded
           icon="pi pi-sliders-h"

@@ -16,6 +16,7 @@ import Recherche from '@/modules/recherche/Recherche.vue'
 // chargée à la demande : l'éditeur visuel pèse lourd et ne sert qu'aux rédacteurs
 const BreveEdition = () => import('@/modules/breves/BreveEdition.vue')
 const PageEdition = () => import('@/modules/pages/PageEdition.vue')
+const CapsulesGestion = () => import('@/modules/capsules/CapsulesGestion.vue')
 
 // meta.connecte : route réservée aux utilisateurs connectés
 // meta.groupes  : et membres d'au moins un de ces groupes (les admins passent toujours)
@@ -48,6 +49,12 @@ const routes = [
     name: 'pages-orphelines',
     component: PagesOrphelines,
     meta: { admin: true, titre: 'Pages orphelines' }
+  },
+  {
+    path: '/capsules',
+    name: 'capsules',
+    component: CapsulesGestion,
+    meta: { admin: true, titre: 'Capsules informatives' }
   },
   { path: '/edition/page/:slug?', name: 'edition-page', component: PageEdition, props: true, meta: { connecte: true } },
   {

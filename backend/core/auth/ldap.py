@@ -98,3 +98,24 @@ def _auth_user(entry):
         "groups": [parse_dn(dn)[0][1] for dn in _values(entry, "memberOf")],
         "mail": next(iter(_values(entry, "mail")), ""),
     })
+
+
+def list_groups():
+    """
+    Groupes de l'annuaire (lus avec le compte de service), triés par nom :
+    [{"nom": str, "membres": int (membres directs)}]
+    """
+    try:
+        ldap_cnx = ldap_connect(config.LDAP_USER, config.LDAP_PASS)
+    except InvalidAuthError as err:
+        raise LDAPException("connexion du compte de service LDAP refusée") from err
+    entries = ldap_cnx.extend.standard.paged_search(
+        config.LDAP_BASE_PATH,
+        "(objectClass=group)",
+        attributes=["cn", "member"],
+        paged_size=500,
+        generator=False)
+    groupes = [
+        {"nom": str(entry["attributes"]["cn"]), "membres": len(entry["attributes"].get("member") or [])}
+        for entry in entries if entry.get("type") == "searchResEntry"]
+    return sorted(groupes, key=lambda groupe: groupe["nom"].lower())

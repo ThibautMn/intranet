@@ -6,23 +6,25 @@ Chaque utilisateur connecté voit une capsule par jour au-dessus des brèves :
   montrée reste la même jusqu'à minuit, et l'on ne passe à la suivante qu'à la
   visite suivante (un jour sans visite ne fait pas sauter de capsule) ;
 - l'utilisateur parcourt d'abord les capsules « nouvel_arrivant », puis les
-  capsules « agent », chacune le nombre de fois fixé par config.CAPSULES_CYCLES
-  (-1 : sans fin ; 0 : niveau désactivé, l'utilisateur passe au suivant) ;
+  capsules « agent », chacune le nombre de fois réglé sur la page de gestion
+  (table capsule_niveau ; -1 : sans fin ; 0 : niveau désactivé, l'utilisateur
+  passe au suivant) ;
 - une capsule réservée à des groupes n'est vue que de leurs membres.
 """
 
 import datetime
 from zoneinfo import ZoneInfo
 
-from flask import Blueprint, g, request
+from flask import Blueprint, current_app, g, request
+from ldap3.core.exceptions import LDAPException
 from sqlalchemy.dialects.postgresql import insert
 
-import config
 from server import db
+from core.auth.ldap import list_groups
 from core.auth.utils import check_auth
 from core.contenu import render
 from core.utils import register_module
-from .models import NIVEAUX, Capsule, CapsuleSuivi
+from .models import NIVEAUX, Capsule, CapsuleNiveau, CapsuleSuivi
 from .schemas import CapsuleSchema
 
 routes = Blueprint("capsules", __name__)
@@ -58,14 +60,14 @@ def _capsules(niveau, groupes):
     return [capsule for capsule in capsules if capsule.visible_par(groupes)]
 
 
-def _suivante(suivi, groupes):
+def _suivante(suivi, groupes, cycles):
     """
     Fait avancer `suivi` jusqu'à la capsule qui suit la dernière vue (en
     changeant de cycle, puis de niveau, au besoin) et la renvoie ; None s'il
-    n'y en a plus à montrer.
+    n'y en a plus à montrer. `cycles` : {niveau: nombre de passages}.
     """
     while True:
-        nb_cycles = config.CAPSULES_CYCLES[suivi.niveau]
+        nb_cycles = cycles[suivi.niveau]
         termine = nb_cycles != -1 and suivi.cycle > nb_cycles
         capsules = [] if termine else _capsules(suivi.niveau, groupes)
         if capsules:
@@ -117,7 +119,7 @@ def get_capsule_du_jour():
                 capsule.niveau == suivi.niveau and capsule.visible_par(groupes)):
             capsule = None
     if capsule is None:
-        capsule = _suivante(suivi, groupes)
+        capsule = _suivante(suivi, groupes, CapsuleNiveau.cycles())
         if capsule is not None:
             suivi.capsule_id, suivi.position = capsule.id, capsule.position
             suivi.date_vue = aujourdhui
@@ -165,7 +167,57 @@ def get_capsules():
         db.select(Capsule).order_by(Capsule.niveau.desc(), Capsule.position, Capsule.id)).all()
     return {
         "capsules": [_dump(capsule) for capsule in capsules],
-        "cycles": config.CAPSULES_CYCLES,
+        "cycles": CapsuleNiveau.cycles(),
+    }
+
+
+@routes.route("/cycles", methods=["PUT"])
+@check_auth(groups=[])
+def update_cycles():
+    """
+    Règle le nombre de passages dans les capsules d'un ou plusieurs niveaux
+    (administrateurs) : -1 sans fin, 0 niveau désactivé.
+
+    Données attendues : {niveau: int} (ex. {"agent": -1})
+    Retour : {"cycles": {niveau: int}} ; 400 {"err": "invalid data"}
+    """
+    data = request.get_json(silent=True)
+    if (not isinstance(data, dict) or not data
+            or not all(niveau in NIVEAUX for niveau in data)
+            or not all(isinstance(nb, int) and not isinstance(nb, bool) and -1 <= nb <= 1000
+                       for nb in data.values())):
+        return {"err": "invalid data"}, 400
+    for niveau, nb_cycles in data.items():
+        db.session.merge(CapsuleNiveau(niveau=niveau, nb_cycles=nb_cycles))
+    db.session.commit()
+    return {"cycles": CapsuleNiveau.cycles()}
+
+
+@routes.route("/groupes", methods=["GET"])
+@check_auth(groups=[])
+def get_groupes():
+    """
+    Groupes proposés pour réserver une capsule (administrateurs) : ceux de
+    l'annuaire LDAP, plus ceux déjà portés par une capsule s'ils n'y sont
+    plus. Les noms sont en minuscules, comme dans `capsule.groupes`.
+
+    Retour : {"groupes": [{"nom": str, "libelle": str, "membres": int | null}],
+              "ldap": bool (faux si l'annuaire n'a pas pu être lu)}
+    """
+    groupes = {}
+    ldap_ok = True
+    try:
+        for groupe in list_groups():
+            groupes[groupe["nom"].lower()] = {
+                "nom": groupe["nom"].lower(), "libelle": groupe["nom"], "membres": groupe["membres"]}
+    except LDAPException as err:
+        current_app.logger.warning("groupes LDAP illisibles : %s", err)
+        ldap_ok = False
+    for nom in db.session.scalars(db.select(db.func.unnest(Capsule.groupes)).distinct()):
+        groupes.setdefault(nom, {"nom": nom, "libelle": nom, "membres": None})
+    return {
+        "groupes": sorted(groupes.values(), key=lambda groupe: groupe["nom"]),
+        "ldap": ldap_ok,
     }
 
 
@@ -186,6 +238,35 @@ def add_capsule():
     db.session.add(capsule)
     db.session.commit()
     return _dump(capsule), 201
+
+
+@routes.route("/ordre", methods=["POST"])
+@check_auth(groups=[])
+def ordonne_capsules():
+    """
+    Renumérote les capsules d'un niveau (administrateurs) : la capsule
+    `ids[0]` prend la position 1, la suivante 2, etc. Les capsules du niveau
+    absentes de `ids` gardent leur position.
+
+    Données attendues : {"niveau": str, "ids": [int]}
+    Retour : {"capsules": les capsules du niveau} ; 400 {"err": "invalid data"}
+    """
+    data = request.get_json(silent=True) or {}
+    niveau, ids = data.get("niveau"), data.get("ids")
+    if (niveau not in NIVEAUX or not isinstance(ids, list) or len(set(ids)) != len(ids)
+            or not all(isinstance(i, int) and not isinstance(i, bool) for i in ids)):
+        return {"err": "invalid data"}, 400
+    capsules = {
+        capsule.id: capsule
+        for capsule in db.session.scalars(db.select(Capsule).where(Capsule.niveau == niveau))}
+    if not set(ids) <= set(capsules):
+        return {"err": "invalid data"}, 400
+    for position, id_capsule in enumerate(ids, 1):
+        capsules[id_capsule].position = position
+    db.session.commit()
+    return {"capsules": [
+        _dump(capsule)
+        for capsule in sorted(capsules.values(), key=lambda c: (c.position, c.id))]}
 
 
 @routes.route("/<int:id_capsule>", methods=["PUT"])
