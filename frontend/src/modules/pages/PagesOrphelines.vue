@@ -2,34 +2,23 @@
 import { onMounted, ref } from 'vue'
 
 import api from '@/core/api'
+import { useChargement } from '@/core/chargement'
 import { formatJour } from '@/core/dates'
+import EtatChargement from '@/components/EtatChargement.vue'
 
 const pages = ref([])
-// 'charge' | 'ok' | 'erreur'
-const etat = ref('charge')
+const { etat, charge } = useChargement()
 
-onMounted(async () => {
-  try {
-    pages.value = (await api.get('/pages/orphelines')).data
-    etat.value = 'ok'
-  } catch (err) {
-    etat.value = 'erreur'
-  }
-})
+onMounted(() => charge(async () => {
+  pages.value = (await api.get('/pages/orphelines')).data
+}))
 </script>
 
 <template>
   <section class="carte">
     <h1>Pages orphelines</h1>
 
-    <div v-if="etat === 'charge'" class="chargement">
-      <ProgressSpinner aria-label="Chargement" />
-    </div>
-    <Message v-else-if="etat === 'erreur'" severity="error" :closable="false">
-      La liste n'a pas pu être chargée. Réessayez dans un instant.
-    </Message>
-
-    <template v-else>
+    <EtatChargement :etat="etat" erreur="La liste n'a pas pu être chargée. Réessayez dans un instant.">
       <p class="discret">
         Pages accessibles par aucun lien de l'intranet : ni depuis une autre page, ni depuis une brève,
         ni depuis le menu (la liste des dernières mises à jour ne compte pas).
@@ -66,6 +55,6 @@ onMounted(async () => {
           </template>
         </Column>
       </DataTable>
-    </template>
+    </EtatChargement>
   </section>
 </template>

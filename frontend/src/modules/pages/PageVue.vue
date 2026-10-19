@@ -2,11 +2,13 @@
 import { ref, watch } from 'vue'
 
 import api from '@/core/api'
+import { useChargement } from '@/core/chargement'
 import { formatJourHeure } from '@/core/dates'
 import { titreOnglet } from '@/core/onglet'
 import { useAuthStore } from '@/store/auth'
 import { adressePage } from './pages'
 import ContenuMd from '@/components/ContenuMd.vue'
+import EtatChargement from '@/components/EtatChargement.vue'
 
 const auth = useAuthStore()
 
@@ -15,58 +17,47 @@ const props = defineProps({
 })
 
 const page = ref(null)
-// 'charge' | 'ok' | 'absente' | 'erreur'
-const etat = ref('charge')
+const { etat, charge } = useChargement()
 
-watch(() => props.slug, async (slug) => {
-  etat.value = 'charge'
-  try {
+watch(() => props.slug, (slug) => {
+  page.value = null
+  charge(async () => {
     page.value = (await api.get(adressePage(slug))).data
-    etat.value = 'ok'
     titreOnglet(page.value.titre)
-  } catch (err) {
-    page.value = null
-    etat.value = err.response?.status === 404 ? 'absente' : 'erreur'
-  }
+  }, { absent: true })
 }, { immediate: true })
 </script>
 
 <template>
-  <article v-if="etat === 'ok'" class="text-content carte">
-    <ContenuMd :html="page.html" />
-    <footer class="page-footer">
-      <span class="discret">
-        Dernière modification le {{ formatJourHeure(page.date_modification) }}
-        <template v-if="page.auteur_modification">par {{ page.auteur_modification }}</template>
-      </span>
-      <Button
-        as="router-link"
-        v-if="auth.estConnecte"
-        class="print-hidden" outlined size="small"
-        icon="pi pi-pencil"
-        label="Modifier cette page"
-        :to="{ name: 'edition-page', params: { slug } }"
-      />
-    </footer>
-  </article>
+  <EtatChargement :etat="etat" erreur="La page n'a pas pu être chargée. Réessayez dans un instant.">
+    <article v-if="etat === 'ok'" class="text-content carte">
+      <ContenuMd :html="page.html" />
+      <footer class="page-footer">
+        <span class="discret">
+          Dernière modification le {{ formatJourHeure(page.date_modification) }}
+          <template v-if="page.auteur_modification">par {{ page.auteur_modification }}</template>
+        </span>
+        <Button
+          as="router-link"
+          v-if="auth.estConnecte"
+          class="print-hidden" outlined size="small"
+          icon="pi pi-pencil"
+          label="Modifier cette page"
+          :to="{ name: 'edition-page', params: { slug } }"
+        />
+      </footer>
+    </article>
 
-  <div v-else-if="etat === 'charge'" class="chargement">
-    <ProgressSpinner aria-label="Chargement" />
-  </div>
-
-  <div v-else-if="etat === 'absente'" class="carte absente">
-    <i class="pi pi-compass" aria-hidden="true" />
-    <h1>Cette page n'existe pas !</h1>
-    <p>Si vous avez entré directement l'adresse, vérifiez qu'il n'y a pas de coquille.</p>
-    <p>Si vous avez suivi un lien, alors ce lien était cassé. Merci de le signaler.</p>
-    <p v-if="auth.estConnecte">
-      <Button as="router-link" icon="pi pi-plus" label="Créer cette page" :to="{ name: 'edition-page', params: { slug } }" />
-    </p>
-  </div>
-
-  <Message v-else-if="etat === 'erreur'" severity="error" :closable="false">
-    La page n'a pas pu être chargée. Réessayez dans un instant.
-  </Message>
+    <div v-else class="carte absente">
+      <i class="pi pi-compass" aria-hidden="true" />
+      <h1>Cette page n'existe pas !</h1>
+      <p>Si vous avez entré directement l'adresse, vérifiez qu'il n'y a pas de coquille.</p>
+      <p>Si vous avez suivi un lien, alors ce lien était cassé. Merci de le signaler.</p>
+      <p v-if="auth.estConnecte">
+        <Button as="router-link" icon="pi pi-plus" label="Créer cette page" :to="{ name: 'edition-page', params: { slug } }" />
+      </p>
+    </div>
+  </EtatChargement>
 </template>
 
 <style scoped>

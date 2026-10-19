@@ -5,9 +5,11 @@ import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
 
 import api, { envoieFichier } from '@/core/api'
+import { useChargement } from '@/core/chargement'
 import { titreOnglet } from '@/core/onglet'
 import { adresseDepot, routeDepot } from './breves'
 import EditeurHtml from '@/components/EditeurHtml.vue'
+import EtatChargement from '@/components/EtatChargement.vue'
 
 const props = defineProps({
   depot: { type: String, required: true },
@@ -19,8 +21,7 @@ const router = useRouter()
 const confirm = useConfirm()
 const toast = useToast()
 
-// 'charge' | 'ok' | 'absente' | 'erreur'
-const etat = ref('charge')
+const { etat, charge } = useChargement()
 const titre = ref('')
 const contenu = ref('')
 const message = ref('')
@@ -29,7 +30,7 @@ const enCours = ref(false)
 const adresse = () => adresseDepot(props.depot, props.id ? '/' + props.id : '')
 const retour = () => routeDepot(props.depot)
 
-watch(() => [props.depot, props.id], async () => {
+watch(() => [props.depot, props.id], () => {
   message.value = ''
   titreOnglet((props.id ? 'Modifier' : 'Ajouter') + ' une brève')
   if (!props.id) {
@@ -38,15 +39,11 @@ watch(() => [props.depot, props.id], async () => {
     etat.value = 'ok'
     return
   }
-  etat.value = 'charge'
-  try {
+  charge(async () => {
     const { data } = await api.get(adresse())
     titre.value = data.titre
     contenu.value = data.contenu
-    etat.value = 'ok'
-  } catch (err) {
-    etat.value = err.response?.status === 404 ? 'absente' : 'erreur'
-  }
+  }, { absent: true })
 }, { immediate: true })
 
 // image insérée dans le texte : envoyée dans le dossier d'images du fil
@@ -96,28 +93,27 @@ function archive () {
 </script>
 
 <template>
-  <Message v-if="etat === 'absente'" severity="warn" :closable="false">Cette brève n'existe pas ou a été supprimée.</Message>
-  <Message v-else-if="etat === 'erreur'" severity="error" :closable="false">La brève n'a pas pu être chargée.</Message>
+  <EtatChargement :etat="etat" erreur="La brève n'a pas pu être chargée." absent="Cette brève n'existe pas ou a été supprimée.">
+    <form class="edition carte" @submit.prevent="enregistre">
+      <h1>{{ id ? 'Modifier une brève' : 'Ajouter une brève' }}<small v-if="depot !== 'index'"> — fil « {{ depot }} »</small></h1>
 
-  <form v-else-if="etat === 'ok'" class="edition carte" @submit.prevent="enregistre">
-    <h1>{{ id ? 'Modifier une brève' : 'Ajouter une brève' }}<small v-if="depot !== 'index'"> — fil « {{ depot }} »</small></h1>
+      <div class="champ">
+        <label for="titre">Titre</label>
+        <InputText id="titre" v-model="titre" maxlength="255" required fluid />
+      </div>
 
-    <div class="champ">
-      <label for="titre">Titre</label>
-      <InputText id="titre" v-model="titre" maxlength="255" required fluid />
-    </div>
+      <div class="champ">
+        <label id="libelle-contenu">Contenu</label>
+        <EditeurHtml id="contenu" v-model="contenu" libelle-par="libelle-contenu" :televerse-image="televerseImage" />
+      </div>
 
-    <div class="champ">
-      <label id="libelle-contenu">Contenu</label>
-      <EditeurHtml id="contenu" v-model="contenu" libelle-par="libelle-contenu" :televerse-image="televerseImage" />
-    </div>
+      <Message v-if="message" severity="error" :closable="false">{{ message }}</Message>
 
-    <Message v-if="message" severity="error" :closable="false">{{ message }}</Message>
-
-    <div class="actions">
-      <Button type="submit" label="Enregistrer" icon="pi pi-check" size="large" :loading="enCours" />
-      <Button as="router-link" severity="secondary" outlined label="Annuler" size="large" :to="retour()" />
-      <Button v-if="id" class="a-droite" severity="secondary" outlined label="Archiver" icon="pi pi-inbox" size="large" :disabled="enCours" @click="archive" />
-    </div>
-  </form>
+      <div class="actions">
+        <Button type="submit" label="Enregistrer" icon="pi pi-check" size="large" :loading="enCours" />
+        <Button as="router-link" severity="secondary" outlined label="Annuler" size="large" :to="retour()" />
+        <Button v-if="id" class="a-droite" severity="secondary" outlined label="Archiver" icon="pi pi-inbox" size="large" :disabled="enCours" @click="archive" />
+      </div>
+    </form>
+  </EtatChargement>
 </template>

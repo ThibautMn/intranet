@@ -2,7 +2,9 @@
 import { computed, ref, watch } from 'vue'
 
 import api from '@/core/api'
+import { useChargement } from '@/core/chargement'
 import AvecOutils from '@/components/AvecOutils.vue'
+import EtatChargement from '@/components/EtatChargement.vue'
 import { idsCriteres, parametres } from './annuaire'
 import ListeResultats from './ListeResultats.vue'
 
@@ -14,57 +16,47 @@ const props = defineProps({
 })
 
 const resultats = ref({ recherche: [], liste: [] })
-// 'charge' | 'ok' | 'erreur'
-const etat = ref('ok')
+const { etat, charge } = useChargement('ok')
 
 const ids = computed(() => idsCriteres(props.s))
 const titreListe = computed(() => ids.value.length > 1 ? 'Éléments communs aux critères' : 'Éléments liés')
 
-watch(ids, async (liste) => {
+watch(ids, (liste) => {
   if (!liste.length) {
     resultats.value = { recherche: [], liste: [] }
     etat.value = 'ok'
     return
   }
-  etat.value = 'charge'
-  try {
+  charge(async () => {
     resultats.value = (await api.get('/annuaire/entites', { params: parametres(liste) })).data
-    etat.value = 'ok'
-  } catch (err) {
-    etat.value = 'erreur'
-  }
+  })
 }, { immediate: true })
 </script>
 
 <template>
   <AvecOutils>
-    <div v-if="etat === 'charge'" class="chargement">
-      <ProgressSpinner aria-label="Recherche en cours" />
-    </div>
-    <Message v-else-if="etat === 'erreur'" severity="error" :closable="false">
-      L'annuaire n'a pas répondu. Réessayez dans un instant.
-    </Message>
-    <section v-else-if="!ids.length" class="carte">
-      <h1><i class="pi pi-address-book" aria-hidden="true" /> Annuaire</h1>
-      <p>
-        Cherchez un contact, une entreprise, une commune ou un groupe dans l'encart Annuaire.
-        Choisir un groupe affiche ses membres ; avec plusieurs critères, on obtient les éléments communs à tous.
-      </p>
-      <p class="discret">Les fiches se modifient dans tizoutis.</p>
-    </section>
-    <div v-else class="colonnes">
-      <ListeResultats class="carte" titre="Éléments recherchés" :entites="resultats.recherche" />
-      <ListeResultats class="carte" :titre="titreListe" :entites="resultats.liste" :criteres="ids" outils />
-    </div>
+    <EtatChargement
+      :etat="etat"
+      erreur="L'annuaire n'a pas répondu. Réessayez dans un instant."
+      libelle="Recherche en cours"
+    >
+      <section v-if="!ids.length" class="carte">
+        <h1><i class="pi pi-address-book" aria-hidden="true" /> Annuaire</h1>
+        <p>
+          Cherchez un contact, une entreprise, une commune ou un groupe dans l'encart Annuaire.
+          Choisir un groupe affiche ses membres ; avec plusieurs critères, on obtient les éléments communs à tous.
+        </p>
+        <p class="discret">Les fiches se modifient dans tizoutis.</p>
+      </section>
+      <div v-else class="colonnes">
+        <ListeResultats class="carte" titre="Éléments recherchés" :entites="resultats.recherche" />
+        <ListeResultats class="carte" :titre="titreListe" :entites="resultats.liste" :criteres="ids" outils />
+      </div>
+    </EtatChargement>
   </AvecOutils>
 </template>
 
 <style scoped>
-.chargement {
-  display: flex;
-  justify-content: center;
-}
-
 .colonnes {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);

@@ -3,8 +3,10 @@ import { computed, onMounted, ref } from 'vue'
 import { useToast } from 'primevue/usetoast'
 
 import api from '@/core/api'
+import { useChargement } from '@/core/chargement'
 import { GROUPES_ACCUEIL, groupeMenu, useMenuStore } from '@/store/menu'
 import BandeApplications from '@/components/BandeApplications.vue'
+import EtatChargement from '@/components/EtatChargement.vue'
 import MenuApplications from './MenuApplications.vue'
 import MenuColonne from './MenuColonne.vue'
 
@@ -13,8 +15,7 @@ const toast = useToast()
 
 // copie de travail : le menu affiché ne change qu'à l'enregistrement
 const elements = ref([])
-// 'charge' | 'ok' | 'erreur'
-const etat = ref('charge')
+const { etat, charge } = useChargement()
 const message = ref('')
 const enCours = ref(false)
 // état enregistré, pour signaler les modifications en attente
@@ -28,14 +29,9 @@ function prend (contenu) {
   reference.value = JSON.stringify(contenu)
 }
 
-onMounted(async () => {
-  try {
-    prend((await api.get('/menu/principal')).data)
-    etat.value = 'ok'
-  } catch (err) {
-    etat.value = 'erreur'
-  }
-})
+onMounted(() => charge(async () => {
+  prend((await api.get('/menu/principal')).data)
+}))
 
 // groupes présentés en bandes sur l'accueil, avec leur groupe dans la copie de travail
 const encarts = computed(() => GROUPES_ACCUEIL.map((g) => ({ ...g, groupe: groupeMenu(elements.value, g.label) })))
@@ -62,53 +58,53 @@ async function enregistre () {
 </script>
 
 <template>
-  <Message v-if="etat === 'erreur'" severity="error" :closable="false">Le menu n'a pas pu être chargé.</Message>
+  <EtatChargement :etat="etat" erreur="Le menu n'a pas pu être chargé.">
+    <form class="edition carte" @submit.prevent="enregistre">
+      <h1>Modifier le menu</h1>
 
-  <form v-else-if="etat === 'ok'" class="edition carte" @submit.prevent="enregistre">
-    <h1>Modifier le menu</h1>
+      <section v-for="encart in encarts" :key="encart.label" class="encart">
+        <h2><i :class="encart.icone" aria-hidden="true" /> {{ encart.label }}</h2>
+        <p class="discret">
+          Liens affichés à gauche de l'accueil, avec leur icône et une courte description.
+          Ce sont les liens du groupe « {{ encart.label }} » du menu principal (Boite à outils) :
+          une application ajoutée, modifiée ou supprimée ici l'est aussi dans le menu, après enregistrement.
+        </p>
+        <div v-if="encart.groupe" class="encart-contenu">
+          <div class="encart-edition">
+            <MenuApplications v-model="encart.groupe.columns" />
+          </div>
+          <div class="encart-apercu">
+            <h3>Aperçu</h3>
+            <BandeApplications :elements="elements" :groupe="encart.label" :icone="encart.icone" apercu />
+          </div>
+        </div>
+        <template v-else>
+          <Message severity="warn" :closable="false">Le menu n'a pas de groupe « {{ encart.label }} ».</Message>
+          <Button label="Créer le groupe" icon="pi pi-plus" severity="secondary" outlined size="small" @click="creeGroupe(encart.label)" />
+        </template>
+      </section>
 
-    <section v-for="encart in encarts" :key="encart.label" class="encart">
-      <h2><i :class="encart.icone" aria-hidden="true" /> {{ encart.label }}</h2>
-      <p class="discret">
-        Liens affichés à gauche de l'accueil, avec leur icône et une courte description.
-        Ce sont les liens du groupe « {{ encart.label }} » du menu principal (Boite à outils) :
-        une application ajoutée, modifiée ou supprimée ici l'est aussi dans le menu, après enregistrement.
+      <h2 class="menu-complet">Menu complet</h2>
+      <p>
+        Un groupe de premier niveau ouvre un panneau ; ses colonnes contiennent des groupes (les titres orange),
+        dont les colonnes contiennent les liens.
       </p>
-      <div v-if="encart.groupe" class="encart-contenu">
-        <div class="encart-edition">
-          <MenuApplications v-model="encart.groupe.columns" />
-        </div>
-        <div class="encart-apercu">
-          <h3>Aperçu</h3>
-          <BandeApplications :elements="elements" :groupe="encart.label" :icone="encart.icone" apercu />
-        </div>
+      <MenuColonne v-model="elements" />
+
+      <Message v-if="message" severity="error" :closable="false">{{ message }}</Message>
+
+      <div class="actions barre">
+        <Button type="submit" label="Enregistrer" icon="pi pi-check" :loading="enCours" :disabled="!modifie" />
+        <Button as="router-link" severity="secondary" outlined label="Fermer" :to="{ name: 'accueil' }" />
+        <span v-if="modifie" class="statut a-enregistrer" role="status">
+          <i class="pi pi-pencil" aria-hidden="true" /> Modifications non enregistrées
+        </span>
+        <span v-else-if="enregistreA" class="statut enregistre" role="status">
+          <i class="pi pi-check-circle" aria-hidden="true" /> Modifications enregistrées à {{ enregistreA }}
+        </span>
       </div>
-      <template v-else>
-        <Message severity="warn" :closable="false">Le menu n'a pas de groupe « {{ encart.label }} ».</Message>
-        <Button label="Créer le groupe" icon="pi pi-plus" severity="secondary" outlined size="small" @click="creeGroupe(encart.label)" />
-      </template>
-    </section>
-
-    <h2 class="menu-complet">Menu complet</h2>
-    <p>
-      Un groupe de premier niveau ouvre un panneau ; ses colonnes contiennent des groupes (les titres orange),
-      dont les colonnes contiennent les liens.
-    </p>
-    <MenuColonne v-model="elements" />
-
-    <Message v-if="message" severity="error" :closable="false">{{ message }}</Message>
-
-    <div class="actions barre">
-      <Button type="submit" label="Enregistrer" icon="pi pi-check" :loading="enCours" :disabled="!modifie" />
-      <Button as="router-link" severity="secondary" outlined label="Fermer" :to="{ name: 'accueil' }" />
-      <span v-if="modifie" class="statut a-enregistrer" role="status">
-        <i class="pi pi-pencil" aria-hidden="true" /> Modifications non enregistrées
-      </span>
-      <span v-else-if="enregistreA" class="statut enregistre" role="status">
-        <i class="pi pi-check-circle" aria-hidden="true" /> Modifications enregistrées à {{ enregistreA }}
-      </span>
-    </div>
-  </form>
+    </form>
+  </EtatChargement>
 </template>
 
 <style scoped>

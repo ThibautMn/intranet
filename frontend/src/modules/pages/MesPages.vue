@@ -2,37 +2,26 @@
 import { onMounted, ref } from 'vue'
 
 import api from '@/core/api'
+import { useChargement } from '@/core/chargement'
 import { formatJour } from '@/core/dates'
+import EtatChargement from '@/components/EtatChargement.vue'
 
 const creees = ref([])
 const modifiees = ref([])
-// 'charge' | 'ok' | 'erreur'
-const etat = ref('charge')
+const { etat, charge } = useChargement()
 
-onMounted(async () => {
-  try {
-    const data = (await api.get('/pages/mes-pages')).data
-    creees.value = data.creees
-    modifiees.value = data.modifiees
-    etat.value = 'ok'
-  } catch (err) {
-    etat.value = 'erreur'
-  }
-})
+onMounted(() => charge(async () => {
+  const data = (await api.get('/pages/mes-pages')).data
+  creees.value = data.creees
+  modifiees.value = data.modifiees
+}))
 </script>
 
 <template>
   <section class="carte">
     <h1>Mes pages</h1>
 
-    <div v-if="etat === 'charge'" class="chargement">
-      <ProgressSpinner aria-label="Chargement" />
-    </div>
-    <Message v-else-if="etat === 'erreur'" severity="error" :closable="false">
-      La liste n'a pas pu être chargée. Réessayez dans un instant.
-    </Message>
-
-    <template v-else>
+    <EtatChargement :etat="etat" erreur="La liste n'a pas pu être chargée. Réessayez dans un instant.">
       <p class="discret">
         Une page <Tag severity="warn" icon="pi pi-link" value="orpheline" /> n'est accessible
         par aucun lien de l'intranet : ni depuis une autre page, ni depuis une brève, ni depuis le menu
@@ -112,7 +101,7 @@ onMounted(async () => {
           </template>
         </Column>
       </DataTable>
-    </template>
+    </EtatChargement>
   </section>
 </template>
 

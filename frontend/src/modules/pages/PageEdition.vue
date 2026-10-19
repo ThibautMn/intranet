@@ -4,12 +4,14 @@ import { useRouter } from 'vue-router'
 import { useToast } from 'primevue/usetoast'
 
 import api, { envoieFichier } from '@/core/api'
+import { useChargement } from '@/core/chargement'
 import { useConfirmeSuppression } from '@/core/confirmation'
 import { formatJourHeure } from '@/core/dates'
 import { titreOnglet } from '@/core/onglet'
 import { adressePage } from './pages'
 import { useAuthStore } from '@/store/auth'
 import EditeurHtml from '@/components/EditeurHtml.vue'
+import EtatChargement from '@/components/EtatChargement.vue'
 
 const props = defineProps({
   // absent : création d'une page dont le nom est saisi dans le formulaire
@@ -24,8 +26,8 @@ const router = useRouter()
 const confirmeSuppression = useConfirmeSuppression()
 const toast = useToast()
 
-// 'charge' | 'ok' | 'erreur'
-const etat = ref('charge')
+// 'absent' : la page n'existe pas encore, le formulaire sert à la créer
+const { etat, charge } = useChargement()
 const existe = ref(false)
 const contenu = ref('')
 const signaler = ref(true)
@@ -44,41 +46,29 @@ const nouveauSlug = ref('')
 const supprimable = ref(false)
 
 watch(() => props.slug, async (slug) => {
-  etat.value = 'charge'
   message.value = ''
   revisionChargee.value = null
+  existe.value = false
+  supprimable.value = false
+  nouveauSlug.value = ''
+  contenu.value = ''
+  fichiers.value = []
+  revisions.value = []
   if (!slug) {
-    existe.value = false
-    supprimable.value = false
-    nouveauSlug.value = ''
-    contenu.value = ''
-    fichiers.value = []
-    revisions.value = []
     etat.value = 'ok'
     titreOnglet('Nouvelle page')
     return
   }
-  try {
+  await charge(async () => {
     const { data } = await api.get(adressePage(slug))
+    const anciennes = (await api.get(adressePage(slug, '/revisions'))).data
     existe.value = true
     supprimable.value = auth.estAdmin || (
       data.auteur_creation === auth.user?.name && !data.modifiee_par_autres)
     contenu.value = data.contenu
     fichiers.value = data.fichiers
-    revisions.value = (await api.get(adressePage(slug, '/revisions'))).data
-    etat.value = 'ok'
-  } catch (err) {
-    if (err.response?.status === 404) {
-      existe.value = false
-      supprimable.value = false
-      contenu.value = ''
-      fichiers.value = []
-      revisions.value = []
-      etat.value = 'ok'
-    } else {
-      etat.value = 'erreur'
-    }
-  }
+    revisions.value = anciennes
+  }, { absent: true })
   titreOnglet('Édition de ' + slug)
 }, { immediate: true })
 
@@ -199,139 +189,133 @@ function supprimeFichier (fichier) {
 </script>
 
 <template>
-  <Message v-if="etat === 'erreur'" severity="error" :closable="false">
-    La page n'a pas pu être chargée. Réessayez dans un instant.
-  </Message>
+  <EtatChargement :etat="etat" erreur="La page n'a pas pu être chargée. Réessayez dans un instant.">
+    <form class="edition carte" @submit.prevent="enregistre">
+      <h1 v-if="slug">{{ existe ? 'Modifier' : 'Créer' }} la page « {{ slug }} »</h1>
+      <h1 v-else>Créer une page</h1>
 
-  <div v-else-if="etat === 'charge'" class="chargement">
-    <ProgressSpinner aria-label="Chargement" />
-  </div>
+      <Message v-if="revisionChargee" severity="info" :closable="false">
+        Le texte ci-dessous est la version du {{ formatJourHeure(revisionChargee.date) }}.
+        Enregistrez pour la rétablir ; la version actuelle sera conservée dans l'historique.
+      </Message>
 
-  <form v-else-if="etat === 'ok'" class="edition carte" @submit.prevent="enregistre">
-    <h1 v-if="slug">{{ existe ? 'Modifier' : 'Créer' }} la page « {{ slug }} »</h1>
-    <h1 v-else>Créer une page</h1>
+      <div v-if="!slug" class="champ">
+        <label for="nouveau-slug">Nom de la page</label>
+        <InputText id="nouveau-slug" v-model="nouveauSlug" placeholder="ex. : ma_page_super_interessante" required autofocus />
+        <small class="discret">
+          Il forme l'adresse de la page (/<strong>{{ nouveauSlug.trim() || 'nom' }}</strong>) :
+          lettres sans accent, chiffres, tirets et tirets bas uniquement.
+        </small>
+      </div>
 
-    <Message v-if="revisionChargee" severity="info" :closable="false">
-      Le texte ci-dessous est la version du {{ formatJourHeure(revisionChargee.date) }}.
-      Enregistrez pour la rétablir ; la version actuelle sera conservée dans l'historique.
-    </Message>
+      <div class="champ">
+        <label id="libelle-contenu">Contenu</label>
+        <EditeurHtml
+          id="contenu"
+          ref="editeur"
+          v-model="contenu"
+          libelle-par="libelle-contenu"
+          :televerse-image="televerseImage"
+        />
+        <small class="discret">Le premier titre du texte donne son titre à la page.</small>
+      </div>
 
-    <div v-if="!slug" class="champ">
-      <label for="nouveau-slug">Nom de la page</label>
-      <InputText id="nouveau-slug" v-model="nouveauSlug" placeholder="ex. : ma_page_super_interessante" required autofocus />
-      <small class="discret">
-        Il forme l'adresse de la page (/<strong>{{ nouveauSlug.trim() || 'nom' }}</strong>) :
-        lettres sans accent, chiffres, tirets et tirets bas uniquement.
-      </small>
-    </div>
+      <div class="case">
+        <Checkbox v-model="signaler" input-id="signaler" binary />
+        <label for="signaler">Signaler la modification dans les dernières mises à jour</label>
+      </div>
 
-    <div class="champ">
-      <label id="libelle-contenu">Contenu</label>
-      <EditeurHtml
-        id="contenu"
-        ref="editeur"
-        v-model="contenu"
-        libelle-par="libelle-contenu"
-        :televerse-image="televerseImage"
-      />
-      <small class="discret">Le premier titre du texte donne son titre à la page.</small>
-    </div>
+      <Message v-if="message" severity="error" :closable="false">{{ message }}</Message>
 
-    <div class="case">
-      <Checkbox v-model="signaler" input-id="signaler" binary />
-      <label for="signaler">Signaler la modification dans les dernières mises à jour</label>
-    </div>
+      <div class="actions">
+        <Button type="submit" label="Enregistrer" icon="pi pi-check" size="large" :loading="enCours" />
+        <Button
+          as="router-link"
+          severity="secondary" outlined
+          label="Annuler"
+          size="large"
+          :to="existe ? { name: 'page', params: { slug } } : { name: 'accueil' }"
+        />
+        <Button
+          v-if="existe && supprimable"
+          class="a-droite"
+          label="Supprimer la page"
+          icon="pi pi-trash"
+          severity="danger"
+          outlined
+          size="large"
+          @click="supprimePage"
+        />
+      </div>
 
-    <Message v-if="message" severity="error" :closable="false">{{ message }}</Message>
+      <section>
+        <h2 class="titre-section"><i class="pi pi-paperclip" aria-hidden="true" /> Fichiers</h2>
+        <p v-if="!existe" class="discret">Enregistrez d'abord la page pour pouvoir y joindre des fichiers.</p>
+        <template v-else>
+          <DataTable v-if="fichiers.length" :value="fichiers" data-key="id" size="small" class="fichiers">
+            <Column header="Fichier">
+              <template #body="{ data }">
+                <a :href="data.url" target="_blank" rel="noopener">{{ data.nom }}</a>
+              </template>
+            </Column>
+            <Column class="outils">
+              <template #body="{ data }">
+                <Button
+                  v-tooltip.top="'À l\'endroit du curseur : l\'image ou la vidéo, sinon un lien vers le fichier'"
+                  label="Insérer dans le texte"
+                  icon="pi pi-file-import"
+                  severity="secondary"
+                  text
+                  size="small"
+                  @click="editeur.insereFichier(data)"
+                />
+                <Button
+                  v-tooltip.top="'Supprimer'"
+                  icon="pi pi-trash"
+                  severity="danger"
+                  text
+                  rounded
+                  size="small"
+                  aria-label="Supprimer"
+                  @click="supprimeFichier(data)"
+                />
+              </template>
+            </Column>
+          </DataTable>
+          <p v-else class="discret">Aucun fichier joint.</p>
+          <div class="televersement">
+            <FileUpload
+              ref="televerseur"
+              mode="basic"
+              name="fichier"
+              choose-label="Ajouter un fichier"
+              choose-icon="pi pi-upload"
+              custom-upload
+              auto
+              :disabled="progression !== null"
+              @uploader="televerse"
+            />
+            <ProgressBar v-if="progression !== null" :value="progression" />
+          </div>
+        </template>
+      </section>
 
-    <div class="actions">
-      <Button type="submit" label="Enregistrer" icon="pi pi-check" size="large" :loading="enCours" />
-      <Button
-        as="router-link"
-        severity="secondary" outlined
-        label="Annuler"
-        size="large"
-        :to="existe ? { name: 'page', params: { slug } } : { name: 'accueil' }"
-      />
-      <Button
-        v-if="existe && supprimable"
-        class="a-droite"
-        label="Supprimer la page"
-        icon="pi pi-trash"
-        severity="danger"
-        outlined
-        size="large"
-        @click="supprimePage"
-      />
-    </div>
-
-    <section>
-      <h2 class="titre-section"><i class="pi pi-paperclip" aria-hidden="true" /> Fichiers</h2>
-      <p v-if="!existe" class="discret">Enregistrez d'abord la page pour pouvoir y joindre des fichiers.</p>
-      <template v-else>
-        <DataTable v-if="fichiers.length" :value="fichiers" data-key="id" size="small" class="fichiers">
-          <Column header="Fichier">
-            <template #body="{ data }">
-              <a :href="data.url" target="_blank" rel="noopener">{{ data.nom }}</a>
-            </template>
+      <section v-if="revisions.length">
+        <h2 class="titre-section"><i class="pi pi-history" aria-hidden="true" /> Versions précédentes ({{ revisions.length }})</h2>
+        <DataTable :value="revisions" data-key="id" size="small" scrollable scroll-height="20rem">
+          <Column header="Date">
+            <template #body="{ data }">{{ formatJourHeure(data.date) }}</template>
           </Column>
+          <Column field="auteur" header="Auteur" />
           <Column class="outils">
             <template #body="{ data }">
-              <Button
-                v-tooltip.top="'À l\'endroit du curseur : l\'image ou la vidéo, sinon un lien vers le fichier'"
-                label="Insérer dans le texte"
-                icon="pi pi-file-import"
-                severity="secondary"
-                text
-                size="small"
-                @click="editeur.insereFichier(data)"
-              />
-              <Button
-                v-tooltip.top="'Supprimer'"
-                icon="pi pi-trash"
-                severity="danger"
-                text
-                rounded
-                size="small"
-                aria-label="Supprimer"
-                @click="supprimeFichier(data)"
-              />
+              <Button label="Charger dans l'éditeur" icon="pi pi-replay" severity="secondary" text size="small" @click="chargeRevision(data)" />
             </template>
           </Column>
         </DataTable>
-        <p v-else class="discret">Aucun fichier joint.</p>
-        <div class="televersement">
-          <FileUpload
-            ref="televerseur"
-            mode="basic"
-            name="fichier"
-            choose-label="Ajouter un fichier"
-            choose-icon="pi pi-upload"
-            custom-upload
-            auto
-            :disabled="progression !== null"
-            @uploader="televerse"
-          />
-          <ProgressBar v-if="progression !== null" :value="progression" />
-        </div>
-      </template>
-    </section>
-
-    <section v-if="revisions.length">
-      <h2 class="titre-section"><i class="pi pi-history" aria-hidden="true" /> Versions précédentes ({{ revisions.length }})</h2>
-      <DataTable :value="revisions" data-key="id" size="small" scrollable scroll-height="20rem">
-        <Column header="Date">
-          <template #body="{ data }">{{ formatJourHeure(data.date) }}</template>
-        </Column>
-        <Column field="auteur" header="Auteur" />
-        <Column class="outils">
-          <template #body="{ data }">
-            <Button label="Charger dans l'éditeur" icon="pi pi-replay" severity="secondary" text size="small" @click="chargeRevision(data)" />
-          </template>
-        </Column>
-      </DataTable>
-    </section>
-  </form>
+      </section>
+    </form>
+  </EtatChargement>
 </template>
 
 <style scoped>

@@ -1,7 +1,9 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, watch } from 'vue'
+import { useChargement } from '@/core/chargement'
 import { genreFichier, urlUpload } from '@/core/fichiers'
 import { titreOnglet } from '@/core/onglet'
+import EtatChargement from '@/components/EtatChargement.vue'
 
 // Fichier téléversé (static/upload/…) affiché dans le site, sous le menu et le
 // bandeau, au lieu de quitter l'intranet. Les liens du contenu y mènent (ContenuMd).
@@ -14,18 +16,15 @@ const url = computed(() => urlUpload(props.chemin))
 const nom = computed(() => props.chemin.split('/').pop())
 const genre = computed(() => genreFichier(nom.value))
 
-// 'charge' | 'ok' | 'absent' | 'erreur'
-const etat = ref('charge')
+const { etat, charge } = useChargement()
 
-watch(url, async (adresse) => {
-  etat.value = 'charge'
+watch(url, (adresse) => {
   titreOnglet(nom.value)
-  try {
+  charge(async () => {
     const reponse = await fetch(adresse, { method: 'HEAD' })
-    etat.value = reponse.ok ? 'ok' : reponse.status === 404 ? 'absent' : 'erreur'
-  } catch {
-    etat.value = 'erreur'
-  }
+    // même forme qu'une erreur axios, pour que le 404 donne l'état 'absent'
+    if (!reponse.ok) throw Object.assign(new Error(reponse.statusText), { response: reponse })
+  }, { absent: true })
 }, { immediate: true })
 </script>
 
@@ -39,19 +38,11 @@ watch(url, async (adresse) => {
       </span>
     </header>
 
-    <div v-if="etat === 'charge'" class="chargement">
-      <ProgressSpinner aria-label="Chargement" />
-    </div>
-
-    <Message v-else-if="etat === 'absent'" severity="warn" :closable="false">
-      Ce fichier n'existe pas ou plus. Si vous avez suivi un lien, merci de le signaler.
-    </Message>
-
-    <Message v-else-if="etat === 'erreur'" severity="error" :closable="false">
-      Le fichier n'a pas pu être chargé. Réessayez dans un instant.
-    </Message>
-
-    <template v-else>
+    <EtatChargement
+      :etat="etat"
+      erreur="Le fichier n'a pas pu être chargé. Réessayez dans un instant."
+      absent="Ce fichier n'existe pas ou plus. Si vous avez suivi un lien, merci de le signaler."
+    >
       <img v-if="genre === 'image'" :src="url" :alt="nom" class="apercu">
       <video v-else-if="genre === 'video'" :src="url" controls class="apercu" />
       <audio v-else-if="genre === 'son'" :src="url" controls class="son" />
@@ -59,7 +50,7 @@ watch(url, async (adresse) => {
       <p v-else class="discret">
         Ce type de fichier ne peut pas être affiché dans le navigateur : téléchargez-le pour l'ouvrir.
       </p>
-    </template>
+    </EtatChargement>
   </article>
 </template>
 

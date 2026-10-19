@@ -7,11 +7,13 @@ import SelectButton from 'primevue/selectbutton'
 import ToggleSwitch from 'primevue/toggleswitch'
 
 import api from '@/core/api'
+import { useChargement } from '@/core/chargement'
 import { useConfirmeSuppression } from '@/core/confirmation'
 import { deplaceDans } from '@/core/listes'
 import BoutonsOrdre from '@/components/BoutonsOrdre.vue'
 import ContenuMd from '@/components/ContenuMd.vue'
 import EditeurHtml from '@/components/EditeurHtml.vue'
+import EtatChargement from '@/components/EtatChargement.vue'
 
 const confirmeSuppression = useConfirmeSuppression()
 const toast = useToast()
@@ -25,8 +27,7 @@ const NIVEAUX = [
 const capsules = ref([])
 // {niveau: nombre de passages} (-1 : sans fin ; 0 : désactivé)
 const cycles = ref({})
-// 'charge' | 'ok' | 'erreur'
-const etat = ref('charge')
+const { etat, charge } = useChargement()
 
 const parNiveau = computed(() => Object.fromEntries(NIVEAUX.map(({ valeur }) => [
   valeur,
@@ -100,15 +101,10 @@ function changeBoucle (niveau, boucle) {
   enregistreCycles(niveau, boucle ? -1 : nbAffiche(niveau), avant)
 }
 
-async function charge () {
-  try {
-    const { data } = await api.get('/capsules')
-    capsules.value = data.capsules
-    cycles.value = data.cycles
-    etat.value = 'ok'
-  } catch (err) {
-    etat.value = 'erreur'
-  }
+async function chargeCapsules () {
+  const { data } = await api.get('/capsules')
+  capsules.value = data.capsules
+  cycles.value = data.cycles
 }
 
 async function chargeGroupes () {
@@ -121,7 +117,7 @@ async function chargeGroupes () {
   }
 }
 
-onMounted(() => Promise.all([charge(), chargeGroupes()]))
+onMounted(() => Promise.all([charge(chargeCapsules), chargeGroupes()]))
 
 // déplace une capsule d'un cran ; le niveau est alors renuméroté 1, 2, 3…
 async function deplace (niveau, index, sens) {
@@ -196,14 +192,7 @@ async function enregistre () {
       n'est vue que de leurs membres.
     </p>
 
-    <div v-if="etat === 'charge'" class="chargement">
-      <ProgressSpinner aria-label="Chargement" />
-    </div>
-    <Message v-else-if="etat === 'erreur'" severity="error" :closable="false">
-      Les capsules n'ont pas pu être chargées. Réessayez dans un instant.
-    </Message>
-
-    <template v-else>
+    <EtatChargement :etat="etat" erreur="Les capsules n'ont pas pu être chargées. Réessayez dans un instant.">
       <section v-for="{ valeur, libelle } in NIVEAUX" :key="valeur" class="niveau">
         <header class="entete-niveau">
           <div>
@@ -253,7 +242,7 @@ async function enregistre () {
           </li>
         </ol>
       </section>
-    </template>
+    </EtatChargement>
   </section>
 
   <Dialog
