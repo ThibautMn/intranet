@@ -3,7 +3,9 @@ import { ref, watch } from 'vue'
 
 import api from '@/core/api'
 import { formatJourHeure } from '@/core/dates'
+import { titreOnglet } from '@/core/onglet'
 import { useAuthStore } from '@/store/auth'
+import { adressePage } from './pages'
 import ContenuMd from '@/components/ContenuMd.vue'
 
 const auth = useAuthStore()
@@ -19,9 +21,9 @@ const etat = ref('charge')
 watch(() => props.slug, async (slug) => {
   etat.value = 'charge'
   try {
-    page.value = (await api.get('/pages/' + encodeURIComponent(slug))).data
+    page.value = (await api.get(adressePage(slug))).data
     etat.value = 'ok'
-    document.title = page.value.titre + ' — Intranet'
+    titreOnglet(page.value.titre)
   } catch (err) {
     page.value = null
     etat.value = err.response?.status === 404 ? 'absente' : 'erreur'

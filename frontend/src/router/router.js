@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
 import { useAuthStore } from '@/store/auth'
+import { titreOnglet } from '@/core/onglet'
 import Accueil from '@/modules/accueil/Accueil.vue'
 import Annuaire from '@/modules/annuaire/Annuaire.vue'
 import Login from '@/modules/auth/Login.vue'
@@ -101,7 +102,7 @@ router.beforeEach(async (to) => {
 })
 
 router.afterEach((to) => {
-  document.title = (to.meta.titre ? to.meta.titre + ' — ' : '') + 'Intranet'
+  titreOnglet(to.meta.titre)
 })
 
 export default router

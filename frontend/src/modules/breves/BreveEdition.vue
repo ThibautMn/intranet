@@ -5,6 +5,8 @@ import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
 
 import api, { envoieFichier } from '@/core/api'
+import { titreOnglet } from '@/core/onglet'
+import { adresseDepot, routeDepot } from './breves'
 import EditeurHtml from '@/components/EditeurHtml.vue'
 
 const props = defineProps({
@@ -24,12 +26,12 @@ const contenu = ref('')
 const message = ref('')
 const enCours = ref(false)
 
-const adresse = () => '/breves/' + encodeURIComponent(props.depot) + (props.id ? '/' + props.id : '')
-const retour = () => props.depot === 'index' ? { name: 'accueil' } : { name: 'breves', params: { depot: props.depot } }
+const adresse = () => adresseDepot(props.depot, props.id ? '/' + props.id : '')
+const retour = () => routeDepot(props.depot)
 
 watch(() => [props.depot, props.id], async () => {
   message.value = ''
-  document.title = (props.id ? 'Modifier' : 'Ajouter') + ' une brève — Intranet'
+  titreOnglet((props.id ? 'Modifier' : 'Ajouter') + ' une brève')
   if (!props.id) {
     titre.value = ''
     contenu.value = ''
@@ -49,7 +51,7 @@ watch(() => [props.depot, props.id], async () => {
 
 // image insérée dans le texte : envoyée dans le dossier d'images du fil
 async function televerseImage (fichier) {
-  const data = await envoieFichier('/breves/' + encodeURIComponent(props.depot) + '/images', fichier)
+  const data = await envoieFichier(adresseDepot(props.depot, '/images'), fichier)
   return data.url
 }
 

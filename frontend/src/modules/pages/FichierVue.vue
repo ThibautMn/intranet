@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { genreFichier, urlUpload } from '@/core/fichiers'
+import { titreOnglet } from '@/core/onglet'
 
 // Fichier téléversé (static/upload/…) affiché dans le site, sous le menu et le
 // bandeau, au lieu de quitter l'intranet. Les liens du contenu y mènent (ContenuMd).
@@ -18,7 +19,7 @@ const etat = ref('charge')
 
 watch(url, async (adresse) => {
   etat.value = 'charge'
-  document.title = nom.value + ' — Intranet'
+  titreOnglet(nom.value)
   try {
     const reponse = await fetch(adresse, { method: 'HEAD' })
     etat.value = reponse.ok ? 'ok' : reponse.status === 404 ? 'absent' : 'erreur'

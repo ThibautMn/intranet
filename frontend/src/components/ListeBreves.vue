@@ -6,6 +6,7 @@ import api from '@/core/api'
 import { useConfirmeSuppression } from '@/core/confirmation'
 import { formatJour } from '@/core/dates'
 import { useAuthStore } from '@/store/auth'
+import { adresseDepot } from '@/modules/breves/breves'
 import ContenuMd from '@/components/ContenuMd.vue'
 
 const auth = useAuthStore()
@@ -29,7 +30,7 @@ async function chargeSuite () {
   charge.value = true
   erreur.value = false
   try {
-    const { data } = await api.get('/breves/' + encodeURIComponent(props.depot), {
+    const { data } = await api.get(adresseDepot(props.depot), {
       params: { limite: PAR_PAGE, debut: breves.value.length }
     })
     breves.value.push(...data.breves)
@@ -47,7 +48,7 @@ function supprime (breve) {
     `Supprimer définitivement la brève « ${breve.titre} » ?`,
     async () => {
       try {
-        await api.delete(`/breves/${encodeURIComponent(props.depot)}/${breve.id}`)
+        await api.delete(adresseDepot(props.depot, '/' + breve.id))
         breves.value = breves.value.filter((b) => b.id !== breve.id)
         total.value -= 1
         toast.add({ severity: 'success', summary: 'Brève supprimée', life: 3000 })

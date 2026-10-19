@@ -3,6 +3,7 @@ import { ref, watch } from 'vue'
 
 import api from '@/core/api'
 import { formatJour } from '@/core/dates'
+import { routeDepot } from '@/modules/breves/breves'
 
 const props = defineProps({
   q: { type: String, default: '' }
@@ -13,7 +14,6 @@ const resultats = ref({ pages: [], breves: [] })
 const etat = ref('ok')
 
 watch(() => props.q, async (q) => {
-  document.title = 'Recherche — Intranet'
   if (!q.trim()) {
     resultats.value = { pages: [], breves: [] }
     etat.value = 'ok'
@@ -57,7 +57,7 @@ watch(() => props.q, async (q) => {
       <h2 class="titre-section"><i class="pi pi-megaphone" aria-hidden="true" /> Brèves ({{ resultats.breves.length }})</h2>
       <article v-for="breve in resultats.breves" :key="breve.id" class="resultat">
         <h3>
-          <router-link :to="breve.depot === 'index' ? { name: 'accueil' } : { name: 'breves', params: { depot: breve.depot } }">
+          <router-link :to="routeDepot(breve.depot)">
             {{ breve.titre }}
           </router-link>
           <small class="discret"> — {{ formatJour(breve.date_publication) }}</small>

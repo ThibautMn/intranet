@@ -6,6 +6,8 @@ import { useToast } from 'primevue/usetoast'
 import api, { envoieFichier } from '@/core/api'
 import { useConfirmeSuppression } from '@/core/confirmation'
 import { formatJourHeure } from '@/core/dates'
+import { titreOnglet } from '@/core/onglet'
+import { adressePage } from './pages'
 import { useAuthStore } from '@/store/auth'
 import EditeurHtml from '@/components/EditeurHtml.vue'
 
@@ -53,17 +55,17 @@ watch(() => props.slug, async (slug) => {
     fichiers.value = []
     revisions.value = []
     etat.value = 'ok'
-    document.title = 'Nouvelle page — Intranet'
+    titreOnglet('Nouvelle page')
     return
   }
   try {
-    const { data } = await api.get('/pages/' + encodeURIComponent(slug))
+    const { data } = await api.get(adressePage(slug))
     existe.value = true
     supprimable.value = auth.estAdmin || (
       data.auteur_creation === auth.user?.name && !data.modifiee_par_autres)
     contenu.value = data.contenu
     fichiers.value = data.fichiers
-    revisions.value = (await api.get(`/pages/${encodeURIComponent(slug)}/revisions`)).data
+    revisions.value = (await api.get(adressePage(slug, '/revisions'))).data
     etat.value = 'ok'
   } catch (err) {
     if (err.response?.status === 404) {
@@ -77,7 +79,7 @@ watch(() => props.slug, async (slug) => {
       etat.value = 'erreur'
     }
   }
-  document.title = 'Édition de ' + slug + ' — Intranet'
+  titreOnglet('Édition de ' + slug)
 }, { immediate: true })
 
 // en création, refuse un nom invalide ou déjà pris (le PUT écraserait la page)
@@ -86,7 +88,7 @@ async function verifieNouveauSlug (slug) {
     return "Ce nom de page n'est pas utilisable (lettres, chiffres, tirets et tirets bas uniquement)."
   }
   try {
-    await api.get('/pages/' + encodeURIComponent(slug))
+    await api.get(adressePage(slug))
     return `Une page « ${slug} » existe déjà : choisissez un autre nom.`
   } catch (err) {
     if (err.response?.status === 404) return ''
@@ -103,7 +105,7 @@ async function enregistre () {
       message.value = await verifieNouveauSlug(slug)
       if (message.value) return
     }
-    await api.put('/pages/' + encodeURIComponent(slug), {
+    await api.put(adressePage(slug), {
       contenu: contenu.value,
       signaler: signaler.value
     })
@@ -119,7 +121,7 @@ async function enregistre () {
 
 async function chargeRevision (revision) {
   try {
-    const { data } = await api.get(`/pages/${encodeURIComponent(props.slug)}/revisions/${revision.id}`)
+    const { data } = await api.get(adressePage(props.slug, '/revisions/' + revision.id))
     contenu.value = data.contenu
     revisionChargee.value = revision
     toast.add({
@@ -140,7 +142,7 @@ function supprimePage () {
     `Supprimer définitivement la page « ${props.slug} », ses anciennes versions et ses fichiers ?`,
     async () => {
       try {
-        await api.delete('/pages/' + encodeURIComponent(props.slug))
+        await api.delete(adressePage(props.slug))
         toast.add({ severity: 'success', summary: 'Page supprimée', life: 3000 })
         router.push({ name: 'accueil' })
       } catch (err) {
@@ -165,7 +167,7 @@ async function televerse (event) {
   progression.value = 0
   message.value = ''
   try {
-    const data = await envoieFichier(`/pages/${encodeURIComponent(props.slug)}/fichiers`, fichier, {
+    const data = await envoieFichier(adressePage(props.slug, '/fichiers'), fichier, {
       onUploadProgress: (e) => { progression.value = e.total ? Math.round(e.loaded / e.total * 100) : null }
     })
     fichiers.value = [...fichiers.value.filter((f) => f.id !== data.id), data]
@@ -186,7 +188,7 @@ function supprimeFichier (fichier) {
     `Supprimer le fichier « ${fichier.nom} » ? Les liens vers ce fichier ne fonctionneront plus.`,
     async () => {
       try {
-        await api.delete(`/pages/${encodeURIComponent(props.slug)}/fichiers/${fichier.id}`)
+        await api.delete(adressePage(props.slug, '/fichiers/' + fichier.id))
         fichiers.value = fichiers.value.filter((f) => f.id !== fichier.id)
       } catch (err) {
         message.value = "Le fichier n'a pas pu être supprimé."
