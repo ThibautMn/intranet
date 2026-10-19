@@ -1,14 +1,14 @@
 <script setup>
 import { ref } from 'vue'
-import { useConfirm } from 'primevue/useconfirm'
 
+import { useConfirmeSuppression } from '@/core/confirmation'
 import ChoixIcone from './ChoixIcone.vue'
 
 // Éditeur d'une liste d'éléments de menu. Un groupe contient des colonnes,
 // chacune étant à son tour une liste d'éléments : le composant est récursif.
 const elements = defineModel({ type: Array, required: true })
 
-const confirm = useConfirm()
+const confirmeSuppression = useConfirmeSuppression()
 
 // liens dont les champs icône / description sont dépliés
 const details = ref(new Set())
@@ -48,14 +48,7 @@ function retireColonne (groupe, index) {
     retireLa()
     return
   }
-  confirm.require({
-    header: 'Supprimer la colonne',
-    message: 'Supprimer cette colonne et tout son contenu ?',
-    icon: 'pi pi-exclamation-triangle',
-    acceptProps: { label: 'Supprimer', severity: 'danger' },
-    rejectProps: { label: 'Annuler', severity: 'secondary', text: true },
-    accept: retireLa
-  })
+  confirmeSuppression('Supprimer la colonne', 'Supprimer cette colonne et tout son contenu ?', retireLa)
 }
 </script>
 

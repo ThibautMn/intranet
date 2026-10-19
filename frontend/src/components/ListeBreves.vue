@@ -1,15 +1,15 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
 
 import api from '@/core/api'
+import { useConfirmeSuppression } from '@/core/confirmation'
 import { formatJour } from '@/core/dates'
 import { useAuthStore } from '@/store/auth'
 import ContenuMd from '@/components/ContenuMd.vue'
 
 const auth = useAuthStore()
-const confirm = useConfirm()
+const confirmeSuppression = useConfirmeSuppression()
 const toast = useToast()
 
 const props = defineProps({
@@ -42,13 +42,10 @@ async function chargeSuite () {
 }
 
 function supprime (breve) {
-  confirm.require({
-    header: 'Supprimer la brève',
-    message: `Supprimer définitivement la brève « ${breve.titre} » ?`,
-    icon: 'pi pi-exclamation-triangle',
-    acceptProps: { label: 'Supprimer', severity: 'danger' },
-    rejectProps: { label: 'Annuler', severity: 'secondary', text: true },
-    accept: async () => {
+  confirmeSuppression(
+    'Supprimer la brève',
+    `Supprimer définitivement la brève « ${breve.titre} » ?`,
+    async () => {
       try {
         await api.delete(`/breves/${encodeURIComponent(props.depot)}/${breve.id}`)
         breves.value = breves.value.filter((b) => b.id !== breve.id)
@@ -58,7 +55,7 @@ function supprime (breve) {
         toast.add({ severity: 'error', summary: "La brève n'a pas pu être supprimée.", life: 6000 })
       }
     }
-  })
+  )
 }
 
 watch(() => props.depot, () => {

@@ -1,10 +1,10 @@
 <script setup>
 import { ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
 
 import api from '@/core/api'
+import { useConfirmeSuppression } from '@/core/confirmation'
 import { formatJourHeure } from '@/core/dates'
 import { useAuthStore } from '@/store/auth'
 import EditeurHtml from '@/components/EditeurHtml.vue'
@@ -19,7 +19,7 @@ const RE_SLUG = /^[A-Za-z0-9_-]{1,100}$/
 
 const auth = useAuthStore()
 const router = useRouter()
-const confirm = useConfirm()
+const confirmeSuppression = useConfirmeSuppression()
 const toast = useToast()
 
 // 'charge' | 'ok' | 'erreur'
@@ -132,18 +132,6 @@ async function chargeRevision (revision) {
   } catch (err) {
     message.value = "Cette version n'a pas pu être chargée."
   }
-}
-
-// demande de confirmation avant une suppression
-function confirmeSuppression (header, texte, accept) {
-  confirm.require({
-    header,
-    message: texte,
-    icon: 'pi pi-exclamation-triangle',
-    acceptProps: { label: 'Supprimer', severity: 'danger' },
-    rejectProps: { label: 'Annuler', severity: 'secondary', text: true },
-    accept
-  })
 }
 
 function supprimePage () {

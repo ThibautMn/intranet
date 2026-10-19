@@ -1,6 +1,5 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
 import InputNumber from 'primevue/inputnumber'
 import MultiSelect from 'primevue/multiselect'
@@ -8,10 +7,11 @@ import SelectButton from 'primevue/selectbutton'
 import ToggleSwitch from 'primevue/toggleswitch'
 
 import api from '@/core/api'
+import { useConfirmeSuppression } from '@/core/confirmation'
 import ContenuMd from '@/components/ContenuMd.vue'
 import EditeurHtml from '@/components/EditeurHtml.vue'
 
-const confirm = useConfirm()
+const confirmeSuppression = useConfirmeSuppression()
 const toast = useToast()
 
 // niveaux, dans l'ordre où les agents les parcourent
@@ -134,13 +134,10 @@ async function deplace (niveau, index, sens) {
 }
 
 function supprime (capsule) {
-  confirm.require({
-    header: 'Supprimer la capsule',
-    message: `Supprimer définitivement la capsule « ${capsule.titre || 'sans titre'} » ?`,
-    icon: 'pi pi-exclamation-triangle',
-    acceptProps: { label: 'Supprimer', severity: 'danger' },
-    rejectProps: { label: 'Annuler', severity: 'secondary', text: true },
-    accept: async () => {
+  confirmeSuppression(
+    'Supprimer la capsule',
+    `Supprimer définitivement la capsule « ${capsule.titre || 'sans titre'} » ?`,
+    async () => {
       try {
         await api.delete('/capsules/' + capsule.id)
         capsules.value = capsules.value.filter((c) => c.id !== capsule.id)
@@ -149,7 +146,7 @@ function supprime (capsule) {
         toast.add({ severity: 'error', summary: "La capsule n'a pas pu être supprimée.", life: 6000 })
       }
     }
-  })
+  )
 }
 
 // --- création / modification, dans une boîte de dialogue
