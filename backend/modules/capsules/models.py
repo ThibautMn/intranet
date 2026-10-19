@@ -1,0 +1,64 @@
+"""
+mapping capsules
+"""
+
+from sqlalchemy.dialects.postgresql import ARRAY
+
+from server import db
+
+# niveaux de capsules, dans l'ordre où un utilisateur les parcourt
+NIVEAUX = ("nouvel_arrivant", "agent")
+
+
+class Capsule(db.Model):
+    """
+    Capsule informative : texte court affiché au-dessus des brèves de
+    l'accueil (bons usages, fonctionnement interne, nouveautés…). Chaque
+    utilisateur connecté en voit une par jour, dans l'ordre de `position`
+    (voir routes.py).
+    """
+    __tablename__ = "capsule"
+    id = db.Column(db.Integer, primary_key=True)
+    # "nouvel_arrivant" ou "agent"
+    niveau = db.Column(db.Unicode(20), nullable=False, index=True)
+    # ordre d'affichage dans le niveau
+    position = db.Column(db.Integer, nullable=False, server_default="0")
+    titre = db.Column(db.Unicode(255))
+    # HTML produit par l'éditeur visuel
+    contenu = db.Column(db.UnicodeText, nullable=False, server_default="")
+    # groupes LDAP (en minuscules) auxquels la capsule est réservée ; vide :
+    # visible de tous
+    groupes = db.Column(ARRAY(db.Unicode(100)), nullable=False, server_default="{}")
+    # une capsule inactive n'est montrée à personne
+    active = db.Column(db.Boolean, nullable=False, default=True, server_default=db.true())
+    auteur = db.Column(db.Unicode(150))
+    date_modification = db.Column(
+        db.DateTime(timezone=True),
+        nullable=False,
+        server_default=db.func.now(),
+        onupdate=db.func.now())
+
+    def visible_par(self, groupes):
+        """
+        Vrai si un utilisateur membre de `groupes` (en minuscules) peut voir la capsule
+        """
+        return self.active and (not self.groupes or bool(set(self.groupes) & groupes))
+
+
+class CapsuleSuivi(db.Model):
+    """
+    Avancement d'un utilisateur (reconnu à son identifiant LDAP) dans les
+    capsules : niveau et cycle en cours, dernière capsule montrée et jour où
+    elle l'a été. On ne garde pas de clé étrangère vers la capsule : sa
+    position et son identifiant suffisent à trouver la suivante, même si
+    elle a été supprimée depuis.
+    """
+    __tablename__ = "capsule_suivi"
+    login = db.Column(db.Unicode(100), primary_key=True)
+    niveau = db.Column(db.Unicode(20), nullable=False, server_default=NIVEAUX[0])
+    # numéro du passage dans les capsules du niveau, à partir de 1
+    cycle = db.Column(db.Integer, nullable=False, server_default="1")
+    # dernière capsule montrée dans ce cycle (NULL : aucune encore)
+    capsule_id = db.Column(db.Integer)
+    position = db.Column(db.Integer)
+    date_vue = db.Column(db.Date)

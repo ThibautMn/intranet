@@ -135,6 +135,12 @@ admin_groups: "admin-intranet"
 # Durée de validité d'une session, en jours (repoussée à chaque utilisation).
 session_days: 7
 
+# Capsules informatives de l'accueil (une par jour de visite) : nombre de
+# passages dans les capsules « nouvel arrivant », puis dans les capsules
+# « agent ». -1 : recommence sans fin ; 0 : niveau désactivé.
+nb_cycles_nouvel_arrivant: 2
+nb_cycles_agent: 2
+
 # --- Système ------------------------------------------------------------
 
 # Répertoire où le dépôt est déployé sur le serveur de prod.
