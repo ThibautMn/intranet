@@ -10,7 +10,6 @@ CLAUDE.md
 .claude/
 .claude/settings.local.json
 .claude/memory
-old_intranet/env.yaml
 todo.md
 # Nouvelle structure (backend / frontend / installation)
 installation/config_installation.yaml

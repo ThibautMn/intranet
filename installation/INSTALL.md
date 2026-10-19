@@ -1,15 +1,20 @@
 # Installation en production
 
+Ce document couvre une première installation, la reprise du contenu de l'ancien intranet (bascule) et les mises à jour.
+
+L'ancien intranet n'a pas de base de données. Ses pages, ses brèves et son menu sont des fichiers sur le disque. La bascule consiste à créer une base neuve, puis à y importer ces fichiers avec `backend/import_ancien_contenu.py`.
+
 ## Prérequis
 
 - Python 3.11+ avec `python3-venv`
 - Node.js 20+ et npm
-- PostgreSQL (sur ce serveur ou joignable)
+- PostgreSQL 13+ (sur ce serveur ou joignable). La migration `f1c7a2e9d4b3` exécute `CREATE EXTENSION unaccent`. À partir de la version 13, le propriétaire de la base peut le faire lui-même. Sinon, un superutilisateur doit créer l'extension à l'avance : `sudo -u postgres psql -d intranet -c "CREATE EXTENSION unaccent"`.
 - nginx
+- `rsync`, et un accès en lecture au serveur de l'ancien intranet
 
-## Étapes
+## 1. Installer la nouvelle application
 
-1. Cloner le dépôt à l'emplacement définitif (par exemple `/opt/intranet`), avec l'utilisateur système qui fera tourner le service.
+1. Cloner le dépôt à son emplacement définitif (par exemple `/opt/intranet`), avec l'utilisateur système qui fera tourner le service.
 
 2. Créer le fichier de configuration et le remplir :
 
@@ -17,7 +22,7 @@
    cp installation/config_installation.yaml.sample installation/config_installation.yaml
    ```
 
-   Ce fichier contient les mots de passe, clés, noms de serveur et proxy. Il est ignoré par git. C'est la seule source de configuration : le back le lit à chaque démarrage, le front au moment du build. Il doit être lisible par l'utilisateur système du service.
+   Ce fichier contient les mots de passe, les clés, les noms de serveur et le proxy. Il est ignoré par git. C'est la seule source de configuration : le back le lit à chaque démarrage et le front au moment du build. Il doit être lisible par l'utilisateur système du service.
 
 3. Lancer l'installation, **sans sudo** :
 
@@ -25,9 +30,91 @@
    ./installation/install.sh
    ```
 
-   Le script installe les dépendances du back et du front, crée la base si `create_db: true`, applique les migrations et construit le front.
+   Le script installe les dépendances du back et du front. Il crée la base si `create_db: true`, applique les migrations et construit le front. Sur une base vide, les migrations qui convertissaient des données existantes (Markdown → HTML, limite des révisions) ne trouvent rien à convertir. C'est normal : l'import de l'étape 2 fait lui-même ces conversions.
 
-4. Installer le service systemd et la configuration nginx avec les commandes `sudo` affichées à la fin du script.
+4. Ne pas encore installer le service ni nginx. Il faut d'abord importer le contenu (étape 2), puis l'ouvrir aux utilisateurs (étape 3).
+
+## 2. Reprendre le contenu de l'ancien intranet
+
+### Ce qui est repris
+
+| Ancien intranet (fichiers) | Nouvelle base / disque |
+|---|---|
+| `pages/<slug>/current.md`, `current.htm` | table `page` (contenu converti en HTML, titre tiré du premier titre) |
+| `pages/<slug>/rev_*.md` | table `page_revision`, seulement les 5 plus récentes |
+| `pages/last_updates.json` | « Dernières mises à jour » de l'accueil |
+| `breves/<depot>/breves.json` | table `breve` |
+| `static/menu.json` | menu `principal` |
+| `static/upload/` | copié tel quel dans `backend/static/upload/`. Les fichiers de `static/upload/<slug>/` sont rattachés à leur page (table `page_fichier`). |
+
+Pendant la conversion, les liens vers `intranet.pnc.int` et `intra.cevennes-parcnational.net` deviennent relatifs. Il arrive que l'ancienne application ait écrit `<AuthUser …>` à la place du nom de l'auteur : ces auteurs sont importés vides. Les pages sans créateur n'apparaissent dans « Mes pages » de personne, et seul un administrateur peut les supprimer.
+
+Aucune donnée n'est reprise pour les capsules informatives (à saisir ensuite sur `/capsules`) ni pour les sessions : chacun devra se reconnecter.
+
+### Répétition (recommandée)
+
+La même procédure peut être jouée autant de fois que nécessaire avant le jour J, avec une copie du contenu de production. `--remplacer` vide alors les données de l'essai précédent. La répétition permet de vérifier le bilan de l'import et de parcourir le nouveau site sans toucher à l'ancien.
+
+### Le jour de la bascule
+
+Dans les commandes ci-dessous, `ancien-serveur:/chemin/old_intranet` désigne le dossier de l'ancienne application en production, c'est-à-dire celui qui contient `pages/`, `breves/` et `static/`. `/opt/intranet` est le dossier d'installation.
+
+1. **Geler l'ancien intranet.** Prévenir les rédacteurs : toute modification faite après la copie sera perdue.
+
+2. **Copier le contenu** sur le nouveau serveur :
+
+   ```bash
+   mkdir -p /opt/intranet/reprise
+   rsync -a ancien-serveur:/chemin/old_intranet/pages/          /opt/intranet/reprise/pages/
+   rsync -a ancien-serveur:/chemin/old_intranet/breves/         /opt/intranet/reprise/breves/
+   mkdir -p /opt/intranet/reprise/static
+   rsync -a ancien-serveur:/chemin/old_intranet/static/menu.json /opt/intranet/reprise/static/menu.json
+   rsync -a ancien-serveur:/chemin/old_intranet/static/upload/  /opt/intranet/backend/static/upload/
+   ```
+
+   Les fichiers téléversés doivent être en place **avant** l'import, puisque c'est l'import qui les rattache aux pages. Ils doivent appartenir à l'utilisateur du service (pour l'ajout et la suppression de fichiers depuis le site), et nginx doit pouvoir les lire.
+
+3. **Faire un essai à blanc.** Le script lit et contrôle tout, affiche le bilan et n'enregistre rien :
+
+   ```bash
+   cd /opt/intranet/backend
+   venv/bin/python import_ancien_contenu.py --source /opt/intranet/reprise --simulation
+   ```
+
+4. **Importer** :
+
+   ```bash
+   venv/bin/python import_ancien_contenu.py --source /opt/intranet/reprise
+   ```
+
+   L'import se fait en une seule transaction : en cas d'erreur, rien n'est enregistré. Si la base contient déjà des pages ou des brèves (une répétition, par exemple), le script refuse de continuer. Il faut alors ajouter `--remplacer`, qui **vide** les tables `page`, `page_revision`, `page_fichier`, `breve` et le menu `principal` avant de réimporter.
+
+5. **Fichiers copiés après coup.** Si des fichiers sont recopiés plus tard (par un nouveau `rsync` de `static/upload/`), cette commande rattache seulement les nouveaux fichiers aux pages, sans rien modifier d'autre. Elle peut être relancée sans risque :
+
+   ```bash
+   venv/bin/python import_ancien_contenu.py --fichiers
+   ```
+
+## 3. Mettre en service
+
+1. Installer le service systemd et la configuration nginx, avec les commandes `sudo` affichées à la fin de `install.sh`.
+2. Faire pointer le nom de domaine (ou le reverse proxy en amont) vers le nouveau serveur.
+3. Vérifier :
+   - la connexion LDAP, et Échange si `oidc_discovery_url` est renseigné ;
+   - quelques pages, avec leurs images et leurs fichiers joints ;
+   - les brèves de chaque dépôt ;
+   - la recherche ;
+   - l'annuaire, si `annuaire_db_name` est renseigné ;
+   - l'édition d'une page.
+4. Saisir les capsules informatives sur `/capsules` (administrateurs).
+
+Les adresses de pages (`/<slug>`) et de brèves (`/breves/<depot>`) restent les mêmes : les favoris continuent de fonctionner. D'autres adresses de l'ancien intranet n'existent plus : `/edit/…`, `/breves/edit/…`, `/breves/histo/…`, `/outils/agendas`, `/static/menu_edit.htm`. L'édition passe désormais par `/edition/…`.
+
+## 4. Retour en arrière et nettoyage
+
+L'import ne modifie pas l'ancien intranet. Tant qu'il n'est pas supprimé, revenir en arrière consiste à rediriger le domaine vers l'ancien serveur, puis à le dégeler. Les modifications faites entre-temps sur le nouveau site seraient alors perdues.
+
+Garder l'ancien serveur, ainsi que le dossier `reprise/`, quelques semaines. Ensuite seulement, supprimer `old_intranet/` du dépôt et `reprise/` du serveur.
 
 ## Mise à jour
 
