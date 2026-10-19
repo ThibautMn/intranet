@@ -5,6 +5,7 @@ import api from '@/core/api'
 import { useChargement } from '@/core/chargement'
 import { formatJour } from '@/core/dates'
 import EtatChargement from '@/components/EtatChargement.vue'
+import BoutonModifierPage from './BoutonModifierPage.vue'
 
 const pages = ref([])
 const { etat, charge } = useChargement()
@@ -43,16 +44,7 @@ onMounted(() => charge(async () => {
           <template #body="{ data }">{{ formatJour(data.date_modification) }}</template>
         </Column>
         <Column header="" class="print-hidden">
-          <template #body="{ data }">
-            <Button
-              as="router-link"
-              v-tooltip.left="'Modifier cette page'"
-              text rounded
-              icon="pi pi-pencil"
-              aria-label="Modifier cette page"
-              :to="{ name: 'edition-page', params: { slug: data.slug } }"
-            />
-          </template>
+          <template #body="{ data }"><BoutonModifierPage :slug="data.slug" /></template>
         </Column>
       </DataTable>
     </EtatChargement>

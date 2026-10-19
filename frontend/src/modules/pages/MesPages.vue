@@ -5,15 +5,40 @@ import api from '@/core/api'
 import { useChargement } from '@/core/chargement'
 import { formatJour } from '@/core/dates'
 import EtatChargement from '@/components/EtatChargement.vue'
+import BoutonModifierPage from './BoutonModifierPage.vue'
 
-const creees = ref([])
-const modifiees = ref([])
+// Les deux listes ne diffèrent que par leurs textes et leurs colonnes de date ;
+// la première date sert de tri par défaut (plus récente en tête).
+const LISTES = [
+  {
+    cle: 'creees',
+    icone: 'pi pi-file-plus',
+    titre: "Pages que j'ai créées",
+    vide: "Vous n'avez encore créé aucune page.",
+    dates: [
+      { champ: 'date_creation', entete: 'Créée le' },
+      { champ: 'date_modification', entete: 'Modifiée le' }
+    ]
+  },
+  {
+    cle: 'modifiees',
+    icone: 'pi pi-pencil',
+    titre: "Pages que j'ai modifiées",
+    note: `Seules les cinq dernières versions de chaque page sont conservées :
+      une modification plus ancienne n'apparaît pas ici.`,
+    vide: 'Aucune page modifiée.',
+    dates: [
+      { champ: 'date_ma_modification', entete: 'Ma dernière modification' },
+      { champ: 'date_modification', entete: 'Dernière modification' }
+    ]
+  }
+]
+
+const pages = ref({ creees: [], modifiees: [] })
 const { etat, charge } = useChargement()
 
 onMounted(() => charge(async () => {
-  const data = (await api.get('/pages/mes-pages')).data
-  creees.value = data.creees
-  modifiees.value = data.modifiees
+  pages.value = (await api.get('/pages/mes-pages')).data
 }))
 </script>
 
@@ -28,79 +53,36 @@ onMounted(() => charge(async () => {
         (la liste des dernières mises à jour ne compte pas).
       </p>
 
-      <h2 class="titre-section"><i class="pi pi-file-plus" aria-hidden="true" /> Pages que j'ai créées ({{ creees.length }})</h2>
-      <Message v-if="!creees.length" severity="info" :closable="false">
-        Vous n'avez encore créé aucune page.
-      </Message>
-      <DataTable v-else :value="creees" data-key="id" sort-field="date_creation" :sort-order="-1" striped-rows>
-        <Column field="titre" header="Page" sortable>
-          <template #body="{ data }">
-            <router-link :to="{ name: 'page', params: { slug: data.slug } }">{{ data.titre }}</router-link>
-            <Tag
-              v-if="data.orpheline"
-              v-tooltip.top="'Aucun lien de l\'intranet (autres pages, brèves, menu) ne mène à cette page'"
-              class="orpheline" severity="warn" icon="pi pi-link" value="orpheline"
-            />
-          </template>
-        </Column>
-        <Column field="date_creation" header="Créée le" sortable>
-          <template #body="{ data }">{{ formatJour(data.date_creation) }}</template>
-        </Column>
-        <Column field="date_modification" header="Modifiée le" sortable>
-          <template #body="{ data }">{{ formatJour(data.date_modification) }}</template>
-        </Column>
-        <Column header="" class="print-hidden">
-          <template #body="{ data }">
-            <Button
-              as="router-link"
-              v-tooltip.left="'Modifier cette page'"
-              text rounded
-              icon="pi pi-pencil"
-              aria-label="Modifier cette page"
-              :to="{ name: 'edition-page', params: { slug: data.slug } }"
-            />
-          </template>
-        </Column>
-      </DataTable>
-
-      <h2 class="titre-section"><i class="pi pi-pencil" aria-hidden="true" /> Pages que j'ai modifiées ({{ modifiees.length }})</h2>
-      <p class="discret">
-        Seules les cinq dernières versions de chaque page sont conservées :
-        une modification plus ancienne n'apparaît pas ici.
-      </p>
-      <Message v-if="!modifiees.length" severity="info" :closable="false">
-        Aucune page modifiée.
-      </Message>
-      <DataTable v-else :value="modifiees" data-key="id" sort-field="date_ma_modification" :sort-order="-1" striped-rows>
-        <Column field="titre" header="Page" sortable>
-          <template #body="{ data }">
-            <router-link :to="{ name: 'page', params: { slug: data.slug } }">{{ data.titre }}</router-link>
-            <Tag
-              v-if="data.orpheline"
-              v-tooltip.top="'Aucun lien de l\'intranet (autres pages, brèves, menu) ne mène à cette page'"
-              class="orpheline" severity="warn" icon="pi pi-link" value="orpheline"
-            />
-          </template>
-        </Column>
-        <Column field="date_ma_modification" header="Ma dernière modification" sortable>
-          <template #body="{ data }">{{ formatJour(data.date_ma_modification) }}</template>
-        </Column>
-        <Column field="date_modification" header="Dernière modification" sortable>
-          <template #body="{ data }">{{ formatJour(data.date_modification) }}</template>
-        </Column>
-        <Column header="" class="print-hidden">
-          <template #body="{ data }">
-            <Button
-              as="router-link"
-              v-tooltip.left="'Modifier cette page'"
-              text rounded
-              icon="pi pi-pencil"
-              aria-label="Modifier cette page"
-              :to="{ name: 'edition-page', params: { slug: data.slug } }"
-            />
-          </template>
-        </Column>
-      </DataTable>
+      <template v-for="liste in LISTES" :key="liste.cle">
+        <h2 class="titre-section">
+          <i :class="liste.icone" aria-hidden="true" /> {{ liste.titre }} ({{ pages[liste.cle].length }})
+        </h2>
+        <p v-if="liste.note" class="discret">{{ liste.note }}</p>
+        <Message v-if="!pages[liste.cle].length" severity="info" :closable="false">
+          {{ liste.vide }}
+        </Message>
+        <DataTable
+          v-else :value="pages[liste.cle]" data-key="id"
+          :sort-field="liste.dates[0].champ" :sort-order="-1" striped-rows
+        >
+          <Column field="titre" header="Page" sortable>
+            <template #body="{ data }">
+              <router-link :to="{ name: 'page', params: { slug: data.slug } }">{{ data.titre }}</router-link>
+              <Tag
+                v-if="data.orpheline"
+                v-tooltip.top="'Aucun lien de l\'intranet (autres pages, brèves, menu) ne mène à cette page'"
+                class="orpheline" severity="warn" icon="pi pi-link" value="orpheline"
+              />
+            </template>
+          </Column>
+          <Column v-for="date in liste.dates" :key="date.champ" :field="date.champ" :header="date.entete" sortable>
+            <template #body="{ data }">{{ formatJour(data[date.champ]) }}</template>
+          </Column>
+          <Column header="" class="print-hidden">
+            <template #body="{ data }"><BoutonModifierPage :slug="data.slug" /></template>
+          </Column>
+        </DataTable>
+      </template>
     </EtatChargement>
   </section>
 </template>
