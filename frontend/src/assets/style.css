@@ -242,6 +242,15 @@ mark {
   margin-left: auto;
 }
 
+/* libellés et boutons agrandis, pour les yeux qui fatiguent */
+.edition .champ > label {
+  font-size: 1.2rem;
+}
+
+.edition .actions .p-button-secondary {
+  color: var(--p-text-color);
+}
+
 @media (max-width: 900px) {
   .main-container {
     flex-direction: column-reverse;

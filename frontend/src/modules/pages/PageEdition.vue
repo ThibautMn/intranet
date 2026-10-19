@@ -333,17 +333,8 @@ function supprimeFichier (fichier) {
 </template>
 
 <style scoped>
-/* libellés et boutons agrandis, pour les yeux qui fatiguent */
-.champ > label {
-  font-size: 1.2rem;
-}
-
 #nouveau-slug {
   max-width: 30rem;
-}
-
-.actions .p-button-secondary {
-  color: var(--p-text-color);
 }
 
 section {

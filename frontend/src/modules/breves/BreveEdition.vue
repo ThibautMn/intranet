@@ -119,14 +119,3 @@ function archive () {
     </div>
   </form>
 </template>
-
-<style scoped>
-/* libellés et boutons agrandis, pour les yeux qui fatiguent */
-.champ > label {
-  font-size: 1.2rem;
-}
-
-.actions .p-button-secondary {
-  color: var(--p-text-color);
-}
-</style>

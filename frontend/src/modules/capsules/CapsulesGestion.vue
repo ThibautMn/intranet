@@ -425,10 +425,9 @@ async function enregistre () {
   gap: 1.1rem;
 }
 
+/* l'espacement vient du gap de .formulaire */
 .champ {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
+  margin-bottom: 0;
 }
 
 .ligne {
