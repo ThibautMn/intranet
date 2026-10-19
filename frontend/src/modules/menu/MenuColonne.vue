@@ -2,6 +2,8 @@
 import { ref } from 'vue'
 
 import { useConfirmeSuppression } from '@/core/confirmation'
+import { deplaceDans } from '@/core/listes'
+import BoutonsOrdre from '@/components/BoutonsOrdre.vue'
 import ChoixIcone from './ChoixIcone.vue'
 
 // Éditeur d'une liste d'éléments de menu. Un groupe contient des colonnes,
@@ -34,13 +36,6 @@ function retire (index) {
   elements.value.splice(index, 1)
 }
 
-function deplace (index, sens) {
-  const cible = index + sens
-  if (cible < 0 || cible >= elements.value.length) return
-  const [element] = elements.value.splice(index, 1)
-  elements.value.splice(cible, 0, element)
-}
-
 function retireColonne (groupe, index) {
   const colonne = groupe.columns[index]
   const retireLa = () => groupe.columns.splice(groupe.columns.indexOf(colonne), 1)
@@ -69,11 +64,10 @@ function retireColonne (groupe, index) {
             @click="basculeDetails(element)"
           />
         </template>
-        <span class="boutons">
-          <Button v-tooltip.top="'Monter'" icon="pi pi-arrow-up" severity="secondary" text rounded size="small" aria-label="Monter" :disabled="index === 0" @click="deplace(index, -1)" />
-          <Button v-tooltip.top="'Descendre'" icon="pi pi-arrow-down" severity="secondary" text rounded size="small" aria-label="Descendre" :disabled="index === elements.length - 1" @click="deplace(index, 1)" />
-          <Button v-tooltip.top="'Supprimer'" icon="pi pi-trash" severity="danger" text rounded size="small" aria-label="Supprimer" @click="retire(index)" />
-        </span>
+        <BoutonsOrdre
+          :premier="index === 0" :dernier="index === elements.length - 1"
+          @monter="deplaceDans(elements, index, -1)" @descendre="deplaceDans(elements, index, 1)" @supprimer="retire(index)"
+        />
       </div>
 
       <div v-if="element.type === 'link' && detailsVisibles(element)" class="ligne details-lien">
@@ -158,10 +152,6 @@ function retireColonne (groupe, index) {
   gap: 0.4rem;
   align-items: center;
   white-space: nowrap;
-}
-
-.boutons {
-  display: flex;
 }
 
 details {

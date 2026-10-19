@@ -8,6 +8,8 @@ import ToggleSwitch from 'primevue/toggleswitch'
 
 import api from '@/core/api'
 import { useConfirmeSuppression } from '@/core/confirmation'
+import { deplaceDans } from '@/core/listes'
+import BoutonsOrdre from '@/components/BoutonsOrdre.vue'
 import ContenuMd from '@/components/ContenuMd.vue'
 import EditeurHtml from '@/components/EditeurHtml.vue'
 
@@ -124,7 +126,7 @@ onMounted(() => Promise.all([charge(), chargeGroupes()]))
 // déplace une capsule d'un cran ; le niveau est alors renuméroté 1, 2, 3…
 async function deplace (niveau, index, sens) {
   const ids = parNiveau.value[niveau].map((capsule) => capsule.id)
-  ;[ids[index], ids[index + sens]] = [ids[index + sens], ids[index]]
+  deplaceDans(ids, index, sens)
   try {
     const { data } = await api.post('/capsules/ordre', { niveau, ids })
     capsules.value = capsules.value.filter((capsule) => capsule.niveau !== niveau).concat(data.capsules)
@@ -228,17 +230,13 @@ async function enregistre () {
 
         <ol class="liste">
           <li v-for="(capsule, index) in parNiveau[valeur]" :key="capsule.id" class="capsule" :class="{ inactive: !capsule.active }">
-            <div class="ordre">
-              <Button
-                v-tooltip.left="'Monter'" icon="pi pi-arrow-up" text rounded severity="secondary"
-                aria-label="Monter" :disabled="index === 0" @click="deplace(valeur, index, -1)"
-              />
+            <BoutonsOrdre
+              class="ordre" grand
+              :premier="index === 0" :dernier="index === parNiveau[valeur].length - 1"
+              @monter="deplace(valeur, index, -1)" @descendre="deplace(valeur, index, 1)"
+            >
               <span class="position" :title="'Position ' + capsule.position">{{ index + 1 }}</span>
-              <Button
-                v-tooltip.left="'Descendre'" icon="pi pi-arrow-down" text rounded severity="secondary"
-                aria-label="Descendre" :disabled="index === parNiveau[valeur].length - 1" @click="deplace(valeur, index, 1)"
-              />
-            </div>
+            </BoutonsOrdre>
             <div class="corps">
               <h3>{{ capsule.titre || 'Le saviez-vous ?' }}<span v-if="!capsule.titre" class="discret"> (sans titre)</span></h3>
               <p class="etiquettes">
@@ -382,9 +380,7 @@ async function enregistre () {
 }
 
 .ordre {
-  display: flex;
   flex-direction: column;
-  align-items: center;
 }
 
 .position {

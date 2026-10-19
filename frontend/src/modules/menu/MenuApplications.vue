@@ -1,4 +1,6 @@
 <script setup>
+import { deplaceDans } from '@/core/listes'
+import BoutonsOrdre from '@/components/BoutonsOrdre.vue'
 import ChoixIcone from './ChoixIcone.vue'
 
 // Éditeur des liens du groupe « Applications internes » (bande de l'accueil).
@@ -17,12 +19,7 @@ function retire (colonne, index) {
 // déplace d'un cran ; aux extrémités d'une colonne, passe à la colonne voisine
 function deplace (j, index, sens) {
   const colonne = colonnes.value[j]
-  const cible = index + sens
-  if (cible >= 0 && cible < colonne.length) {
-    const [lien] = colonne.splice(index, 1)
-    colonne.splice(cible, 0, lien)
-    return
-  }
+  if (deplaceDans(colonne, index, sens)) return
   const voisine = colonnes.value[j + sens]
   if (!voisine) return
   const [lien] = colonne.splice(index, 1)
@@ -67,11 +64,10 @@ function dernier (j, index) {
               aria-label="Adresse de la notice"
             />
           </div>
-          <span class="boutons">
-            <Button v-tooltip.top="'Monter'" icon="pi pi-arrow-up" severity="secondary" text rounded size="small" aria-label="Monter" :disabled="premier(j, index)" @click="deplace(j, index, -1)" />
-            <Button v-tooltip.top="'Descendre'" icon="pi pi-arrow-down" severity="secondary" text rounded size="small" aria-label="Descendre" :disabled="dernier(j, index)" @click="deplace(j, index, 1)" />
-            <Button v-tooltip.top="'Supprimer'" icon="pi pi-trash" severity="danger" text rounded size="small" aria-label="Supprimer" @click="retire(colonne, index)" />
-          </span>
+          <BoutonsOrdre
+            :premier="premier(j, index)" :dernier="dernier(j, index)"
+            @monter="deplace(j, index, -1)" @descendre="deplace(j, index, 1)" @supprimer="retire(colonne, index)"
+          />
         </li>
       </template>
     </ul>
@@ -148,10 +144,6 @@ ul {
   gap: 0.4rem;
   align-items: center;
   white-space: nowrap;
-}
-
-.boutons {
-  display: flex;
 }
 
 @media (max-width: 900px) {
