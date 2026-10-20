@@ -48,6 +48,13 @@ CHAMPS_CSV = {
     ],
 }
 
+# chargement des sous-types et des rattachements, pour sérialiser des entités complètes
+CHARGEMENT_COMPLET = (
+    selectin_polymorphic(Entite, [Commune, Correspondant, Entreprise]),
+    selectinload(Entite.parents),
+    selectinload(Entite.relations),
+)
+
 
 @routes.before_request
 def _annuaire_actif():
@@ -102,6 +109,11 @@ def _fichier(contenu, mimetype, nom):
         headers={"Content-Disposition": 'attachment; filename="%s"' % nom})
 
 
+def _libelle(entite):
+    """{id, label, fonction} d'une entité (fonction : correspondants seulement)"""
+    return {"id": entite.id, "label": entite.label, "fonction": getattr(entite, "fonction", None)}
+
+
 def _membres(classe, parents):
     """
     Entités de `classe` rattachées à tous les groupes `parents`
@@ -110,11 +122,7 @@ def _membres(classe, parents):
         db.select(classe)
         .where(*[classe.parents.contains(p) for p in parents])
         .order_by(Entite.type_entite, Entite.label, Entite.id)
-        .options(
-            selectin_polymorphic(Entite, [Commune, Correspondant, Entreprise]),
-            selectinload(Entite.parents),
-            selectinload(Entite.relations),
-        )).unique().all()
+        .options(*CHARGEMENT_COMPLET)).unique().all()
 
 
 @routes.route("/config", methods=["GET"])
@@ -149,10 +157,7 @@ def get_entites_nom(nom):
         .where(db.func.unaccent(classe.label).ilike(db.func.unaccent(motif)))
         .order_by(classe.label)
         .limit(50)).all()
-    return [
-        {"id": e.id, "label": e.label, "fonction": getattr(e, "fonction", None)}
-        for e in entites
-    ]
+    return [_libelle(e) for e in entites]
 
 
 @routes.route("/lib_entites", methods=["GET"])
@@ -165,10 +170,7 @@ def get_lib_entites():
     """
     ids = request.args.getlist("params", type=int)
     entites = db.session.scalars(db.select(Entite).where(Entite.id.in_(ids))).all()
-    return [
-        {"id": e.id, "label": e.label, "fonction": getattr(e, "fonction", None)}
-        for e in entites
-    ]
+    return [_libelle(e) for e in entites]
 
 
 @routes.route("/entites", methods=["GET"])
@@ -192,11 +194,7 @@ def get_entites():
     parents = db.session.scalars(
         db.select(Entite)
         .where(Entite.id.in_(ids))
-        .options(
-            selectin_polymorphic(Entite, [Commune, Correspondant, Entreprise]),
-            selectinload(Entite.parents),
-            selectinload(Entite.relations),
-        )).all()
+        .options(*CHARGEMENT_COMPLET)).all()
 
     if format_ in ("csv", "vcard"):
         type_nom = request.args.get("type", "correspondant")
