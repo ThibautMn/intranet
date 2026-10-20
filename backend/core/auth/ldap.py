@@ -33,6 +33,29 @@ def ldap_connect(login, passwd):
     raise InvalidAuthError
 
 
+def _connexion_service():
+    """
+    Connexion au LDAP avec le compte de service (LDAPException si elle est
+    refusée : c'est une erreur de configuration, pas un refus d'accès)
+    """
+    try:
+        return ldap_connect(config.LDAP_USER, config.LDAP_PASS)
+    except InvalidAuthError as err:
+        raise LDAPException("connexion du compte de service LDAP refusée") from err
+
+
+def _cherche(ldap_cnx, attribut, valeur):
+    """
+    Recherche les utilisateurs dont l'attribut vaut la valeur donnée et
+    renvoie les entrées trouvées
+    """
+    ldap_cnx.search(
+        config.LDAP_BASE_PATH,
+        "(%s=%s)" % (attribut, escape_filter_chars(valeur)),
+        attributes=USER_ATTRIBUTES)
+    return ldap_cnx.entries
+
+
 def check_user_login(login, passwd):
     """
     Vérifie les identifiants sur le serveur LDAP et renvoie un objet AuthUser
@@ -42,14 +65,10 @@ def check_user_login(login, passwd):
     # configuration, il serait accepté comme connexion anonyme
     if not login or not passwd:
         raise InvalidAuthError
-    ldap_cnx = ldap_connect(login, passwd)
-    ldap_cnx.search(
-        config.LDAP_BASE_PATH,
-        "(sAMAccountName=%s)" % escape_filter_chars(login),
-        attributes=USER_ATTRIBUTES)
-    if not ldap_cnx.entries:
+    entries = _cherche(ldap_connect(login, passwd), "sAMAccountName", login)
+    if not entries:
         raise InvalidAuthError
-    return _auth_user(ldap_cnx.entries[0])
+    return _auth_user(entries[0])
 
 
 def find_user(login, email=None):
@@ -59,23 +78,13 @@ def find_user(login, email=None):
     AuthUser (None si introuvable). Utilisé par la connexion OpenID, où
     l'identité est déjà prouvée par le fournisseur.
     """
-    try:
-        ldap_cnx = ldap_connect(config.LDAP_USER, config.LDAP_PASS)
-    except InvalidAuthError as err:
-        # erreur de configuration (compte de service), pas un refus d'accès
-        raise LDAPException("connexion du compte de service LDAP refusée") from err
-    ldap_cnx.search(
-        config.LDAP_BASE_PATH,
-        "(sAMAccountName=%s)" % escape_filter_chars(login),
-        attributes=USER_ATTRIBUTES)
-    if len(ldap_cnx.entries) != 1 and email:
-        ldap_cnx.search(
-            config.LDAP_BASE_PATH,
-            "(mail=%s)" % escape_filter_chars(email),
-            attributes=USER_ATTRIBUTES)
-    if len(ldap_cnx.entries) != 1:
+    ldap_cnx = _connexion_service()
+    entries = _cherche(ldap_cnx, "sAMAccountName", login)
+    if len(entries) != 1 and email:
+        entries = _cherche(ldap_cnx, "mail", email)
+    if len(entries) != 1:
         return None
-    return _auth_user(ldap_cnx.entries[0])
+    return _auth_user(entries[0])
 
 
 def _values(entry, attribute):
@@ -105,11 +114,7 @@ def list_groups():
     Groupes de l'annuaire (lus avec le compte de service), triés par nom :
     [{"nom": str, "membres": int (membres directs)}]
     """
-    try:
-        ldap_cnx = ldap_connect(config.LDAP_USER, config.LDAP_PASS)
-    except InvalidAuthError as err:
-        raise LDAPException("connexion du compte de service LDAP refusée") from err
-    entries = ldap_cnx.extend.standard.paged_search(
+    entries = _connexion_service().extend.standard.paged_search(
         config.LDAP_BASE_PATH,
         "(objectClass=group)",
         attributes=["cn", "member"],
