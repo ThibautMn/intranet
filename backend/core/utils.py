@@ -30,19 +30,19 @@ def register_module(prefix, blueprint):
     registered_modules[prefix] = blueprint
 
 
-def dossier_televersement(*dossier):
+def dossier_upload(*parties):
     """
-    Chemin sur disque de `<UPLOAD_DIR>/<dossier…>`.
+    Chemin sur disque de `<UPLOAD_DIR>/<parties…>`.
     """
-    return os.path.join(current_app.root_path, config.UPLOAD_DIR, *dossier)
+    return os.path.join(current_app.root_path, config.UPLOAD_DIR, *parties)
 
 
-def url_televersement(*chemin):
+def url_upload(*parties):
     """
-    Adresse publique d'un fichier ou dossier de `<UPLOAD_DIR>` :
-    url_televersement("accueil", "plan.pdf") → "/static/upload/accueil/plan.pdf".
+    Adresse publique de `<UPLOAD_DIR>/<parties…>` :
+    url_upload("accueil", "plan.pdf") → "/static/upload/accueil/plan.pdf".
     """
-    return "/".join(("", config.UPLOAD_DIR) + chemin)
+    return "/".join(("", config.UPLOAD_DIR) + parties)
 
 
 RE_IMAGE = re.compile(r"\.(png|jpe?g|gif|webp|svg)$", re.IGNORECASE)
@@ -61,7 +61,7 @@ def enregistre_image(envoi, *dossier):
     if not RE_IMAGE.search(nom):
         return None
     nom = "%s_%s" % (uuid.uuid4().hex[:8], nom)
-    chemin = dossier_televersement(*dossier)
+    chemin = dossier_upload(*dossier)
     os.makedirs(chemin, exist_ok=True)
     envoi.save(os.path.join(chemin, nom))
-    return {"nom": nom, "url": url_televersement(*dossier, nom)}
+    return {"nom": nom, "url": url_upload(*dossier, nom)}

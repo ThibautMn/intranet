@@ -5,6 +5,7 @@ mapping pages
 from sqlalchemy.dialects.postgresql import TSVECTOR
 
 from server import db
+from core.utils import url_upload
 
 # nombre de révisions conservées par page : les plus anciennes sont supprimées
 MAX_REVISIONS = 5
@@ -129,6 +130,10 @@ class PageFichier(db.Model):
     auteur = db.Column(db.Unicode(150))
 
     page = db.relationship("Page", back_populates="fichiers")
+
+    @property
+    def url(self):
+        return url_upload(self.page.slug, self.nom)
 
     __table_args__ = (
         db.UniqueConstraint("page_id", "nom", name="uq_page_fichier_page_id_nom"),
