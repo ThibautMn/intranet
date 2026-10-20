@@ -27,13 +27,15 @@ def normalise(contenu):
     return contenu.replace("\r\n", "\n").rstrip() + "\n"
 
 
-def texte(html):
+def texte(html, balises=""):
     """
-    Texte d'un fragment HTML de ligne (intérieur d'un titre), sans balises,
-    espaces réduits.
+    Texte d'un fragment HTML, sans balises, espaces réduits. Les balises sont
+    remplacées par `balises` : rien par défaut, ce qui convient à un fragment
+    de ligne (intérieur d'un titre) ; une espace pour un contenu fait de blocs,
+    dont les mots ne doivent pas se coller.
     """
     brut = re.sub(r"<br\s*/?>", " ", html or "", flags=re.I)
-    brut = unescape(RE_BALISE.sub("", brut)).replace("\xa0", " ")
+    brut = unescape(RE_BALISE.sub(balises, brut)).replace("\xa0", " ")
     return re.sub(r"\s+", " ", brut).strip()
 
 

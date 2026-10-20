@@ -2,12 +2,12 @@
 routes recherche plein texte
 """
 
-import re
-from html import escape, unescape
+from html import escape
 
 from flask import Blueprint, request
 
 from server import db
+from core.contenu import texte
 from core.recherche import CONFIG
 from core.utils import register_module
 from modules.breves.models import Breve
@@ -35,15 +35,13 @@ def _recherche(modele, requete, *colonnes, filtre=db.true()):
         .limit(LIMITE)).all()
 
 
-def _extrait(texte):
+def _extrait(html):
     """
     Extrait sûr à insérer dans une page : il est tiré du contenu HTML, dont
     les balises sont retirées ; le texte est échappé et seuls les mots trouvés
     sont balisés.
     """
-    texte = unescape(re.sub(r"<[^>]*>", " ", texte)).replace("\xa0", " ")
-    texte = re.sub(r"\s+", " ", texte).strip()
-    return escape(texte).replace(DEBUT, "<mark>").replace(FIN, "</mark>")
+    return escape(texte(html, " ")).replace(DEBUT, "<mark>").replace(FIN, "</mark>")
 
 
 @routes.route("/", methods=["GET"])
