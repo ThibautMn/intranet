@@ -26,10 +26,15 @@ class Page(Recherchable, db.Model):
     contenu = db.Column(db.UnicodeText, nullable=False, server_default="")
     date_creation = db.Column(
         db.DateTime(timezone=True), nullable=False, server_default=db.func.now())
+    # auteurs : nom affiché, et login LDAP qui seul fait foi pour les droits
+    # (un nom peut changer ou être porté par deux agents). Login vide : auteur
+    # inconnu ou absent de l'annuaire (pages importées).
     auteur_creation = db.Column(db.Unicode(150))
+    login_creation = db.Column(db.Unicode(100))
     date_modification = db.Column(
         db.DateTime(timezone=True), nullable=False, server_default=db.func.now())
     auteur_modification = db.Column(db.Unicode(150))
+    login_modification = db.Column(db.Unicode(100))
     # un autre utilisateur que l'auteur de la création a enregistré une version
     # ou joint un fichier : seul un administrateur peut alors supprimer la page
     # (les révisions étant limitées à MAX_REVISIONS, elles ne suffisent pas à
@@ -59,11 +64,11 @@ class Page(Recherchable, db.Model):
         self.revisions.sort(key=lambda rev: rev.date, reverse=True)
         del self.revisions[MAX_REVISIONS:]
 
-    def note_contribution(self, nom):
+    def note_contribution(self, user):
         """
         Retient qu'un utilisateur a modifié la page (version ou fichier).
         """
-        if nom != self.auteur_creation:
+        if user.login != self.login_creation:
             self.modifiee_par_autres = True
 
     def supprimable_par(self, user):
@@ -73,8 +78,8 @@ class Page(Recherchable, db.Model):
         modifiée.
         """
         return user.is_admin or (
-            self.auteur_creation is not None
-            and self.auteur_creation == user.name
+            self.login_creation is not None
+            and self.login_creation == user.login
             and not self.modifiee_par_autres)
 
 
@@ -94,6 +99,7 @@ class PageRevision(db.Model):
     date = db.Column(
         db.DateTime(timezone=True), nullable=False, server_default=db.func.now())
     auteur = db.Column(db.Unicode(150))
+    login = db.Column(db.Unicode(100))
 
     page = db.relationship("Page", back_populates="revisions")
 

@@ -83,6 +83,21 @@ def find_user(login):
     return _auth_user(entries[0])
 
 
+def logins_par_nom(noms):
+    """
+    Login (sAMAccountName) de chaque nom (cn) qui ne désigne qu'un seul
+    compte de l'annuaire, lus avec le compte de service : {nom: login}. Les
+    noms introuvables ou ambigus sont absents du résultat.
+    """
+    ldap_cnx = _connexion_service()
+    logins = {}
+    for nom in noms:
+        entries = _cherche(ldap_cnx, "cn", nom)
+        if len(entries) == 1:
+            logins[nom] = str(entries[0].sAMAccountName)
+    return logins
+
+
 def _values(entry, attribute):
     """
     Valeurs non vides d'un attribut d'une entrée LDAP ([] s'il est absent)

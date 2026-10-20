@@ -14,6 +14,8 @@ class PageRevisionSchema(ContenuSchema):
     class Meta:
         model = PageRevision
         include_fk = True
+        # logins : droits seulement, jamais publiés (lecture des pages ouverte à tous)
+        exclude = ("login",)
         dump_only = ("id", "date")
 
 
@@ -32,7 +34,7 @@ class PageSchema(ContenuSchema):
     """
     class Meta:
         model = Page
-        exclude = ("recherche",)
+        exclude = ("recherche", "login_creation", "login_modification")
         dump_only = (
             "id", "date_creation", "date_modification", "date_signalement",
             "modifiee_par_autres")

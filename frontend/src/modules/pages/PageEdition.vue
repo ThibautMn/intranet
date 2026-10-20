@@ -9,7 +9,6 @@ import { useConfirmeSuppression } from '@/core/confirmation'
 import { formatJourHeure } from '@/core/dates'
 import { titreOnglet } from '@/core/onglet'
 import { adressePage } from './pages'
-import { useAuthStore } from '@/store/auth'
 import EditeurHtml from '@/components/EditeurHtml.vue'
 import EtatChargement from '@/components/EtatChargement.vue'
 
@@ -21,7 +20,6 @@ const props = defineProps({
 // mêmes règles que le back (modules/pages/routes.py)
 const RE_SLUG = /^[A-Za-z0-9_-]{1,100}$/
 
-const auth = useAuthStore()
 const router = useRouter()
 const confirmeSuppression = useConfirmeSuppression()
 const toast = useToast()
@@ -41,8 +39,7 @@ const progression = ref(null)
 const editeur = ref(null)
 const televerseur = ref(null)
 const nouveauSlug = ref('')
-// même règle que le back (Page.supprimable_par) : administrateur, ou auteur
-// de la création si personne d'autre n'a modifié la page
+// droit de suppression, décidé par le back (Page.supprimable_par)
 const supprimable = ref(false)
 
 watch(() => props.slug, async (slug) => {
@@ -60,11 +57,13 @@ watch(() => props.slug, async (slug) => {
     return
   }
   await charge(async () => {
-    const { data } = await api.get(adressePage(slug))
-    const anciennes = (await api.get(adressePage(slug, '/revisions'))).data
+    const [{ data }, { data: anciennes }, { data: droits }] = await Promise.all([
+      api.get(adressePage(slug)),
+      api.get(adressePage(slug, '/revisions')),
+      api.get(adressePage(slug, '/droits'))
+    ])
     existe.value = true
-    supprimable.value = auth.estAdmin || (
-      data.auteur_creation === auth.user?.name && !data.modifiee_par_autres)
+    supprimable.value = droits.supprimable
     contenu.value = data.contenu
     fichiers.value = data.fichiers
     revisions.value = anciennes

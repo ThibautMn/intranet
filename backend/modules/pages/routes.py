@@ -104,8 +104,8 @@ def get_pages():
 @check_auth()
 def get_mes_pages():
     """
-    Pages de l'utilisateur connecté (auteur reconnu à son nom), sans leur
-    contenu.
+    Pages de l'utilisateur connecté (auteur reconnu à son login LDAP), sans
+    leur contenu.
 
     Retour :
         creees    : pages qu'il a créées, la plus récemment créée en premier
@@ -118,25 +118,25 @@ def get_mes_pages():
         Chaque page porte `orpheline` : aucun lien de l'intranet (autres
         pages, brèves, menu) n'y mène.
     """
-    nom = g.user.name
+    login = g.user.login
     creees = db.session.scalars(
         db.select(Page)
-        .where(Page.auteur_creation == nom)
+        .where(Page.login_creation == login)
         .order_by(Page.date_creation.desc())).all()
 
     # date de chaque version enregistrée par l'utilisateur : la version
     # courante et les révisions
     versions = db.union_all(
         db.select(Page.id.label("page_id"), Page.date_modification.label("date"))
-        .where(Page.auteur_modification == nom),
+        .where(Page.login_modification == login),
         db.select(PageRevision.page_id, PageRevision.date)
-        .where(PageRevision.auteur == nom)).subquery()
+        .where(PageRevision.login == login)).subquery()
     derniere = db.func.max(versions.c.date).label("date_ma_modification")
     modifiees = []
     for page, date in db.session.execute(
             db.select(Page, derniere)
             .join(versions, versions.c.page_id == Page.id)
-            .where(Page.auteur_creation.is_distinct_from(nom))
+            .where(Page.login_creation.is_distinct_from(login))
             .group_by(Page.id)
             .order_by(derniere.desc())):
         data = PageResumeSchema().dump(page)
@@ -234,18 +234,22 @@ def save_page(slug):
         if not RE_SLUG.match(slug) or slug.lower() in SLUGS_RESERVES:
             abort(400, "invalid slug")
         page = Page(
-            slug=slug, contenu=contenu, date_creation=now, auteur_creation=g.user.name,
-            date_modification=now, auteur_modification=g.user.name)
+            slug=slug, contenu=contenu,
+            date_creation=now, auteur_creation=g.user.name, login_creation=g.user.login,
+            date_modification=now, auteur_modification=g.user.name,
+            login_modification=g.user.login)
         db.session.add(page)
     elif contenu != page.contenu:
         page.ajoute_revision(PageRevision(
             contenu=page.contenu,
             date=page.date_modification,
-            auteur=page.auteur_modification))
+            auteur=page.auteur_modification,
+            login=page.login_modification))
         page.contenu = contenu
         page.date_modification = now
         page.auteur_modification = g.user.name
-        page.note_contribution(g.user.name)
+        page.login_modification = g.user.login
+        page.note_contribution(g.user)
     page.titre = titre_depuis_html(contenu) or slug
     if data.get("signaler"):
         page.date_signalement = now
@@ -270,6 +274,18 @@ def delete_page(slug):
     db.session.commit()
     shutil.rmtree(_dossier_fichiers(slug), ignore_errors=True)
     return {"slug": slug}
+
+
+@routes.route("/<slug>/droits", methods=["GET"])
+@check_auth()
+def get_droits(slug):
+    """
+    Droits de l'utilisateur connecté sur la page (l'éditeur n'affiche le
+    bouton de suppression que s'il y a droit).
+
+    Retour : {"supprimable": bool}
+    """
+    return {"supprimable": _get_page_or_404(slug).supprimable_par(g.user)}
 
 
 @routes.route("/<slug>/revisions", methods=["GET"])
@@ -322,7 +338,7 @@ def add_fichier(slug):
         page.fichiers.append(fichier)
     fichier.date_ajout = maintenant()
     fichier.auteur = g.user.name
-    page.note_contribution(g.user.name)
+    page.note_contribution(g.user)
     db.session.commit()
     return PageFichierSchema().dump(fichier)
 

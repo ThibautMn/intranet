@@ -95,6 +95,12 @@ Dans les commandes ci-dessous, `ancien-serveur:/chemin/old_intranet` désigne le
    venv/bin/python import_ancien_contenu.py --fichiers
    ```
 
+6. **Logins des auteurs.** L'import retrouve dans l'annuaire LDAP le login de chaque auteur de page, d'après son nom : c'est sur ce login que reposent les droits (suppression d'une page par son créateur, « Mes pages »). Les auteurs introuvables sont signalés ; seuls les administrateurs pourront supprimer leurs pages. Si l'annuaire était injoignable pendant l'import (avertissement « annuaire LDAP injoignable »), relancer seulement cette étape, sans risque :
+
+   ```bash
+   venv/bin/python import_ancien_contenu.py --logins
+   ```
+
 ## 3. Mettre en service
 
 1. Installer le service systemd et la configuration nginx, avec les commandes `sudo` affichées à la fin de `install.sh`.

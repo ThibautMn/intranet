@@ -16,10 +16,18 @@ cette page (page_fichier).
 Usage :
     venv/bin/python import_ancien_contenu.py [--source DOSSIER] [--simulation] [--remplacer]
     venv/bin/python import_ancien_contenu.py --fichiers [--simulation]
+    venv/bin/python import_ancien_contenu.py --logins [--simulation]
 
 --fichiers ne fait que rattacher aux pages déjà en base les fichiers présents
 sur le disque et pas encore enregistrés (après une nouvelle copie de
 static/upload/ par exemple) ; rien d'autre n'est modifié.
+
+--logins ne fait que renseigner le login LDAP des auteurs de pages et de
+révisions qui n'en ont pas (page.login_creation, page.login_modification,
+page_revision.login), d'après leur nom cherché dans l'annuaire (cn ne
+désignant qu'un seul compte). Les droits sur les pages reposent sur ces
+logins. L'import complet le fait aussi à la fin ; à relancer s'il n'a pas pu
+joindre l'annuaire.
 
 Tout l'import se fait dans une seule transaction. Si la base contient déjà des
 pages ou des brèves, le script s'arrête sauf avec --remplacer, qui VIDE les
@@ -35,9 +43,11 @@ import re
 import sys
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import func, select, text
+from ldap3.core.exceptions import LDAPException
+from sqlalchemy import func, select, text, update
 
 from server import db, get_app
+from core.auth.ldap import logins_par_nom
 from core.contenu import titre_depuis_html
 from core.markdown import markdown_vers_html
 from core.utils import dossier_upload
@@ -248,6 +258,40 @@ def importe_fichiers(rapport):
             rapport["fichiers"] += 1
 
 
+def renseigne_logins(rapport):
+    """
+    Renseigne le login des auteurs de pages et de révisions qui n'en ont pas,
+    d'après leur nom (cn) dans l'annuaire LDAP.
+    """
+    colonnes = (
+        (Page, Page.auteur_creation, Page.login_creation),
+        (Page, Page.auteur_modification, Page.login_modification),
+        (PageRevision, PageRevision.auteur, PageRevision.login),
+    )
+    noms = set()
+    for _, auteur, login in colonnes:
+        noms.update(db.session.scalars(
+            select(auteur).where(auteur.isnot(None), login.is_(None)).distinct()))
+    if not noms:
+        return
+    try:
+        logins = logins_par_nom(sorted(noms))
+    except LDAPException as err:
+        rapport["avertissements"].append(
+            "annuaire LDAP injoignable (%s) : logins des auteurs non renseignés, "
+            "relancer avec --logins" % err)
+        return
+    for modele, auteur, login in colonnes:
+        for nom, valeur in logins.items():
+            rapport["logins"] += db.session.execute(
+                update(modele).where(auteur == nom, login.is_(None))
+                .values({login: valeur})).rowcount
+    for nom in sorted(noms - set(logins)):
+        rapport["avertissements"].append(
+            "auteur %r introuvable (ou ambigu) dans l'annuaire : sans login, ses "
+            "pages ne sont supprimables que par un administrateur" % nom)
+
+
 def base_non_vide():
     return any(
         db.session.scalar(select(func.count()).select_from(modele))
@@ -278,7 +322,24 @@ def main():
     parser.add_argument(
         "--fichiers", action="store_true",
         help="rattache seulement aux pages en base les fichiers de static/upload/ du back")
+    parser.add_argument(
+        "--logins", action="store_true",
+        help="renseigne seulement le login LDAP des auteurs de pages qui n'en ont pas")
     args = parser.parse_args()
+
+    if args.logins:
+        rapport = {"logins": 0, "avertissements": []}
+        with get_app().app_context():
+            renseigne_logins(rapport)
+            for message in rapport["avertissements"]:
+                print("ATTENTION :", message)
+            print("Logins renseignés : %d" % rapport["logins"])
+            if args.simulation:
+                db.session.rollback()
+                print("Simulation : rien n'a été enregistré.")
+            else:
+                db.session.commit()
+        return
 
     if args.fichiers:
         rapport = {"fichiers": 0, "avertissements": []}
@@ -299,7 +360,7 @@ def main():
             sys.exit("Dossier introuvable : %s" % os.path.join(args.source, attendu))
 
     rapport = {
-        "pages": 0, "revisions": 0, "fichiers": 0, "breves": 0, "menu": 0,
+        "pages": 0, "revisions": 0, "fichiers": 0, "breves": 0, "menu": 0, "logins": 0,
         "pages_sans_auteur": 0, "revisions_sans_auteur": 0, "revisions_sans_date": 0,
         "avertissements": [],
     }
@@ -317,6 +378,7 @@ def main():
         importe_menu(args.source, rapport)
         db.session.flush()
         importe_fichiers(rapport)
+        renseigne_logins(rapport)
 
         for message in rapport["avertissements"]:
             print("ATTENTION :", message)
@@ -326,6 +388,7 @@ def main():
               % (rapport["revisions"], rapport["revisions_sans_auteur"],
                  rapport["revisions_sans_date"]))
         print("Fichiers   : %d" % rapport["fichiers"])
+        print("Logins     : %d auteurs de pages et de révisions" % rapport["logins"])
         print("Brèves     : %d" % rapport["breves"])
         print("Menu       : %d entrées de premier niveau" % rapport["menu"])
 
