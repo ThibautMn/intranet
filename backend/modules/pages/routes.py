@@ -6,14 +6,14 @@ import os
 import re
 import shutil
 
-from flask import Blueprint, abort, current_app, g, request
+from flask import Blueprint, abort, g, request
 from werkzeug.utils import secure_filename
 
-import config
 from server import db
 from core.auth.utils import check_auth
 from core.contenu import normalise, slug_cible, slugs_lies, titre_depuis_html
-from core.utils import enregistre_image, maintenant, register_module
+from core.utils import (
+    dossier_televersement, enregistre_image, maintenant, register_module)
 from modules.breves.models import Breve
 from modules.menu.models import Menu
 from .models import Page, PageFichier, PageRevision
@@ -72,16 +72,6 @@ def _slugs_lies():
         parcourt(contenu)
     slugs.discard(None)
     return slugs
-
-
-def _dossier_fichiers(slug):
-    return os.path.join(current_app.root_path, config.UPLOAD_DIR, slug)
-
-
-def _dump_fichier(page, fichier):
-    data = PageFichierSchema().dump(fichier)
-    data["url"] = "/static/upload/%s/%s" % (page.slug, fichier.nom)
-    return data
 
 
 @routes.route("/", methods=["GET"])
@@ -274,7 +264,7 @@ def delete_page(slug):
         abort(403, "invalid groups")
     db.session.delete(page)
     db.session.commit()
-    shutil.rmtree(_dossier_fichiers(slug), ignore_errors=True)
+    shutil.rmtree(dossier_televersement(slug), ignore_errors=True)
     return {"slug": slug}
 
 
@@ -318,7 +308,7 @@ def add_fichier(slug):
     if not nom:
         abort(400, "invalid file")
 
-    dossier = _dossier_fichiers(slug)
+    dossier = dossier_televersement(slug)
     os.makedirs(dossier, exist_ok=True)
     envoi.save(os.path.join(dossier, nom))
 
@@ -330,7 +320,7 @@ def add_fichier(slug):
     fichier.auteur = g.user.name
     page.note_contribution(g.user.name)
     db.session.commit()
-    return _dump_fichier(page, fichier)
+    return PageFichierSchema().dump(fichier)
 
 
 @routes.route("/<slug>/fichiers/<int:id_fichier>", methods=["DELETE"])
@@ -342,7 +332,7 @@ def delete_fichier(slug, id_fichier):
     fichier = db.session.get(PageFichier, id_fichier)
     if fichier is None or fichier.page.slug != slug:
         abort(404, "not found")
-    chemin = os.path.join(_dossier_fichiers(slug), fichier.nom)
+    chemin = os.path.join(dossier_televersement(slug), fichier.nom)
     db.session.delete(fichier)
     db.session.commit()
     if os.path.isfile(chemin):

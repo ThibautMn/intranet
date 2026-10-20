@@ -37,10 +37,10 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, select, text
 
-import config
 from server import db, get_app
 from core.contenu import titre_depuis_html
 from core.markdown import markdown_vers_html
+from core.utils import dossier_televersement
 from modules.breves.models import Breve
 from modules.menu.models import Menu
 from modules.pages.models import MAX_REVISIONS, Page, PageFichier, PageRevision
@@ -227,7 +227,7 @@ def importe_fichiers(rapport):
     Rattache à chaque page les fichiers de son dossier static/upload/<slug>/
     (celui du back) qui ne sont pas encore enregistrés.
     """
-    racine = os.path.join(os.path.dirname(os.path.abspath(__file__)), config.UPLOAD_DIR)
+    racine = dossier_televersement()
     if not os.path.isdir(racine) or not os.listdir(racine):
         rapport["avertissements"].append(
             "aucun fichier dans %s : static/upload/ de l'ancienne application "

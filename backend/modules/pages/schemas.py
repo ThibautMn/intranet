@@ -6,6 +6,7 @@ from marshmallow import fields
 from marshmallow_sqlalchemy import SQLAlchemyAutoSchema
 
 from core.schemas import ContenuSchema
+from core.utils import url_televersement
 
 from .models import Page, PageFichier, PageRevision
 
@@ -23,6 +24,11 @@ class PageFichierSchema(SQLAlchemyAutoSchema):
         include_fk = True
         dump_only = ("id", "date_ajout")
 
+    url = fields.Method("get_url", dump_only=True)
+
+    def get_url(self, fichier):
+        return url_televersement(fichier.page.slug, fichier.nom)
+
 
 class PageSchema(ContenuSchema):
     """
@@ -35,13 +41,7 @@ class PageSchema(ContenuSchema):
             "id", "date_creation", "date_modification", "date_signalement",
             "modifiee_par_autres")
 
-    fichiers = fields.Method("get_fichiers", dump_only=True)
-
-    def get_fichiers(self, page):
-        fichiers = PageFichierSchema(many=True).dump(page.fichiers)
-        for fichier in fichiers:
-            fichier["url"] = "/static/upload/%s/%s" % (page.slug, fichier["nom"])
-        return fichiers
+    fichiers = fields.Nested(PageFichierSchema, many=True, dump_only=True)
 
 
 class PageResumeSchema(SQLAlchemyAutoSchema):
