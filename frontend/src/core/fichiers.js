@@ -18,6 +18,12 @@ const GENRES = {
   document: ['pdf', 'txt', 'htm', 'html']
 }
 
+// fichier qui pourrait exécuter du script sous le domaine de l'intranet : il
+// s'affiche isolé (iframe sandbox). Mêmes extensions que la CSP « sandbox » de
+// nginx (installation/deploy/generate_configs.py) ; pas les PDF, que Chrome
+// refuse d'afficher dans un cadre isolé.
+export const estIsole = (nom) => /\.(x?html?|xml|svgz?)$/i.test(nom)
+
 // 'image' | 'video' | 'son' | 'document' | 'autre'
 export function genreFichier (nom) {
   const extension = (nom.match(/\.([^./]+)$/)?.[1] || '').toLowerCase()

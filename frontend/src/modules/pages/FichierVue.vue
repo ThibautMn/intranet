@@ -1,7 +1,7 @@
 <script setup>
 import { computed, watch } from 'vue'
 import { useChargement } from '@/core/chargement'
-import { genreFichier, urlUpload } from '@/core/fichiers'
+import { estIsole, genreFichier, urlUpload } from '@/core/fichiers'
 import { titreOnglet } from '@/core/onglet'
 import EtatChargement from '@/components/EtatChargement.vue'
 
@@ -46,7 +46,7 @@ watch(url, (adresse) => {
       <img v-if="genre === 'image'" :src="url" :alt="nom" class="apercu">
       <video v-else-if="genre === 'video'" :src="url" controls class="apercu" />
       <audio v-else-if="genre === 'son'" :src="url" controls class="son" />
-      <iframe v-else-if="genre === 'document'" :src="url" :title="nom" class="cadre" />
+      <iframe v-else-if="genre === 'document'" :src="url" :title="nom" :sandbox="estIsole(nom) ? '' : null" class="cadre" />
       <p v-else class="discret">
         Ce type de fichier ne peut pas être affiché dans le navigateur : téléchargez-le pour l'ouvrir.
       </p>
