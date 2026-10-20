@@ -8,7 +8,7 @@ L'ancien intranet n'a pas de base de données. Ses pages, ses brèves et son men
 
 - Python 3.11+ avec `python3-venv`
 - Node.js 20+ et npm
-- PostgreSQL 13+ (sur ce serveur ou joignable). La migration `f1c7a2e9d4b3` exécute `CREATE EXTENSION unaccent`. À partir de la version 13, le propriétaire de la base peut le faire lui-même. Sinon, un superutilisateur doit créer l'extension à l'avance : `sudo -u postgres psql -d intranet -c "CREATE EXTENSION unaccent"`.
+- PostgreSQL 13+ (sur ce serveur ou joignable). La migration `f1c7a2e9d4b3` exécute `CREATE EXTENSION unaccent`. À partir de la version 13, le propriétaire de la base peut le faire lui-même. Sinon, un superutilisateur doit créer l'extension à l'avance : `sudo -u postgres psql -d intranet -c "CREATE EXTENSION unaccent"`. La base doit être encodée en UTF8 : avec une base en SQL_ASCII, ce qui arrive quand le cluster a été initialisé avec la locale C ou POSIX, psycopg 3 renvoie des octets au lieu de texte et les migrations échouent (`TypeError: cannot use a string pattern on a bytes-like object`). `install.sh` la crée donc avec `ENCODING 'UTF8' TEMPLATE template0`, et il faut faire de même pour une base créée à la main.
 - nginx
 - `rsync`, et un accès en lecture au serveur de l'ancien intranet
 

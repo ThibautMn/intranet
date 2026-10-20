@@ -108,7 +108,7 @@ SQL
     sudo -u postgres psql -v ON_ERROR_STOP=1 -tA \
         -c "SELECT 1 FROM pg_database WHERE datname = '${CFG_DB_NAME}'" | grep -q 1 || \
         sudo -u postgres psql -v ON_ERROR_STOP=1 \
-            -c "CREATE DATABASE \"${CFG_DB_NAME}\" OWNER \"${CFG_DB_USER}\""
+            -c "CREATE DATABASE \"${CFG_DB_NAME}\" OWNER \"${CFG_DB_USER}\" ENCODING 'UTF8' TEMPLATE template0"
 else
     echo "== PostgreSQL : create_db=false, base supposée déjà provisionnée =="
 fi

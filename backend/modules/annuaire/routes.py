@@ -73,7 +73,7 @@ def _type_entite():
 def _vcard_texte(valeur):
     """Valeur texte d'une vCard : vide si absente, caractères spéciaux échappés"""
     texte = str(valeur) if valeur else ""
-    for car, echappe in (("\\", "\\\\"), ("\n", "\\n"), ("\r", ""), (",", "\\,"), (";", "\;")):
+    for car, echappe in (("\\", "\\\\"), ("\n", "\\n"), ("\r", ""), (",", "\\,"), (";", "\\;")):
         texte = texte.replace(car, echappe)
     return texte
 
