@@ -16,6 +16,10 @@ register_module("/menu", routes)
 PROFONDEUR_MAX = 6
 
 
+def _get_menu(code):
+    return db.session.scalar(db.select(Menu).where(Menu.code == code))
+
+
 def _nettoie(elements, profondeur=0):
     """
     Copie validée d'une liste d'éléments de menu (liens et groupes), réduite
@@ -62,7 +66,7 @@ def get_menu(code):
     """
     Contenu d'un menu (liste vide s'il n'existe pas encore).
     """
-    menu = db.session.scalar(db.select(Menu).where(Menu.code == code))
+    menu = _get_menu(code)
     return menu.contenu if menu else []
 
 
@@ -81,7 +85,7 @@ def save_menu(code):
         contenu = _nettoie(request.get_json(silent=True))
     except ValueError:
         abort(400, "invalid data")
-    menu = db.session.scalar(db.select(Menu).where(Menu.code == code))
+    menu = _get_menu(code)
     if menu is None:
         if len(code) > 50:
             abort(400, "invalid data")
