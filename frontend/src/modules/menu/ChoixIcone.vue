@@ -1,22 +1,21 @@
 <script setup>
 import { computed } from 'vue'
 import { PrimeIcons } from '@primevue/core/api'
-import iconesFa from 'virtual:icones-fa'
+import iconesTabler from 'virtual:icones-tabler'
 
-// Choix d'une icône PrimeIcons ou Font Awesome Free ; v-model = classe CSS
-// ('pi pi-xxx', 'fa-solid fa-xxx'…), null si aucune
+// Choix d'une icône PrimeIcons ou Tabler, toutes au trait pour rester homogènes
+// (les quelques PrimeIcons pleines « -fill » sont écartées) ; v-model = classe CSS
+// ('pi pi-xxx' ou 'ti ti-xxx'), null si aucune
 const icone = defineModel({ type: String, default: null })
 
-const JEUX = {
-  pi: 'PrimeIcons',
-  'fa-solid': 'FA plein',
-  'fa-regular': 'FA contour',
-  'fa-brands': 'FA marque'
-}
+const JEUX = { pi: 'PrimeIcons', ti: 'Tabler' }
 
 const icones = [
-  ...Object.values(PrimeIcons).sort().map((classe) => ({ classe, nom: classe.slice(6), termes: classe.slice(6) })),
-  ...iconesFa.sort((a, b) => a.nom.localeCompare(b.nom))
+  ...Object.values(PrimeIcons)
+    .filter((classe) => !classe.endsWith('-fill'))
+    .sort()
+    .map((classe) => ({ classe, nom: classe.slice(6), termes: classe.slice(6) })),
+  ...iconesTabler
 ].map((i) => ({ ...i, jeu: JEUX[i.classe.split(' ')[0]] }))
 
 const parClasse = new Map(icones.map((i) => [i.classe, i]))

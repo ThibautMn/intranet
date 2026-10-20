@@ -1,5 +1,5 @@
 <script setup>
-// Vignette d'une application : son icône (PrimeIcons ou Font Awesome) dans un carré arrondi.
+// Vignette d'une application : son icône (PrimeIcons ou Tabler) dans un carré arrondi.
 // Utilisée par les bandes de l'accueil et par leur éditeur.
 defineProps({
   icone: { type: String, default: null }
@@ -18,12 +18,12 @@ defineProps({
   justify-content: center;
   height: 3rem;
   border-radius: 10px;
-  background-color: var(--p-primary-50);
+  background-color: transparent;
   color: var(--p-primary-600);
   transition: background-color 0.2s, color 0.2s;
 }
 
 .vignette i {
-  font-size: 1.5rem;
+  font-size: 1.85rem;
 }
 </style>

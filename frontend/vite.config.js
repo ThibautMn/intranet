@@ -9,30 +9,25 @@ const conf = parse(
   readFileSync(new URL('../installation/config_installation.yaml', import.meta.url), 'utf-8')
 )
 
-// module virtuel 'virtual:icones-fa' : les icônes de Font Awesome Free, lues
-// dans ses métadonnées au build (5 Mo, qu'on ne veut pas dans le bundle)
-// [{ classe: 'fa-solid fa-house', nom: 'house', termes: 'house abode home …' }]
-const PREFIXES_FA = { solid: 'fa-solid', regular: 'fa-regular', brands: 'fa-brands' }
-
-function iconesFontAwesome() {
-  const id = 'virtual:icones-fa'
+// module virtuel 'virtual:icones-tabler' : les icônes au trait de Tabler Icons
+// (la police des icônes pleines n'est pas chargée), lues au build dans sa CSS,
+// avec leurs mots-clés tirés des métadonnées (2 Mo, qu'on ne veut pas dans le bundle)
+// [{ classe: 'ti ti-binoculars', nom: 'binoculars', termes: 'binoculars search find …' }]
+function iconesTabler() {
+  const id = 'virtual:icones-tabler'
+  const lit = (chemin) => readFileSync(new URL(`./node_modules/@tabler/${chemin}`, import.meta.url), 'utf-8')
   return {
-    name: 'icones-fa',
+    name: 'icones-tabler',
     resolveId: (source) => (source === id ? '\0' + id : null),
     load(source) {
       if (source !== '\0' + id) return null
-      const familles = JSON.parse(readFileSync(new URL(
-        './node_modules/@fortawesome/fontawesome-free/metadata/icon-families.json', import.meta.url
-      ), 'utf-8'))
-      const icones = []
-      for (const [nom, icone] of Object.entries(familles)) {
-        const termes = [nom, icone.label, ...(icone.search?.terms || [])].join(' ').toLowerCase()
-        for (const { family, style } of icone.familyStylesByLicense?.free || []) {
-          if (family === 'classic' && PREFIXES_FA[style]) {
-            icones.push({ classe: `${PREFIXES_FA[style]} fa-${nom}`, nom, termes })
-          }
-        }
-      }
+      const meta = JSON.parse(lit('icons/icons.json'))
+      const noms = [...lit('icons-webfont/dist/tabler-icons.css').matchAll(/^\.ti-([a-z0-9-]+):before/gm)]
+      const icones = noms.map(([, nom]) => ({
+        classe: `ti ti-${nom}`,
+        nom,
+        termes: [nom, ...(meta[nom]?.tags || [])].join(' ').toLowerCase()
+      }))
       return `export default ${JSON.stringify(icones)}`
     }
   }
@@ -40,7 +35,7 @@ function iconesFontAwesome() {
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [vue(), iconesFontAwesome()],
+  plugins: [vue(), iconesTabler()],
   define: {
     __SERVER__: JSON.stringify(conf.api_url || conf.public_url + '/api')
   },

@@ -5,8 +5,8 @@ import api from '@/core/api'
 // Groupes du menu dont les liens sont aussi présentés en bandes à gauche de l'accueil,
 // avec l'icône et la description de chaque lien (modifiables dans l'éditeur de menu)
 export const GROUPES_ACCUEIL = [
-  { label: 'Applications internes', icone: 'pi pi-th-large' },
-  { label: 'Applications SIG', icone: 'pi pi-map' }
+  { label: 'Applications internes', icone: 'ti ti-device-laptop' },
+  { label: 'Applications SIG', icone: 'ti ti-stack-2' }
 ]
 
 function normalise (texte) {
