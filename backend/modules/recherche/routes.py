@@ -8,6 +8,7 @@ from html import escape, unescape
 from flask import Blueprint, request
 
 from server import db
+from core.recherche import CONFIG
 from core.utils import register_module
 from modules.breves.models import Breve
 from modules.pages.models import Page
@@ -17,10 +18,6 @@ routes = Blueprint("recherche", __name__)
 register_module("/recherche", routes)
 
 LIMITE = 30
-# configuration plein texte des colonnes `recherche` (français sans accents,
-# créée par la migration f1c7a2e9d4b3) : la requête et les extraits doivent
-# utiliser la même
-CONFIG = "french_unaccent"
 # marqueurs autour des mots trouvés, remplacés par <mark> après échappement
 DEBUT, FIN = "\x02", "\x03"
 OPTIONS_EXTRAIT = (
