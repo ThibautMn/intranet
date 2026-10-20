@@ -4,6 +4,11 @@ import { useToast } from 'primevue/usetoast'
 import InputNumber from 'primevue/inputnumber'
 import MultiSelect from 'primevue/multiselect'
 import SelectButton from 'primevue/selectbutton'
+import Tab from 'primevue/tab'
+import TabList from 'primevue/tablist'
+import TabPanel from 'primevue/tabpanel'
+import TabPanels from 'primevue/tabpanels'
+import Tabs from 'primevue/tabs'
 import ToggleSwitch from 'primevue/toggleswitch'
 
 import api from '@/core/api'
@@ -18,11 +23,13 @@ import EtatChargement from '@/components/EtatChargement.vue'
 const confirmeSuppression = useConfirmeSuppression()
 const toast = useToast()
 
-// niveaux, dans l'ordre où les agents les parcourent
+// niveaux, dans l'ordre où les agents les parcourent ; un onglet par niveau
 const NIVEAUX = [
-  { valeur: 'nouvel_arrivant', libelle: 'Nouvel arrivant' },
-  { valeur: 'agent', libelle: 'Agent' }
+  { valeur: 'nouvel_arrivant', libelle: 'Nouvel arrivant', onglet: 'Capsules nouveaux arrivants' },
+  { valeur: 'agent', libelle: 'Agent', onglet: 'Capsules agents' }
 ]
+
+const onglet = ref(NIVEAUX[0].valeur)
 
 const capsules = ref([])
 // {niveau: nombre de passages} (-1 : sans fin ; 0 : désactivé)
@@ -171,6 +178,8 @@ async function enregistre () {
   try {
     const { data } = await (id ? api.put('/capsules/' + id, donnees) : api.post('/capsules', donnees))
     capsules.value = capsules.value.filter((c) => c.id !== data.id).concat(data)
+    // la capsule a pu changer de niveau : on montre l'onglet où elle se trouve
+    onglet.value = data.niveau
     ouvert.value = false
     toast.add({ severity: 'success', summary: id ? 'Capsule modifiée' : 'Capsule créée', life: 3000 })
   } catch (err) {
@@ -187,61 +196,69 @@ async function enregistre () {
   <section class="carte">
     <h1>Capsules informatives</h1>
     <p class="explication">
-      Chaque agent connecté voit une capsule par jour au-dessus des brèves de l'accueil, dans l'ordre ci-dessous :
-      d'abord les capsules « nouvel arrivant », puis les capsules « agent ». Une capsule réservée à des groupes
+      Chaque agent connecté voit une capsule par jour au-dessus des brèves de l'accueil, dans l'ordre de
+      chaque onglet : d'abord les capsules « nouvel arrivant », puis les capsules « agent ». Une capsule réservée à des groupes
       n'est vue que de leurs membres.
     </p>
 
     <EtatChargement :etat="etat" erreur="Les capsules n'ont pas pu être chargées. Réessayez dans un instant.">
-      <section v-for="{ valeur, libelle } in NIVEAUX" :key="valeur" class="niveau">
-        <header class="entete-niveau">
-          <div>
-            <h2>{{ libelle }}</h2>
-            <p class="discret">{{ parNiveau[valeur].length }} capsule{{ parNiveau[valeur].length > 1 ? 's' : '' }}. {{ texteCycles(valeur) }}</p>
-          </div>
-          <div class="cycles">
-            <label :for="'cycles-' + valeur">Nombre de passages</label>
-            <InputNumber
-              :model-value="nbAffiche(valeur)" :input-id="'cycles-' + valeur"
-              show-buttons :min="0" :max="1000" :use-grouping="false" :disabled="cycles[valeur] === -1"
-              @update:model-value="changeNb(valeur, $event)"
-            />
-            <ToggleSwitch
-              :model-value="cycles[valeur] === -1" :input-id="'boucle-' + valeur"
-              @update:model-value="changeBoucle(valeur, $event)"
-            />
-            <label :for="'boucle-' + valeur">En boucle</label>
-          </div>
-          <Button icon="pi pi-plus" label="Nouvelle capsule" @click="ouvre(null, valeur)" />
-        </header>
+      <Tabs v-model:value="onglet">
+        <TabList>
+          <Tab v-for="{ valeur, onglet: titre } in NIVEAUX" :key="valeur" :value="valeur">
+            {{ titre }} <Tag severity="secondary" :value="parNiveau[valeur].length" rounded />
+          </Tab>
+        </TabList>
+        <TabPanels>
+          <TabPanel v-for="{ valeur } in NIVEAUX" :key="valeur" :value="valeur">
+            <header class="entete-niveau">
+              <div>
+                <p class="discret">{{ parNiveau[valeur].length }} capsule{{ parNiveau[valeur].length > 1 ? 's' : '' }}. {{ texteCycles(valeur) }}</p>
+              </div>
+              <div class="cycles">
+                <label :for="'cycles-' + valeur">Nombre de passages</label>
+                <InputNumber
+                  :model-value="nbAffiche(valeur)" :input-id="'cycles-' + valeur"
+                  show-buttons :min="0" :max="1000" :use-grouping="false" :disabled="cycles[valeur] === -1"
+                  @update:model-value="changeNb(valeur, $event)"
+                />
+                <ToggleSwitch
+                  :model-value="cycles[valeur] === -1" :input-id="'boucle-' + valeur"
+                  @update:model-value="changeBoucle(valeur, $event)"
+                />
+                <label :for="'boucle-' + valeur">En boucle</label>
+              </div>
+              <Button icon="pi pi-plus" label="Nouvelle capsule" @click="ouvre(null, valeur)" />
+            </header>
 
-        <Message v-if="!parNiveau[valeur].length" severity="info" :closable="false">Aucune capsule pour ce niveau.</Message>
+            <Message v-if="!parNiveau[valeur].length" severity="info" :closable="false">Aucune capsule pour ce niveau.</Message>
 
-        <ol class="liste">
-          <li v-for="(capsule, index) in parNiveau[valeur]" :key="capsule.id" class="capsule" :class="{ inactive: !capsule.active }">
-            <BoutonsOrdre
-              class="ordre" grand
-              :premier="index === 0" :dernier="index === parNiveau[valeur].length - 1"
-              @monter="deplace(valeur, index, -1)" @descendre="deplace(valeur, index, 1)"
-            >
-              <span class="position" :title="'Position ' + capsule.position">{{ index + 1 }}</span>
-            </BoutonsOrdre>
-            <div class="corps">
-              <h3>{{ capsule.titre || 'Le saviez-vous ?' }}<span v-if="!capsule.titre" class="discret"> (sans titre)</span></h3>
-              <p class="etiquettes">
-                <Tag v-if="!capsule.active" severity="secondary" value="Inactive" />
-                <Tag v-for="groupe in capsule.groupes" :key="groupe" icon="pi pi-users" :value="libelles[groupe] || groupe" />
-                <span v-if="!capsule.groupes.length" class="discret">Visible de tous</span>
-              </p>
-              <ContenuMd class="apercu" :html="capsule.html" />
-            </div>
-            <div class="actions-capsule">
-              <Button v-tooltip.left="'Modifier'" icon="pi pi-pencil" text rounded severity="secondary" aria-label="Modifier" @click="ouvre(capsule)" />
-              <Button v-tooltip.left="'Supprimer'" icon="pi pi-trash" text rounded severity="danger" aria-label="Supprimer" @click="supprime(capsule)" />
-            </div>
-          </li>
-        </ol>
-      </section>
+            <ol class="liste">
+              <li v-for="(capsule, index) in parNiveau[valeur]" :key="capsule.id" class="capsule" :class="{ inactive: !capsule.active }">
+                <BoutonsOrdre
+                  class="ordre" grand
+                  :premier="index === 0" :dernier="index === parNiveau[valeur].length - 1"
+                  @monter="deplace(valeur, index, -1)" @descendre="deplace(valeur, index, 1)"
+                >
+                  <span class="position" :title="'Position ' + capsule.position">{{ index + 1 }}</span>
+                </BoutonsOrdre>
+                <div class="corps">
+                  <h3>{{ capsule.titre || 'Le saviez-vous ?' }}<span v-if="!capsule.titre" class="discret"> (sans titre)</span></h3>
+                  <p class="etiquettes">
+                    <Tag v-if="!capsule.active" severity="secondary" value="Inactive" />
+                    <Tag v-for="groupe in capsule.groupes" :key="groupe" icon="pi pi-users" :value="libelles[groupe] || groupe" />
+                    <span v-if="!capsule.groupes.length" class="discret">Visible de tous</span>
+                  </p>
+                  <ContenuMd class="apercu" :html="capsule.html" />
+                </div>
+                <div class="actions-capsule">
+                  <Button v-tooltip.left="'Modifier'" icon="pi pi-pencil" text rounded severity="secondary" aria-label="Modifier" @click="ouvre(capsule)" />
+                  <Button v-tooltip.left="'Supprimer'" icon="pi pi-trash" text rounded severity="danger" aria-label="Supprimer" @click="supprime(capsule)" />
+                </div>
+              </li>
+            </ol>
+          </TabPanel>
+        </TabPanels>
+      </Tabs>
     </EtatChargement>
   </section>
 
@@ -315,8 +332,48 @@ async function enregistre () {
   font-size: 1.1rem;
 }
 
-.niveau + .niveau {
-  margin-top: 2.5rem;
+/* onglets dessinés comme des intercalaires : celui qui est ouvert est blanc,
+   surligné en orange et se raccorde au panneau ; les autres sont grisés */
+:deep(.p-tablist-tab-list) {
+  gap: 0.4rem;
+  border-bottom: 2px solid var(--orange-pnc);
+}
+
+:deep(.p-tablist-active-bar) {
+  display: none;
+}
+
+:deep(.p-tab) {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  margin-bottom: -2px;
+  padding: 0.8rem 1.4rem;
+  border: 1px solid var(--p-content-border-color);
+  border-bottom: 2px solid var(--orange-pnc);
+  border-radius: 8px 8px 0 0;
+  background: var(--p-surface-100);
+  color: var(--p-text-muted-color);
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+:deep(.p-tab:not(.p-tab-active):hover) {
+  background: var(--p-surface-200);
+  color: var(--p-text-color);
+}
+
+:deep(.p-tab.p-tab-active) {
+  border-color: var(--orange-pnc);
+  border-top-width: 4px;
+  border-bottom-color: var(--p-content-background);
+  background: var(--p-content-background);
+  color: var(--p-text-color);
+}
+
+/* le panneau a déjà sa marge, la carte autour aussi */
+:deep(.p-tabpanels) {
+  padding: 1rem 0 0;
 }
 
 .entete-niveau {
@@ -326,7 +383,7 @@ async function enregistre () {
   align-items: center;
   justify-content: space-between;
   padding-bottom: 0.6rem;
-  border-bottom: 2px solid var(--orange-pnc);
+  border-bottom: 1px solid var(--p-content-border-color);
 }
 
 .cycles {
@@ -342,12 +399,9 @@ async function enregistre () {
   font-size: inherit;
 }
 
-.entete-niveau h2 {
-  margin: 0;
-}
-
 .entete-niveau .discret {
-  margin: 0.2rem 0 0;
+  margin: 0;
+  font-size: 1.05rem;
 }
 
 .liste {
