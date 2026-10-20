@@ -9,8 +9,12 @@ import { useAuthStore } from '@/store/auth'
 const MESSAGES = {
   refus: 'Identifiant ou mot de passe incorrect.',
   inconnu: "Votre compte n'a pas été trouvé dans l'annuaire.",
-  injoignable: "Le service d'authentification est injoignable. Réessayez plus tard."
+  injoignable: "Le service d'authentification est injoignable. Réessayez plus tard.",
+  tentatives: 'Trop de tentatives de connexion. Patientez quelques instants avant de réessayer.'
 }
+
+// message selon le statut de la réponse de POST /auth/login
+const MESSAGES_STATUT = { 403: MESSAGES.refus, 429: MESSAGES.tentatives }
 
 const auth = useAuthStore()
 const route = useRoute()
@@ -43,7 +47,7 @@ async function connecte () {
     await auth.connecte(login.value, passwd.value)
     router.replace(retour())
   } catch (err) {
-    erreur.value = err.response?.status === 403 ? MESSAGES.refus : MESSAGES.injoignable
+    erreur.value = MESSAGES_STATUT[err.response?.status] || MESSAGES.injoignable
   } finally {
     enCours.value = false
   }

@@ -12,6 +12,7 @@ endpoint userinfo. L'utilisateur est ensuite cherché dans l'annuaire LDAP
 
 import base64
 import json
+import re
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -51,7 +52,13 @@ def discovery():
     return _discovery
 
 
-def authorize_url(state):
+# PKCE (RFC 7636) : empreinte SHA-256 en base64url (43 caractères) et
+# code_verifier de 43 à 128 caractères, générés par le front
+RE_CHALLENGE = re.compile(r"^[A-Za-z0-9_-]{43}$")
+RE_VERIFIER = re.compile(r"^[A-Za-z0-9._~-]{43,128}$")
+
+
+def authorize_url(state, code_challenge):
     """
     URL vers laquelle rediriger le navigateur pour s'authentifier
     """
@@ -61,20 +68,23 @@ def authorize_url(state):
         "redirect_uri": config.OIDC_REDIRECT_URI,
         "scope": getattr(config, "OIDC_SCOPE", "openid profile email"),
         "state": state,
+        "code_challenge": code_challenge,
+        "code_challenge_method": "S256",
     }
     return discovery()["authorization_endpoint"] + "?" + urllib.parse.urlencode(params)
 
 
-def exchange_code(code):
+def exchange_code(code, code_verifier):
     """
-    Échange le code d'autorisation contre un jeton puis renvoie les
-    informations de l'utilisateur (claims userinfo)
+    Échange le code d'autorisation (et le code_verifier PKCE) contre un jeton
+    puis renvoie les informations de l'utilisateur (claims userinfo)
     """
     disc = discovery()
     form = {
         "grant_type": "authorization_code",
         "code": code,
         "redirect_uri": config.OIDC_REDIRECT_URI,
+        "code_verifier": code_verifier,
     }
     headers = {"Accept": "application/json"}
     methods = disc.get("token_endpoint_auth_methods_supported", ["client_secret_basic"])

@@ -11,14 +11,14 @@ const route = useRoute()
 const router = useRouter()
 
 onMounted(async () => {
-  const retour = termineOidc(route.query.state)
-  if (!retour || !route.query.code) {
+  const demande = termineOidc(route.query.state)
+  if (!demande || !route.query.code) {
     router.replace({ name: 'login', query: { err: 'refus' } })
     return
   }
   try {
-    await auth.connecteOidc(route.query.code)
-    router.replace(retour)
+    await auth.connecteOidc(route.query.code, demande.verifier)
+    router.replace(demande.retour)
   } catch (err) {
     const motif = err.response?.status === 403 ? 'inconnu' : 'injoignable'
     router.replace({ name: 'login', query: { err: motif } })

@@ -112,6 +112,8 @@ def check(conf):
             errors.append("%s : nombre entier attendu" % key)
     if bool(conf.get("ssl_certificate")) != bool(conf.get("ssl_certificate_key")):
         errors.append("ssl_certificate et ssl_certificate_key vont ensemble")
+    if is_true(conf, "behind_proxy") and not re.match(r"^[0-9a-fA-F.:]+(/[0-9]+)?$", conf.get("proxy_ip", "")):
+        errors.append("proxy_ip : adresse (ou plage CIDR) du proxy amont, obligatoire quand behind_proxy: true")
     if conf.get("ssl_certificate") and is_true(conf, "behind_proxy"):
         errors.append("behind_proxy: true est incompatible avec ssl_certificate")
     if use_tls(conf) and not conf.get("public_url", "").startswith("https://"):
@@ -189,6 +191,33 @@ def _entetes(conf, csp, retrait):
         '%sadd_header %s "%s" always;' % ((retrait,) + entete) for entete in entetes)
 
 
+def _relais(conf):
+    """
+    En-têtes transmis à gunicorn par les locations de l'API
+    """
+    return "\n".join("        proxy_set_header %s %s;" % entete for entete in (
+        ("Host", "$host"),
+        ("X-Real-IP", "$remote_addr"),
+        ("X-Forwarded-For", "$proxy_add_x_forwarded_for"),
+        ("X-Forwarded-Proto", "https" if is_true(conf, "behind_proxy") else "$scheme"),
+    ))
+
+
+def _ip_reelle(conf):
+    """
+    Derrière un proxy amont, toutes les requêtes viendraient de lui : nginx
+    reprend l'adresse du client qu'il transmet, sans quoi la limite de
+    connexion s'appliquerait à tout le monde à la fois.
+    """
+    if not is_true(conf, "behind_proxy"):
+        return ""
+    return """
+    # adresse réelle du client, transmise par le proxy amont
+    set_real_ip_from %s;
+    real_ip_header X-Forwarded-For;
+""" % conf["proxy_ip"]
+
+
 def nginx(conf):
     dist = "%s/frontend/dist" % conf["install_dir"].rstrip("/")
     body = """    server_name {domain};
@@ -198,14 +227,21 @@ def nginx(conf):
     client_max_body_size 50m;
 
 {entetes}
+{ip_reelle}
+    # Connexion par mot de passe : tentatives limitées par adresse (5 par
+    # minute, 10 d'affilée tolérées), contre l'essai de mots de passe en
+    # série et le verrouillage volontaire de comptes AD. Au-delà : 429.
+    location = /api/auth/login {{
+        limit_req zone=intranet_login burst=10 nodelay;
+        limit_req_status 429;
+        proxy_pass http://{ip}:{port}/auth/login;
+{relais}
+    }}
 
     # API back-end (gunicorn) : /api/xxx est relayé vers /xxx
     location /api/ {{
         proxy_pass http://{ip}:{port}/;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto {proto};
+{relais}
     }}
 
     # Fichiers téléversés, liés depuis les pages en /static/upload/…
@@ -228,13 +264,17 @@ def nginx(conf):
         entetes=_entetes(conf, CSP, " " * 4),
         entetes_upload=_entetes(conf, "$intranet_csp_upload", " " * 8),
         upload="%s/backend/static/upload" % conf["install_dir"].rstrip("/"),
+        ip_reelle=_ip_reelle(conf),
+        relais=_relais(conf),
         ip=conf["back_listen_ip"],
         port=conf["back_port"],
-        proto="https" if is_true(conf, "behind_proxy") else "$scheme",
     )
     print("# GÉNÉRÉ par installation/install.sh : ne pas modifier à la main.")
     # CSP des fichiers téléversés selon leur extension ; vide : en-tête omis
+    # zone de la limite des tentatives de connexion (voir /api/auth/login)
     print("""
+limit_req_zone $binary_remote_addr zone=intranet_login:10m rate=5r/m;
+
 map $uri $intranet_csp_upload {
     default "";
     ~*\\.(html?|xhtml|xml|svgz?)$ "sandbox";

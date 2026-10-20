@@ -7,6 +7,7 @@ l'écriture : les fiches se modifient dans tizoutis.
 
 import csv
 import io
+import re
 import unicodedata
 
 from flask import Blueprint, Response, abort, request
@@ -100,6 +101,18 @@ def _vcard(entite):
             lignes.append(prefixe + val(attr))
     lignes += ["REV:%s" % maintenant().strftime("%Y%m%dT%H%M%SZ"), "END:VCARD"]
     return "\r\n".join(lignes)
+
+
+# début de cellule qu'un tableur lirait comme une formule ; un « + » ou un
+# « - » suivi seulement de chiffres (téléphone, nombre) n'est pas visé
+RE_FORMULE = re.compile(r"^(?:[=@\t\r]|[+-](?![\d\s.()]*$))")
+
+
+def _cellule_csv(valeur):
+    """Valeur d'une cellule CSV : une formule est précédée d'une apostrophe (texte)"""
+    if isinstance(valeur, str) and RE_FORMULE.match(valeur):
+        return "'" + valeur
+    return valeur
 
 
 def _fichier(contenu, mimetype, nom):
@@ -209,7 +222,8 @@ def get_entites():
         sortie = io.StringIO()
         ecrivain = csv.DictWriter(sortie, fieldnames=champs, delimiter=";")
         ecrivain.writeheader()
-        ecrivain.writerows(donnees)
+        ecrivain.writerows(
+            {champ: _cellule_csv(valeur) for champ, valeur in ligne.items()} for ligne in donnees)
         # BOM : accents lus correctement par les tableurs
         return _fichier("﻿" + sortie.getvalue(), "text/csv", "annuaire.csv")
 

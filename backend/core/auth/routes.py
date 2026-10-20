@@ -54,18 +54,21 @@ def oidc_authorize_view():
     Retourne l'URL du fournisseur OpenID vers laquelle rediriger le navigateur.
 
     Le paramètre `state` est généré et conservé par le front (sessionStorage),
-    qui vérifie au retour que le fournisseur renvoie bien le même.
+    qui vérifie au retour que le fournisseur renvoie bien le même. De même
+    pour le `code_verifier` PKCE, dont le front n'envoie ici que l'empreinte
+    (`code_challenge`, SHA-256 en base64url).
 
     Retour :
         200 {"url": str}
-        400 {"err": "oidc unavailable"}      OpenID désactivé ou state manquant
+        400 {"err": "oidc unavailable"}      OpenID désactivé, state ou code_challenge manquant ou invalide
         502 {"err": "provider unreachable"}  fournisseur injoignable
     """
     state = request.args.get("state", "")
-    if not oidc.is_enabled() or not state:
+    code_challenge = request.args.get("code_challenge", "")
+    if not oidc.is_enabled() or not state or not oidc.RE_CHALLENGE.match(code_challenge):
         return {"err": "oidc unavailable"}, 400
     try:
-        return {"url": oidc.authorize_url(state)}
+        return {"url": oidc.authorize_url(state, code_challenge)}
     except (OSError, ValueError, KeyError):
         return {"err": "provider unreachable"}, 502
 
@@ -75,19 +78,21 @@ def oidc_callback_view():
     """
     Échange le code renvoyé par le fournisseur OpenID contre une session.
 
-    Données POST attendues : {"code": str}
+    Données POST attendues : {"code": str, "code_verifier": str}
 
     Retour :
         200 {"token": str, "userdata": dict}
-        400 {"err": "oidc unavailable"}      OpenID désactivé ou code manquant
+        400 {"err": "oidc unavailable"}      OpenID désactivé, code ou code_verifier manquant ou invalide
         403 {"err": "invalid auth"}          code refusé ou compte LDAP introuvable
         502 {"err": "provider unreachable"}  fournisseur ou annuaire injoignable
     """
-    code = str((request.get_json(silent=True) or {}).get("code") or "")
-    if not oidc.is_enabled() or not code:
+    data = request.get_json(silent=True) or {}
+    code = str(data.get("code") or "")
+    code_verifier = str(data.get("code_verifier") or "")
+    if not oidc.is_enabled() or not code or not oidc.RE_VERIFIER.match(code_verifier):
         return {"err": "oidc unavailable"}, 400
     try:
-        user = oidc.find_user(oidc.exchange_code(code))
+        user = oidc.find_user(oidc.exchange_code(code, code_verifier))
     except InvalidAuthError:
         return {"err": "invalid auth"}, 403
     except (OSError, ValueError, LDAPException):

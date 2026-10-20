@@ -46,6 +46,10 @@ front_dev_port: 5173
 # HTTP : mettre true et laisser ssl_certificate vide ; nginx écoute
 # alors en HTTP sur le port 80.
 behind_proxy: false
+# Adresse IP (ou plage CIDR) de ce proxy amont, obligatoire avec
+# behind_proxy: true : nginx lit alors l'adresse réelle du client dans
+# l'en-tête X-Forwarded-For qu'il envoie (limite des tentatives de connexion).
+proxy_ip: ""
 
 # Certificat TLS (chemins sur le serveur, lisibles par nginx/root).
 # Renseignés → nginx sert en https (443, le port 80 redirige).

@@ -48,8 +48,8 @@ export const useAuthStore = defineStore('auth', {
       const { data } = await api.post('/auth/login', { login, passwd })
       this.ouvre(data)
     },
-    async connecteOidc (code) {
-      const { data } = await api.post('/auth/oidc/callback', { code })
+    async connecteOidc (code, verifier) {
+      const { data } = await api.post('/auth/oidc/callback', { code, code_verifier: verifier })
       this.ouvre(data)
     },
     async deconnecte () {
