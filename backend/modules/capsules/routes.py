@@ -39,6 +39,11 @@ def _aujourdhui():
     return datetime.datetime.now(FUSEAU).date()
 
 
+def _entier(valeur):
+    """un int JSON (bool est une sous-classe d'int en Python)"""
+    return isinstance(valeur, int) and not isinstance(valeur, bool)
+
+
 def _groupes(user):
     return {groupe.lower() for groupe in user.groups}
 
@@ -136,7 +141,7 @@ def _saisie():
             or (titre is not None and (not isinstance(titre, str) or len(titre.strip()) > 255))
             or not isinstance(groupes, list)
             or not all(isinstance(groupe, str) and len(groupe.strip()) <= 100 for groupe in groupes)
-            or not isinstance(position, int) or isinstance(position, bool)
+            or not _entier(position)
             or not isinstance(active, bool)):
         return None
     return {
@@ -178,8 +183,7 @@ def update_cycles():
     data = request.get_json(silent=True)
     if (not isinstance(data, dict) or not data
             or not all(niveau in NIVEAUX for niveau in data)
-            or not all(isinstance(nb, int) and not isinstance(nb, bool) and -1 <= nb <= 1000
-                       for nb in data.values())):
+            or not all(_entier(nb) and -1 <= nb <= 1000 for nb in data.values())):
         abort(400, "invalid data")
     for niveau, nb_cycles in data.items():
         db.session.merge(CapsuleNiveau(niveau=niveau, nb_cycles=nb_cycles))
@@ -248,7 +252,7 @@ def ordonne_capsules():
     data = request.get_json(silent=True) or {}
     niveau, ids = data.get("niveau"), data.get("ids")
     if (niveau not in NIVEAUX or not isinstance(ids, list) or len(set(ids)) != len(ids)
-            or not all(isinstance(i, int) and not isinstance(i, bool) for i in ids)):
+            or not all(_entier(i) for i in ids)):
         abort(400, "invalid data")
     capsules = {
         capsule.id: capsule
