@@ -9,7 +9,6 @@ Intranet du Parc national des Cévennes : pages de documentation, brèves, outil
 | `backend/` | API Flask + SQLAlchemy + alembic + marshmallow, base PostgreSQL |
 | `frontend/` | Application Vue 3 construite avec Vite |
 | `installation/` | Installation sur le serveur de production (`install.sh`, `config_installation.yaml`) |
-| `old_intranet/` | **Ancienne application** (Flask sans base de données), conservée tant que le nouveau back et le nouveau front ne sont pas en production, puis supprimée. Elle se lance depuis ce dossier (`cd old_intranet && make develop`). |
 
 ## Développement
 

@@ -64,27 +64,27 @@ Dans les commandes ci-dessous, `ancien-serveur:/chemin/old_intranet` désigne le
 2. **Copier le contenu** sur le nouveau serveur :
 
    ```bash
-   mkdir -p /opt/intranet/reprise
-   rsync -a ancien-serveur:/chemin/old_intranet/pages/          /opt/intranet/reprise/pages/
-   rsync -a ancien-serveur:/chemin/old_intranet/breves/         /opt/intranet/reprise/breves/
-   mkdir -p /opt/intranet/reprise/static
-   rsync -a ancien-serveur:/chemin/old_intranet/static/menu.json /opt/intranet/reprise/static/menu.json
-   rsync -a ancien-serveur:/chemin/old_intranet/static/upload/  /opt/intranet/backend/static/upload/
+   cd /opt/intranet/installation/ancien_intranet
+   mkdir -p static
+   rsync -a ancien-serveur:/chemin/old_intranet/pages/           pages/
+   rsync -a ancien-serveur:/chemin/old_intranet/breves/          breves/
+   rsync -a ancien-serveur:/chemin/old_intranet/static/menu.json static/menu.json
+   rsync -a ancien-serveur:/chemin/old_intranet/static/upload/   /opt/intranet/backend/static/upload/
    ```
 
-   Les fichiers téléversés doivent être en place **avant** l'import, puisque c'est l'import qui les rattache aux pages. Ils doivent appartenir à l'utilisateur du service (pour l'ajout et la suppression de fichiers depuis le site), et nginx doit pouvoir les lire.
+   `installation/ancien_intranet/` est le dossier lu par défaut par le script d'import (son contenu n'est pas versionné). Les fichiers téléversés, eux, vont directement dans le back. Ils doivent être en place **avant** l'import, puisque c'est l'import qui les rattache aux pages. Ils doivent appartenir à l'utilisateur du service (pour l'ajout et la suppression de fichiers depuis le site), et nginx doit pouvoir les lire.
 
 3. **Faire un essai à blanc.** Le script lit et contrôle tout, affiche le bilan et n'enregistre rien :
 
    ```bash
    cd /opt/intranet/backend
-   venv/bin/python import_ancien_contenu.py --source /opt/intranet/reprise --simulation
+   venv/bin/python import_ancien_contenu.py --simulation
    ```
 
 4. **Importer** :
 
    ```bash
-   venv/bin/python import_ancien_contenu.py --source /opt/intranet/reprise
+   venv/bin/python import_ancien_contenu.py
    ```
 
    L'import se fait en une seule transaction : en cas d'erreur, rien n'est enregistré. Si la base contient déjà des pages ou des brèves (une répétition, par exemple), le script refuse de continuer. Il faut alors ajouter `--remplacer`, qui **vide** les tables `page`, `page_revision`, `page_fichier`, `breve` et le menu `principal` avant de réimporter.
@@ -120,7 +120,7 @@ Les adresses de pages (`/<slug>`) et de brèves (`/breves/<depot>`) restent les 
 
 L'import ne modifie pas l'ancien intranet. Tant qu'il n'est pas supprimé, revenir en arrière consiste à rediriger le domaine vers l'ancien serveur, puis à le dégeler. Les modifications faites entre-temps sur le nouveau site seraient alors perdues.
 
-Garder l'ancien serveur, ainsi que le dossier `reprise/`, quelques semaines. Ensuite seulement, supprimer `old_intranet/` du dépôt et `reprise/` du serveur.
+Garder l'ancien serveur, ainsi que le contenu de `installation/ancien_intranet/`, quelques semaines. Ensuite seulement, vider ce dossier sur le serveur (le code de l'ancienne application a été retiré du dépôt le 2026-10-20 ; il reste dans l'historique git).
 
 ## Mise à jour
 

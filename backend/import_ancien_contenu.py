@@ -1,7 +1,8 @@
 """
 Import du contenu de l'ancienne application (fichiers) dans la base.
 
-Lit, dans le dossier de l'ancienne application :
+Lit, dans le dossier du contenu de l'ancienne application
+(installation/ancien_intranet/ par défaut, voir --source) :
     pages/<slug>/current.md, current.htm, rev_*.md   -> page, page_revision
     pages/last_updates.json                          -> page.date_signalement
     breves/<depot>/breves.json                       -> breve
@@ -311,8 +312,10 @@ def main():
     parser.add_argument(
         "--source",
         default=os.path.join(
-            os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "old_intranet"),
-        help="dossier de l'ancienne application (défaut : old_intranet/ à la racine du dépôt)")
+            os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+            "installation", "ancien_intranet"),
+        help="dossier du contenu de l'ancienne application (pages/, breves/, "
+             "static/menu.json) ; défaut : installation/ancien_intranet/")
     parser.add_argument(
         "--simulation", action="store_true",
         help="lit et contrôle tout, affiche le bilan, n'enregistre rien")

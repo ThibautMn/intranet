@@ -1,9 +1,3 @@
-old_intranet/static/upload/*
-old_intranet/static/node_modules
-old_intranet/static/menu.json
-old_intranet/templates/menu.htm
-old_intranet/pages/*
-old_intranet/breves/*
 __pycache__
 *.pid
 CLAUDE.md
@@ -13,6 +7,8 @@ CLAUDE.md
 todo.md
 # Nouvelle structure (backend / frontend / installation)
 installation/config_installation.yaml
+installation/ancien_intranet/*
+!installation/ancien_intranet/.gitkeep
 installation/deploy/*.service
 installation/deploy/*.nginx.conf
 backend/venv/
