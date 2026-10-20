@@ -78,6 +78,9 @@ MAX_CONTENT_LENGTH = 50 * 1024 * 1024
 
 # Durée de validité d'une session, en jours ; repoussée à chaque utilisation
 SESSION_DAYS = int(_conf.get("session_days") or 7)
+# Durée maximale d'une session depuis la connexion, en jours, même utilisée
+# chaque jour : il faut alors se reconnecter (groupes LDAP relus)
+SESSION_MAX_DAYS = int(_conf.get("session_max_days") or 30)
 
 # Connexion OpenID Connect via le Nextcloud « Échange ». Désactivée si
 # OIDC_DISCOVERY_URL ou OIDC_CLIENT_ID est vide.

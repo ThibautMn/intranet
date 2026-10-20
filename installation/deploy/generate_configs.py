@@ -107,7 +107,7 @@ def check(conf):
     for key in ("api_url", "oidc_redirect_uri"):
         if conf.get(key) and not re.match(r"^https?://", conf[key]):
             errors.append("%s : doit commencer par http:// ou https://" % key)
-    for key in ("back_port", "db_port", "gunicorn_workers", "session_days", "front_dev_port"):
+    for key in ("back_port", "db_port", "gunicorn_workers", "session_days", "session_max_days", "front_dev_port"):
         if conf.get(key) and not conf[key].isdigit():
             errors.append("%s : nombre entier attendu" % key)
     if bool(conf.get("ssl_certificate")) != bool(conf.get("ssl_certificate_key")):

@@ -28,6 +28,11 @@ class AuthSession(db.Model):
     login = db.Column(db.Unicode(100), nullable=False, index=True)
     # {login, name, groups, mail}
     userdata = db.Column(JSONB, nullable=False)
+    # connexion : la session ne dure jamais plus de SESSION_MAX_DAYS après
+    # (les groupes LDAP, lus à la connexion, sont alors relus)
+    date_creation = db.Column(
+        db.DateTime(timezone=True), nullable=False, server_default=db.func.now())
+    # repoussée à chaque utilisation, sans dépasser la durée maximale
     expiration = db.Column(db.DateTime(timezone=True), nullable=False)
 
     def as_dict(self):

@@ -134,6 +134,9 @@ admin_groups: "admin-intranet"
 
 # Durée de validité d'une session, en jours (repoussée à chaque utilisation).
 session_days: 7
+# Durée maximale d'une session depuis la connexion, en jours, même utilisée
+# chaque jour : il faut ensuite se reconnecter (groupes LDAP relus).
+session_max_days: 30
 
 # --- Système ------------------------------------------------------------
 

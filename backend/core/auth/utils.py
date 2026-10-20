@@ -3,7 +3,7 @@ Fonctions relatives à l'authentification
 """
 
 import datetime
-import uuid
+import secrets
 from functools import wraps
 
 from flask import g, request
@@ -14,8 +14,14 @@ from core.utils import maintenant
 from .models import AuthSession, AuthUser, admin_groups
 
 
-def _expiration():
-    return maintenant() + datetime.timedelta(days=getattr(config, "SESSION_DAYS", 7))
+def _expiration(date_creation):
+    """
+    Expiration d'une session utilisée maintenant : dans SESSION_DAYS, mais
+    jamais plus de SESSION_MAX_DAYS après la connexion.
+    """
+    return min(
+        maintenant() + datetime.timedelta(days=config.SESSION_DAYS),
+        date_creation + datetime.timedelta(days=config.SESSION_MAX_DAYS))
 
 
 def open_session(user):
@@ -25,11 +31,13 @@ def open_session(user):
     """
     db.session.execute(
         AuthSession.__table__.delete().where(AuthSession.expiration < maintenant()))
+    now = maintenant()
     session = AuthSession(
-        token=uuid.uuid4().hex,
+        token=secrets.token_hex(32),
         login=user.login,
         userdata=user.as_dict(),
-        expiration=_expiration())
+        date_creation=now,
+        expiration=_expiration(now))
     db.session.add(session)
     db.session.commit()
     return session
@@ -37,15 +45,16 @@ def open_session(user):
 
 def get_session(token):
     """
-    Session valide correspondant au jeton, dont l'expiration est repoussée ;
-    None si le jeton est absent, inconnu ou expiré.
+    Session valide correspondant au jeton, dont l'expiration est repoussée
+    (dans la limite de la durée maximale) ; None si le jeton est absent,
+    inconnu ou expiré.
     """
     if not token:
         return None
     session = db.session.get(AuthSession, token)
     if session is None or session.expiration < maintenant():
         return None
-    session.expiration = _expiration()
+    session.expiration = _expiration(session.date_creation)
     db.session.commit()
     return session
 
