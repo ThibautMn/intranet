@@ -150,6 +150,45 @@ WantedBy=multi-user.target""".format(
     )
 
 
+# Politique de sécurité du site (SPA et API). Les scripts ne viennent que du
+# site lui-même : un script inline ou un attribut on…= placé dans le contenu
+# d'une page (HTML non filtré) n'est pas exécuté. Le build Vite n'a aucun
+# script inline ; les styles inline restent permis (PrimeVue, éditeur). Images,
+# vidéos et cadres externes (YouTube…) sont autorisés pour le contenu.
+CSP = "; ".join((
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https: http:",
+    "media-src 'self' blob: https: http:",
+    "frame-src 'self' https:",
+    "font-src 'self' data:",
+    "connect-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'self'",
+))
+
+
+def _entetes(conf, csp, retrait):
+    """
+    Directives add_header communes. nginx n'hérite pas des add_header du
+    niveau supérieur dans un bloc location qui en déclare : chaque location
+    qui en a besoin les reprend toutes.
+    """
+    entetes = [
+        ("X-Content-Type-Options", "nosniff"),
+        ("Referrer-Policy", "strict-origin-when-cross-origin"),
+        ("X-Frame-Options", "SAMEORIGIN"),
+        ("Content-Security-Policy", csp),
+    ]
+    if use_tls(conf):
+        entetes.append(("Strict-Transport-Security", "max-age=31536000"))
+    return "\n".join(
+        '%sadd_header %s "%s" always;' % ((retrait,) + entete) for entete in entetes)
+
+
 def nginx(conf):
     dist = "%s/frontend/dist" % conf["install_dir"].rstrip("/")
     body = """    server_name {domain};
@@ -157,6 +196,8 @@ def nginx(conf):
     root {dist};
     index index.html;
     client_max_body_size 50m;
+
+{entetes}
 
     # API back-end (gunicorn) : /api/xxx est relayé vers /xxx
     location /api/ {{
@@ -168,8 +209,14 @@ def nginx(conf):
     }}
 
     # Fichiers téléversés, liés depuis les pages en /static/upload/…
+    # N'importe quel agent peut en déposer : un fichier HTML, SVG ou XML est
+    # isolé (CSP sandbox : origine à part, aucun script), sans quoi il
+    # s'exécuterait sous le domaine de l'intranet et lirait la session.
+    # Les autres fichiers (PDF…) n'ont pas de CSP, que certaines visionneuses
+    # ne supportent pas.
     location /static/upload/ {{
         alias {upload}/;
+{entetes_upload}
     }}
 
     # Front (SPA Vue) : toute URL inconnue retombe sur index.html
@@ -178,12 +225,21 @@ def nginx(conf):
     }}""".format(
         domain=conf["domain"],
         dist=dist,
+        entetes=_entetes(conf, CSP, " " * 4),
+        entetes_upload=_entetes(conf, "$intranet_csp_upload", " " * 8),
         upload="%s/backend/static/upload" % conf["install_dir"].rstrip("/"),
         ip=conf["back_listen_ip"],
         port=conf["back_port"],
         proto="https" if is_true(conf, "behind_proxy") else "$scheme",
     )
     print("# GÉNÉRÉ par installation/install.sh : ne pas modifier à la main.")
+    # CSP des fichiers téléversés selon leur extension ; vide : en-tête omis
+    print("""
+map $uri $intranet_csp_upload {
+    default "";
+    ~*\\.(html?|xhtml|xml|svgz?)$ "sandbox";
+}
+""")
     if use_tls(conf):
         print(
             """server {{
