@@ -24,15 +24,15 @@ L'ancien intranet n'a pas de base de données. Ses pages, ses brèves et son men
 
    Ce fichier contient les mots de passe, les clés, les noms de serveur et le proxy. Il est ignoré par git. C'est la seule source de configuration : le back le lit à chaque démarrage et le front au moment du build. Il doit être lisible par l'utilisateur système du service.
 
-3. Lancer l'installation, **sans sudo** :
+3. Lancer l'installation, **sans sudo** (le script appelle lui-même `sudo` quand il en a besoin et demande alors le mot de passe), avec `--sans-service` pour cette première fois :
 
    ```bash
-   ./installation/install.sh
+   ./installation/install.sh --sans-service
    ```
 
    Le script installe les dépendances du back et du front. Il crée la base si `create_db: true`, applique les migrations et construit le front. Sur une base vide, les migrations qui convertissaient des données existantes (Markdown → HTML, limite des révisions) ne trouvent rien à convertir. C'est normal : l'import de l'étape 2 fait lui-même ces conversions.
 
-4. Ne pas encore installer le service ni nginx. Il faut d'abord importer le contenu (étape 2), puis l'ouvrir aux utilisateurs (étape 3).
+4. `--sans-service` laisse de côté le service et nginx : il faut d'abord importer le contenu (étape 2), puis l'ouvrir aux utilisateurs (étape 3).
 
 ## 2. Reprendre le contenu de l'ancien intranet
 
@@ -115,7 +115,7 @@ Dans les commandes ci-dessous, `ancien-serveur:/chemin/old_intranet` désigne le
 
 ## 3. Mettre en service
 
-1. Installer le service systemd et la configuration nginx, avec les commandes `sudo` affichées à la fin de `install.sh`.
+1. Relancer `./installation/install.sh`, sans option : il installe le service systemd et la configuration nginx (`/etc/systemd/system/intranet.service`, `/etc/nginx/sites-available/intranet.conf` et son lien dans `sites-enabled`), démarre le service et recharge nginx, avec `sudo`.
 2. Faire pointer le nom de domaine (ou le reverse proxy en amont) vers le nouveau serveur.
 3. Vérifier :
    - la connexion LDAP, et Échange si `oidc_discovery_url` est renseigné ;
@@ -138,6 +138,5 @@ Garder l'ancien serveur, ainsi que le contenu de `installation/ancien_intranet/`
 
 ```bash
 git pull
-./installation/install.sh
-sudo systemctl restart intranet
+./installation/install.sh   # redémarre aussi le service et recharge nginx
 ```
