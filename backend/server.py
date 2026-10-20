@@ -3,6 +3,7 @@ Démarrage de l'application
 """
 
 import flask
+from werkzeug.exceptions import HTTPException
 from flask_cors import CORS
 from flask_sqlalchemy import SQLAlchemy
 
@@ -27,6 +28,14 @@ def get_app():
     from core import routes
 
     app.register_blueprint(routes.main)
+
+    @app.errorhandler(HTTPException)
+    def erreur_http(err):
+        # erreurs HTTP (abort, get_or_404…) en JSON : {"err": description}
+        response = err.get_response()
+        response.data = flask.json.dumps({"err": err.description})
+        response.content_type = "application/json"
+        return response
 
     # Import des modules applicatifs
     import modules  # noqa

@@ -4,7 +4,7 @@ routes menu
 
 import datetime
 
-from flask import Blueprint, g, request
+from flask import Blueprint, abort, g, request
 
 from server import db
 from core.auth.utils import check_auth
@@ -82,11 +82,11 @@ def save_menu(code):
     try:
         contenu = _nettoie(request.get_json(silent=True))
     except ValueError:
-        return {"err": "invalid data"}, 400
+        abort(400, "invalid data")
     menu = db.session.scalar(db.select(Menu).where(Menu.code == code))
     if menu is None:
         if len(code) > 50:
-            return {"err": "invalid data"}, 400
+            abort(400, "invalid data")
         menu = Menu(code=code)
         db.session.add(menu)
     menu.contenu = contenu

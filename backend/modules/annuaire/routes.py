@@ -10,7 +10,7 @@ import datetime
 import io
 import unicodedata
 
-from flask import Blueprint, Response, request
+from flask import Blueprint, Response, abort, request
 from sqlalchemy.orm import selectin_polymorphic, selectinload
 
 import config
@@ -53,7 +53,7 @@ CHAMPS_CSV = {
 @routes.before_request
 def _annuaire_actif():
     if not config.ANNUAIRE_ACTIF and request.endpoint != "annuaire.annuaire_config":
-        return {"err": "annuaire non configuré"}, 404
+        abort(404, "annuaire non configuré")
 
 
 def _type_entite():
@@ -143,7 +143,7 @@ def get_entites_nom(nom):
     """
     type_e = _type_entite()
     if type_e is None:
-        return {"err": "type inconnu"}, 400
+        abort(400, "type inconnu")
     classe = type_e[0]
     motif = "%%%s%%" % "%".join(nom.split())
     entites = db.session.scalars(
@@ -203,7 +203,7 @@ def get_entites():
     if format_ in ("csv", "vcard"):
         type_nom = request.args.get("type", "correspondant")
         if type_nom not in TYPES_E:
-            return {"err": "type inconnu"}, 400
+            abort(400, "type inconnu")
         entites = _membres(TYPES_E[type_nom][0], parents)
         if format_ == "vcard":
             return _fichier(
@@ -230,9 +230,7 @@ def get_entite(id_entite):
     """
     Une entité ; avec format=vcard, sa vCard.
     """
-    entite = db.session.get(Entite, id_entite)
-    if entite is None:
-        return {"err": "entité inexistante"}, 404
+    entite = db.get_or_404(Entite, id_entite, description="entité inexistante")
     if request.args.get("format") == "vcard":
         # nom de fichier en ASCII (accents retirés) : sûr dans un en-tête HTTP
         nom = unicodedata.normalize("NFKD", entite.label or "")

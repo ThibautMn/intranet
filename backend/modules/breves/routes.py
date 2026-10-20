@@ -2,7 +2,7 @@
 routes brèves
 """
 
-from flask import Blueprint, g, request
+from flask import Blueprint, abort, g, request
 from werkzeug.utils import secure_filename
 
 from server import db
@@ -17,13 +17,13 @@ routes = Blueprint("breves", __name__)
 register_module("/breves", routes)
 
 
-def _get_breve(depot, id_breve):
+def _get_breve_or_404(depot, id_breve):
     """
-    Brève du dépôt, ou None si elle n'existe pas ou est archivée
+    Brève du dépôt ; 404 si elle n'existe pas ou est archivée
     """
     breve = db.session.get(Breve, id_breve)
     if breve is None or breve.depot != depot or breve.archivee:
-        return None
+        abort(404, "not found")
     return breve
 
 
@@ -69,9 +69,7 @@ def get_breves(depot):
 
 @routes.route("/<depot>/<int:id_breve>", methods=["GET"])
 def get_breve(depot, id_breve):
-    breve = _get_breve(depot, id_breve)
-    if breve is None:
-        return {"err": "not found"}, 404
+    breve = _get_breve_or_404(depot, id_breve)
     return BreveSchema().dump(breve)
 
 
@@ -87,7 +85,7 @@ def add_breve(depot):
     saisie = _saisie()
     depot = depot.strip()
     if saisie is None or not depot or len(depot) > 50:
-        return {"err": "invalid data"}, 400
+        abort(400, "invalid data")
     breve = Breve(depot=depot, titre=saisie[0], contenu=saisie[1], auteur=g.user.name)
     db.session.add(breve)
     db.session.commit()
@@ -101,12 +99,10 @@ def update_breve(depot, id_breve):
     Modifie le titre et le contenu d'une brève ; son auteur et sa date de
     publication sont conservés.
     """
-    breve = _get_breve(depot, id_breve)
-    if breve is None:
-        return {"err": "not found"}, 404
+    breve = _get_breve_or_404(depot, id_breve)
     saisie = _saisie()
     if saisie is None:
-        return {"err": "invalid data"}, 400
+        abort(400, "invalid data")
     breve.titre, breve.contenu = saisie
     db.session.commit()
     return BreveSchema().dump(breve)
@@ -127,10 +123,10 @@ def add_image(depot):
         400 {"err": "invalid file"} si ce n'est pas une image ou si le nom est inutilisable
     """
     if secure_filename(depot) != depot:
-        return {"err": "invalid file"}, 400
+        abort(400, "invalid file")
     image = enregistre_image(request.files.get("fichier"), "breves", depot)
     if image is None:
-        return {"err": "invalid file"}, 400
+        abort(400, "invalid file")
     return image
 
 
@@ -141,9 +137,7 @@ def archive_breve(depot, id_breve):
     Archive une brève : elle n'est plus affichée nulle part (listes, lecture,
     recherche) mais reste en base.
     """
-    breve = _get_breve(depot, id_breve)
-    if breve is None:
-        return {"err": "not found"}, 404
+    breve = _get_breve_or_404(depot, id_breve)
     breve.archivee = True
     db.session.commit()
     return {"id": id_breve}
@@ -155,9 +149,7 @@ def delete_breve(depot, id_breve):
     """
     Supprime une brève (administrateurs).
     """
-    breve = _get_breve(depot, id_breve)
-    if breve is None:
-        return {"err": "not found"}, 404
+    breve = _get_breve_or_404(depot, id_breve)
     db.session.delete(breve)
     db.session.commit()
     return {"id": id_breve}

@@ -15,7 +15,7 @@ Chaque utilisateur connecté voit une capsule par jour au-dessus des brèves :
 import datetime
 from zoneinfo import ZoneInfo
 
-from flask import Blueprint, current_app, g, request
+from flask import Blueprint, abort, current_app, g, request
 from ldap3.core.exceptions import LDAPException
 from sqlalchemy.dialects.postgresql import insert
 
@@ -180,7 +180,7 @@ def update_cycles():
             or not all(niveau in NIVEAUX for niveau in data)
             or not all(isinstance(nb, int) and not isinstance(nb, bool) and -1 <= nb <= 1000
                        for nb in data.values())):
-        return {"err": "invalid data"}, 400
+        abort(400, "invalid data")
     for niveau, nb_cycles in data.items():
         db.session.merge(CapsuleNiveau(niveau=niveau, nb_cycles=nb_cycles))
     db.session.commit()
@@ -227,7 +227,7 @@ def add_capsule():
     """
     saisie = _saisie()
     if saisie is None:
-        return {"err": "invalid data"}, 400
+        abort(400, "invalid data")
     capsule = Capsule(auteur=g.user.name, **saisie)
     db.session.add(capsule)
     db.session.commit()
@@ -249,12 +249,12 @@ def ordonne_capsules():
     niveau, ids = data.get("niveau"), data.get("ids")
     if (niveau not in NIVEAUX or not isinstance(ids, list) or len(set(ids)) != len(ids)
             or not all(isinstance(i, int) and not isinstance(i, bool) for i in ids)):
-        return {"err": "invalid data"}, 400
+        abort(400, "invalid data")
     capsules = {
         capsule.id: capsule
         for capsule in db.session.scalars(db.select(Capsule).where(Capsule.niveau == niveau))}
     if not set(ids) <= set(capsules):
-        return {"err": "invalid data"}, 400
+        abort(400, "invalid data")
     for position, id_capsule in enumerate(ids, 1):
         capsules[id_capsule].position = position
     db.session.commit()
@@ -268,12 +268,10 @@ def update_capsule(id_capsule):
     """
     Modifie une capsule (administrateurs) ; mêmes données que la création.
     """
-    capsule = db.session.get(Capsule, id_capsule)
-    if capsule is None:
-        return {"err": "not found"}, 404
+    capsule = db.get_or_404(Capsule, id_capsule, description="not found")
     saisie = _saisie()
     if saisie is None:
-        return {"err": "invalid data"}, 400
+        abort(400, "invalid data")
     for champ, valeur in saisie.items():
         setattr(capsule, champ, valeur)
     capsule.auteur = g.user.name
@@ -288,9 +286,7 @@ def delete_capsule(id_capsule):
     Supprime une capsule (administrateurs). Les utilisateurs qui l'avaient
     vue en dernier passent à la suivante.
     """
-    capsule = db.session.get(Capsule, id_capsule)
-    if capsule is None:
-        return {"err": "not found"}, 404
+    capsule = db.get_or_404(Capsule, id_capsule, description="not found")
     db.session.delete(capsule)
     db.session.commit()
     return {"id": id_capsule}

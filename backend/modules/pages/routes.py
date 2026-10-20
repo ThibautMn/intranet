@@ -7,7 +7,7 @@ import os
 import re
 import shutil
 
-from flask import Blueprint, current_app, g, request
+from flask import Blueprint, abort, current_app, g, request
 from werkzeug.utils import secure_filename
 
 import config
@@ -42,6 +42,10 @@ def _now():
 
 def _get_page(slug):
     return db.session.scalar(db.select(Page).where(Page.slug == slug))
+
+
+def _get_page_or_404(slug):
+    return db.first_or_404(db.select(Page).where(Page.slug == slug), description="not found")
 
 
 def _slugs_lies():
@@ -195,7 +199,7 @@ def add_image():
     """
     image = enregistre_image(request.files.get("fichier"), "pages")
     if image is None:
-        return {"err": "invalid file"}, 400
+        abort(400, "invalid file")
     return image
 
 
@@ -207,9 +211,7 @@ def get_page(slug):
 
     Retour : 404 {"err": "not found"} si la page n'existe pas
     """
-    page = _get_page(slug)
-    if page is None:
-        return {"err": "not found"}, 404
+    page = _get_page_or_404(slug)
     return PageSchema().dump(page)
 
 
@@ -233,7 +235,7 @@ def save_page(slug):
     data = request.get_json(silent=True) or {}
     contenu = data.get("contenu")
     if not isinstance(contenu, str):
-        return {"err": "invalid data"}, 400
+        abort(400, "invalid data")
     contenu = normalise(contenu)
     now = _now()
 
@@ -241,7 +243,7 @@ def save_page(slug):
     cree = page is None
     if cree:
         if not RE_SLUG.match(slug) or slug.lower() in SLUGS_RESERVES:
-            return {"err": "invalid slug"}, 400
+            abort(400, "invalid slug")
         page = Page(
             slug=slug, contenu=contenu, date_creation=now, auteur_creation=g.user.name,
             date_modification=now, auteur_modification=g.user.name)
@@ -272,11 +274,9 @@ def delete_page(slug):
 
     Retour : 403 {"err": "invalid groups"} si l'utilisateur n'y a pas droit
     """
-    page = _get_page(slug)
-    if page is None:
-        return {"err": "not found"}, 404
+    page = _get_page_or_404(slug)
     if not page.supprimable_par(g.user):
-        return {"err": "invalid groups"}, 403
+        abort(403, "invalid groups")
     db.session.delete(page)
     db.session.commit()
     shutil.rmtree(_dossier_fichiers(slug), ignore_errors=True)
@@ -290,9 +290,7 @@ def get_revisions(slug):
     Anciennes versions d'une page, de la plus récente à la plus ancienne,
     sans leur contenu.
     """
-    page = _get_page(slug)
-    if page is None:
-        return {"err": "not found"}, 404
+    page = _get_page_or_404(slug)
     return PageRevisionSchema(many=True, exclude=("contenu", "html")).dump(page.revisions)
 
 
@@ -304,7 +302,7 @@ def get_revision(slug, id_revision):
     """
     revision = db.session.get(PageRevision, id_revision)
     if revision is None or revision.page.slug != slug:
-        return {"err": "not found"}, 404
+        abort(404, "not found")
     return PageRevisionSchema().dump(revision)
 
 
@@ -319,13 +317,11 @@ def add_fichier(slug):
         200 le fichier, avec son `url`
         400 {"err": "invalid file"} si le fichier est absent ou son nom inutilisable
     """
-    page = _get_page(slug)
-    if page is None:
-        return {"err": "not found"}, 404
+    page = _get_page_or_404(slug)
     envoi = request.files.get("fichier")
     nom = secure_filename(envoi.filename) if envoi and envoi.filename else ""
     if not nom:
-        return {"err": "invalid file"}, 400
+        abort(400, "invalid file")
 
     dossier = _dossier_fichiers(slug)
     os.makedirs(dossier, exist_ok=True)
@@ -350,7 +346,7 @@ def delete_fichier(slug, id_fichier):
     """
     fichier = db.session.get(PageFichier, id_fichier)
     if fichier is None or fichier.page.slug != slug:
-        return {"err": "not found"}, 404
+        abort(404, "not found")
     chemin = os.path.join(_dossier_fichiers(slug), fichier.nom)
     db.session.delete(fichier)
     db.session.commit()
