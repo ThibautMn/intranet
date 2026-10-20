@@ -71,17 +71,13 @@ def check_user_login(login, passwd):
     return _auth_user(entries[0])
 
 
-def find_user(login, email=None):
+def find_user(login):
     """
-    Recherche (avec le compte de service) l'utilisateur par login, puis par
-    email si celui-ci ne désigne qu'une seule entrée, et renvoie un objet
-    AuthUser (None si introuvable). Utilisé par la connexion OpenID, où
-    l'identité est déjà prouvée par le fournisseur.
+    Recherche (avec le compte de service) l'utilisateur par login et renvoie
+    un objet AuthUser (None si introuvable ou ambigu). Utilisé par la
+    connexion OpenID, où l'identité est déjà prouvée par le fournisseur.
     """
-    ldap_cnx = _connexion_service()
-    entries = _cherche(ldap_cnx, "sAMAccountName", login)
-    if len(entries) != 1 and email:
-        entries = _cherche(ldap_cnx, "mail", email)
+    entries = _cherche(_connexion_service(), "sAMAccountName", login)
     if len(entries) != 1:
         return None
     return _auth_user(entries[0])

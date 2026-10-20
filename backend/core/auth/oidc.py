@@ -107,18 +107,19 @@ def exchange_code(code):
 def find_user(claims):
     """
     Retrouve dans l'annuaire le compte correspondant aux informations du
-    fournisseur (par login, puis par email s'il ne désigne qu'un seul compte)
-    et renvoie un objet AuthUser.
+    fournisseur, par login uniquement, et renvoie un objet AuthUser.
+
+    Jamais par e-mail : un utilisateur d'Échange peut en général modifier son
+    adresse, et se serait alors connecté sous le compte LDAP qui la porte.
     """
     login = (claims.get("preferred_username") or claims.get("sub") or "").strip()
-    email = (claims.get("email") or "").strip()
     if not login:
         raise InvalidAuthError
 
-    user = ldap.find_user(login, email)
+    user = ldap.find_user(login)
     if user is None:
         current_app.logger.warning(
             "Connexion OpenID refusée : aucun compte LDAP unique pour "
-            "login=%r email=%r", login, email)
+            "login=%r (email=%r)", login, claims.get("email"))
         raise InvalidAuthError
     return user
