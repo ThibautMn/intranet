@@ -1,13 +1,14 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 
 import api from '@/core/api'
 import { useChargement } from '@/core/chargement'
 import { formatJour } from '@/core/dates'
 import EtatChargement from '@/components/EtatChargement.vue'
+import Onglets from '@/components/Onglets.vue'
 import BoutonModifierPage from './BoutonModifierPage.vue'
 
-// Les deux listes ne diffèrent que par leurs textes et leurs colonnes de date ;
+// Une liste par onglet. Les deux listes ne diffèrent que par leurs textes et leurs colonnes de date ;
 // la première date sert de tri par défaut (plus récente en tête).
 const LISTES = [
   {
@@ -35,6 +36,9 @@ const LISTES = [
 ]
 
 const pages = ref({ creees: [], modifiees: [] })
+const onglets = computed(() => LISTES.map((liste) => ({
+  ...liste, valeur: liste.cle, libelle: liste.titre, nombre: pages.value[liste.cle].length
+})))
 const { etat, charge } = useChargement()
 
 onMounted(() => charge(async () => {
@@ -53,41 +57,44 @@ onMounted(() => charge(async () => {
         (la liste des dernières mises à jour ne compte pas).
       </p>
 
-      <template v-for="liste in LISTES" :key="liste.cle">
-        <h2 class="titre-section">
-          <i :class="liste.icone" aria-hidden="true" /> {{ liste.titre }} ({{ pages[liste.cle].length }})
-        </h2>
-        <p v-if="liste.note" class="discret">{{ liste.note }}</p>
-        <Message v-if="!pages[liste.cle].length" severity="info" :closable="false">
-          {{ liste.vide }}
-        </Message>
-        <DataTable
-          v-else :value="pages[liste.cle]" data-key="id"
-          :sort-field="liste.dates[0].champ" :sort-order="-1" striped-rows
-        >
-          <Column field="titre" header="Page" sortable>
-            <template #body="{ data }">
-              <router-link :to="{ name: 'page', params: { slug: data.slug } }">{{ data.titre }}</router-link>
-              <Tag
-                v-if="data.orpheline"
-                v-tooltip.top="'Aucun lien de l\'intranet (autres pages, brèves, menu) ne mène à cette page'"
-                class="orpheline" severity="warn" icon="pi pi-link" value="orpheline"
-              />
-            </template>
-          </Column>
-          <Column v-for="date in liste.dates" :key="date.champ" :field="date.champ" :header="date.entete" sortable>
-            <template #body="{ data }">{{ formatJour(data[date.champ]) }}</template>
-          </Column>
-          <Column header="" class="print-hidden">
-            <template #body="{ data }"><BoutonModifierPage :slug="data.slug" /></template>
-          </Column>
-        </DataTable>
-      </template>
+      <Onglets :onglets="onglets">
+        <template #default="{ onglet: liste }">
+          <p v-if="liste.note" class="discret note">{{ liste.note }}</p>
+          <Message v-if="!pages[liste.cle].length" severity="info" :closable="false">
+            {{ liste.vide }}
+          </Message>
+          <DataTable
+            v-else :value="pages[liste.cle]" data-key="id"
+            :sort-field="liste.dates[0].champ" :sort-order="-1" striped-rows
+          >
+            <Column field="titre" header="Page" sortable>
+              <template #body="{ data }">
+                <router-link :to="{ name: 'page', params: { slug: data.slug } }">{{ data.titre }}</router-link>
+                <Tag
+                  v-if="data.orpheline"
+                  v-tooltip.top="'Aucun lien de l\'intranet (autres pages, brèves, menu) ne mène à cette page'"
+                  class="orpheline" severity="warn" icon="pi pi-link" value="orpheline"
+                />
+              </template>
+            </Column>
+            <Column v-for="date in liste.dates" :key="date.champ" :field="date.champ" :header="date.entete" sortable>
+              <template #body="{ data }">{{ formatJour(data[date.champ]) }}</template>
+            </Column>
+            <Column header="" class="print-hidden">
+              <template #body="{ data }"><BoutonModifierPage :slug="data.slug" /></template>
+            </Column>
+          </DataTable>
+        </template>
+      </Onglets>
     </EtatChargement>
   </section>
 </template>
 
 <style scoped>
+.note {
+  margin-top: 0;
+}
+
 .orpheline {
   margin-left: 0.5rem;
   vertical-align: middle;
