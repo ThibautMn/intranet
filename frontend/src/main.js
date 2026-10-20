@@ -24,6 +24,11 @@ import ProgressBar from 'primevue/progressbar'
 import ProgressSpinner from 'primevue/progressspinner'
 
 import 'primeicons/primeicons.css'
+// Font Awesome Free : icônes supplémentaires proposées pour les liens du menu
+import '@fortawesome/fontawesome-free/css/fontawesome.min.css'
+import '@fortawesome/fontawesome-free/css/solid.min.css'
+import '@fortawesome/fontawesome-free/css/regular.min.css'
+import '@fortawesome/fontawesome-free/css/brands.min.css'
 import './assets/style.css'
 
 import App from './App.vue'

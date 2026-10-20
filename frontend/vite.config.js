@@ -9,9 +9,38 @@ const conf = parse(
   readFileSync(new URL('../installation/config_installation.yaml', import.meta.url), 'utf-8')
 )
 
+// module virtuel 'virtual:icones-fa' : les icônes de Font Awesome Free, lues
+// dans ses métadonnées au build (5 Mo, qu'on ne veut pas dans le bundle)
+// [{ classe: 'fa-solid fa-house', nom: 'house', termes: 'house abode home …' }]
+const PREFIXES_FA = { solid: 'fa-solid', regular: 'fa-regular', brands: 'fa-brands' }
+
+function iconesFontAwesome() {
+  const id = 'virtual:icones-fa'
+  return {
+    name: 'icones-fa',
+    resolveId: (source) => (source === id ? '\0' + id : null),
+    load(source) {
+      if (source !== '\0' + id) return null
+      const familles = JSON.parse(readFileSync(new URL(
+        './node_modules/@fortawesome/fontawesome-free/metadata/icon-families.json', import.meta.url
+      ), 'utf-8'))
+      const icones = []
+      for (const [nom, icone] of Object.entries(familles)) {
+        const termes = [nom, icone.label, ...(icone.search?.terms || [])].join(' ').toLowerCase()
+        for (const { family, style } of icone.familyStylesByLicense?.free || []) {
+          if (family === 'classic' && PREFIXES_FA[style]) {
+            icones.push({ classe: `${PREFIXES_FA[style]} fa-${nom}`, nom, termes })
+          }
+        }
+      }
+      return `export default ${JSON.stringify(icones)}`
+    }
+  }
+}
+
 // https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [vue()],
+  plugins: [vue(), iconesFontAwesome()],
   define: {
     __SERVER__: JSON.stringify(conf.api_url || conf.public_url + '/api')
   },

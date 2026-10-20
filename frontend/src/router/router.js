@@ -7,7 +7,6 @@ import Annuaire from '@/modules/annuaire/Annuaire.vue'
 import Login from '@/modules/auth/Login.vue'
 import RetourOidc from '@/modules/auth/RetourOidc.vue'
 import Breves from '@/modules/breves/Breves.vue'
-import MenuEdition from '@/modules/menu/MenuEdition.vue'
 import FichierVue from '@/modules/pages/FichierVue.vue'
 import MesPages from '@/modules/pages/MesPages.vue'
 import PagesOrphelines from '@/modules/pages/PagesOrphelines.vue'
@@ -18,6 +17,7 @@ import Recherche from '@/modules/recherche/Recherche.vue'
 const BreveEdition = () => import('@/modules/breves/BreveEdition.vue')
 const PageEdition = () => import('@/modules/pages/PageEdition.vue')
 const CapsulesGestion = () => import('@/modules/capsules/CapsulesGestion.vue')
+const MenuEdition = () => import('@/modules/menu/MenuEdition.vue')
 
 // meta.connecte : route réservée aux utilisateurs connectés
 // meta.groupes  : et membres d'au moins un de ces groupes (les admins passent toujours)

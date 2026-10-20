@@ -1,5 +1,5 @@
 <script setup>
-// Vignette d'une application : son icône (PrimeIcons) dans un carré arrondi.
+// Vignette d'une application : son icône (PrimeIcons ou Font Awesome) dans un carré arrondi.
 // Utilisée par les bandes de l'accueil et par leur éditeur.
 defineProps({
   icone: { type: String, default: null }
