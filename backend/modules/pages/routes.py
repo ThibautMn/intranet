@@ -2,7 +2,6 @@
 routes pages
 """
 
-import datetime
 import os
 import re
 import shutil
@@ -14,7 +13,7 @@ import config
 from server import db
 from core.auth.utils import check_auth
 from core.contenu import normalise, slug_cible, slugs_lies, titre_depuis_html
-from core.utils import enregistre_image, register_module
+from core.utils import enregistre_image, maintenant, register_module
 from modules.breves.models import Breve
 from modules.menu.models import Menu
 from .models import Page, PageFichier, PageRevision
@@ -34,10 +33,6 @@ SLUGS_RESERVES = {
     "login", "auth", "recherche", "breves", "edition", "static", "api", "assets",
     "annuaire", "fichier", "mes-pages", "pages", "pages-orphelines",
     "orphelines", "capsules"}
-
-
-def _now():
-    return datetime.datetime.now(datetime.timezone.utc)
 
 
 def _get_page(slug):
@@ -237,7 +232,7 @@ def save_page(slug):
     if not isinstance(contenu, str):
         abort(400, "invalid data")
     contenu = normalise(contenu)
-    now = _now()
+    now = maintenant()
 
     page = _get_page(slug)
     cree = page is None
@@ -331,7 +326,7 @@ def add_fichier(slug):
     if fichier is None:
         fichier = PageFichier(nom=nom)
         page.fichiers.append(fichier)
-    fichier.date_ajout = _now()
+    fichier.date_ajout = maintenant()
     fichier.auteur = g.user.name
     page.note_contribution(g.user.name)
     db.session.commit()

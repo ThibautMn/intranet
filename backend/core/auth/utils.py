@@ -10,15 +10,12 @@ from flask import g, request
 
 import config
 from server import db
+from core.utils import maintenant
 from .models import AuthSession, AuthUser, admin_groups
 
 
-def _now():
-    return datetime.datetime.now(datetime.timezone.utc)
-
-
 def _expiration():
-    return _now() + datetime.timedelta(days=getattr(config, "SESSION_DAYS", 7))
+    return maintenant() + datetime.timedelta(days=getattr(config, "SESSION_DAYS", 7))
 
 
 def open_session(user):
@@ -27,7 +24,7 @@ def open_session(user):
     Les sessions expirées de tous les utilisateurs sont purgées au passage.
     """
     db.session.execute(
-        AuthSession.__table__.delete().where(AuthSession.expiration < _now()))
+        AuthSession.__table__.delete().where(AuthSession.expiration < maintenant()))
     session = AuthSession(
         token=uuid.uuid4().hex,
         login=user.login,
@@ -46,7 +43,7 @@ def get_session(token):
     if not token:
         return None
     session = db.session.get(AuthSession, token)
-    if session is None or session.expiration < _now():
+    if session is None or session.expiration < maintenant():
         return None
     session.expiration = _expiration()
     db.session.commit()

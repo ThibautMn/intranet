@@ -2,6 +2,7 @@
 Utilitaires communs à tous les modules
 """
 
+import datetime
 import os
 import re
 import uuid
@@ -12,6 +13,14 @@ from werkzeug.utils import secure_filename
 import config
 
 registered_modules = {}
+
+
+def maintenant():
+    """
+    Date et heure courantes en UTC (avec fuseau), pour les colonnes
+    `DateTime(timezone=True)`.
+    """
+    return datetime.datetime.now(datetime.timezone.utc)
 
 
 def register_module(prefix, blueprint):

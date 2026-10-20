@@ -2,13 +2,11 @@
 routes menu
 """
 
-import datetime
-
 from flask import Blueprint, abort, g, request
 
 from server import db
 from core.auth.utils import check_auth
-from core.utils import register_module
+from core.utils import maintenant, register_module
 from .models import Menu
 
 routes = Blueprint("menu", __name__)
@@ -90,7 +88,7 @@ def save_menu(code):
         menu = Menu(code=code)
         db.session.add(menu)
     menu.contenu = contenu
-    menu.date_modification = datetime.datetime.now(datetime.timezone.utc)
+    menu.date_modification = maintenant()
     menu.auteur_modification = g.user.name
     db.session.commit()
     return menu.contenu

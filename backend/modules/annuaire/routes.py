@@ -6,7 +6,6 @@ l'écriture : les fiches se modifient dans tizoutis.
 """
 
 import csv
-import datetime
 import io
 import unicodedata
 
@@ -16,7 +15,7 @@ from sqlalchemy.orm import selectin_polymorphic, selectinload
 import config
 from server import db
 from core.auth.utils import check_auth
-from core.utils import register_module
+from core.utils import maintenant, register_module
 from .models import Entite, Commune, Correspondant, Entreprise
 from .schemas import EntiteSchema, CommuneSchema, CorrespondantSchema, EntrepriseSchema
 
@@ -92,8 +91,7 @@ def _vcard(entite):
     ):
         if val(attr):
             lignes.append(prefixe + val(attr))
-    maintenant = datetime.datetime.now(datetime.timezone.utc)
-    lignes += ["REV:%s" % maintenant.strftime("%Y%m%dT%H%M%SZ"), "END:VCARD"]
+    lignes += ["REV:%s" % maintenant().strftime("%Y%m%dT%H%M%SZ"), "END:VCARD"]
     return "\r\n".join(lignes)
 
 
