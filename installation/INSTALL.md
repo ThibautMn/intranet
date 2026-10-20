@@ -2,7 +2,7 @@
 
 Ce document couvre une première installation, la reprise du contenu de l'ancien intranet (bascule) et les mises à jour.
 
-L'ancien intranet n'a pas de base de données. Ses pages, ses brèves et son menu sont des fichiers sur le disque. La bascule consiste à créer une base neuve, puis à y importer ces fichiers avec `backend/import_ancien_contenu.py`.
+L'ancien intranet n'a pas de base de données. Ses pages, ses brèves et son menu sont des fichiers sur le disque. La bascule consiste à créer une base neuve, puis à y importer ces fichiers avec `backend/import_ancien_contenu.py`. Ce script lit une copie du contenu placée dans `installation/ancien_intranet/` ; le code de l'ancienne application n'est pas nécessaire.
 
 ## Prérequis
 
@@ -36,6 +36,18 @@ L'ancien intranet n'a pas de base de données. Ses pages, ses brèves et son men
 
 ## 2. Reprendre le contenu de l'ancien intranet
 
+### Où placer le contenu
+
+```
+installation/ancien_intranet/      lu par import_ancien_contenu.py (option --source pour un autre dossier)
+├── pages/                         pages/ de l'ancien intranet
+├── breves/                        breves/ de l'ancien intranet
+└── static/menu.json               static/menu.json de l'ancien intranet
+backend/static/upload/             static/upload/ de l'ancien intranet (servi tel quel par le nouveau site)
+```
+
+Le dossier `installation/ancien_intranet/` existe dans le dépôt (il ne contient qu'un `.gitkeep`) ; ce qu'on y copie est ignoré par git, comme `backend/static/upload/`.
+
 ### Ce qui est repris
 
 | Ancien intranet (fichiers) | Nouvelle base / disque |
@@ -53,7 +65,7 @@ Aucune donnée n'est reprise pour les capsules informatives (à saisir ensuite s
 
 ### Répétition (recommandée)
 
-La même procédure peut être jouée autant de fois que nécessaire avant le jour J, avec une copie du contenu de production. `--remplacer` vide alors les données de l'essai précédent. La répétition permet de vérifier le bilan de l'import et de parcourir le nouveau site sans toucher à l'ancien.
+La même procédure peut être jouée autant de fois que nécessaire avant le jour J, avec une copie du contenu de production placée aux mêmes endroits (voir « Où placer le contenu »). `--remplacer` vide alors les données de l'essai précédent. La répétition permet de vérifier le bilan de l'import et de parcourir le nouveau site sans toucher à l'ancien.
 
 ### Le jour de la bascule
 
@@ -72,7 +84,7 @@ Dans les commandes ci-dessous, `ancien-serveur:/chemin/old_intranet` désigne le
    rsync -a ancien-serveur:/chemin/old_intranet/static/upload/   /opt/intranet/backend/static/upload/
    ```
 
-   `installation/ancien_intranet/` est le dossier lu par défaut par le script d'import (son contenu n'est pas versionné). Les fichiers téléversés, eux, vont directement dans le back. Ils doivent être en place **avant** l'import, puisque c'est l'import qui les rattache aux pages. Ils doivent appartenir à l'utilisateur du service (pour l'ajout et la suppression de fichiers depuis le site), et nginx doit pouvoir les lire.
+   Les pages, les brèves et le menu sont copiés dans `installation/ancien_intranet/`, que le script d'import lit par défaut. Les fichiers téléversés, eux, vont directement dans le back : ils doivent être en place **avant** l'import, puisque c'est l'import qui les rattache aux pages. Ils doivent appartenir à l'utilisateur du service (pour l'ajout et la suppression de fichiers depuis le site), et nginx doit pouvoir les lire.
 
 3. **Faire un essai à blanc.** Le script lit et contrôle tout, affiche le bilan et n'enregistre rien :
 

@@ -8,7 +8,7 @@ Intranet du Parc national des Cévennes : pages de documentation, brèves, outil
 |---|---|
 | `backend/` | API Flask + SQLAlchemy + alembic + marshmallow, base PostgreSQL |
 | `frontend/` | Application Vue 3 construite avec Vite |
-| `installation/` | Installation sur le serveur de production (`install.sh`, `config_installation.yaml`) |
+| `installation/` | Installation sur le serveur de production (`install.sh`, `config_installation.yaml`), et dans `ancien_intranet/` le contenu de l'ancien intranet à importer (non versionné) |
 
 ## Développement
 
@@ -39,6 +39,22 @@ npm install
 npm run dev                   # http://localhost:5173
 npm run build                 # génère dist/
 ```
+
+### Contenu de l'ancien intranet
+
+L'ancien intranet (Flask, sans base de données) a été retiré du dépôt le 2026-10-20 ; son code reste dans l'historique git. Pour remplir une base de développement avec son contenu :
+
+1. copier dans `installation/ancien_intranet/` ses dossiers `pages/` et `breves/` et son fichier `static/menu.json` ;
+2. copier son dossier `static/upload/` dans `backend/static/upload/` ;
+3. lancer l'import :
+
+```bash
+cd backend
+venv/bin/python import_ancien_contenu.py --simulation   # bilan, rien n'est enregistré
+venv/bin/python import_ancien_contenu.py               # ajouter --remplacer si la base contient déjà du contenu
+```
+
+Le contenu de ces deux dossiers est ignoré par git.
 
 ## Production
 
