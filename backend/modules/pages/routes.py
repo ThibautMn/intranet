@@ -13,7 +13,7 @@ from werkzeug.utils import secure_filename
 import config
 from server import db
 from core.auth.utils import check_auth
-from core.contenu import slug_cible, slugs_lies, titre_depuis_html
+from core.contenu import normalise, slug_cible, slugs_lies, titre_depuis_html
 from core.utils import enregistre_image, register_module
 from modules.breves.models import Breve
 from modules.menu.models import Menu
@@ -234,7 +234,7 @@ def save_page(slug):
     contenu = data.get("contenu")
     if not isinstance(contenu, str):
         return {"err": "invalid data"}, 400
-    contenu = contenu.replace("\r\n", "\n").rstrip() + "\n"
+    contenu = normalise(contenu)
     now = _now()
 
     page = _get_page(slug)

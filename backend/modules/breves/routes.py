@@ -7,6 +7,7 @@ from werkzeug.utils import secure_filename
 
 from server import db
 from core.auth.utils import check_auth
+from core.contenu import normalise
 from core.utils import enregistre_image, register_module
 from .models import Breve
 from .schemas import BreveSchema
@@ -37,7 +38,7 @@ def _saisie():
     titre = titre.strip()
     if not titre or len(titre) > 255:
         return None
-    return titre, contenu.replace("\r\n", "\n").rstrip() + "\n"
+    return titre, normalise(contenu)
 
 
 @routes.route("/<depot>", methods=["GET"])

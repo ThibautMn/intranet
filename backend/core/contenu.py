@@ -19,6 +19,14 @@ RE_HREF = re.compile(r"""\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')""", re.I)
 DOMAINES_INTRANET = {"intranet.pnc.int", "intra.cevennes-parcnational.net"}
 
 
+def normalise(contenu):
+    """
+    Contenu saisi tel qu'il est enregistré : fins de ligne Unix, une seule
+    fin de ligne finale.
+    """
+    return contenu.replace("\r\n", "\n").rstrip() + "\n"
+
+
 def texte(html):
     """
     Texte d'un fragment HTML de ligne (intérieur d'un titre), sans balises,

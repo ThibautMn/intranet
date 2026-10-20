@@ -22,6 +22,7 @@ from sqlalchemy.dialects.postgresql import insert
 from server import db
 from core.auth.ldap import list_groups
 from core.auth.utils import check_auth
+from core.contenu import normalise
 from core.utils import register_module
 from .models import NIVEAUX, Capsule, CapsuleNiveau, CapsuleSuivi
 from .schemas import CapsuleSchema
@@ -142,7 +143,7 @@ def _saisie():
         "niveau": data["niveau"],
         "position": position,
         "titre": (titre.strip() or None) if titre else None,
-        "contenu": contenu.replace("\r\n", "\n").rstrip() + "\n",
+        "contenu": normalise(contenu),
         "groupes": sorted({groupe.strip().lower() for groupe in groupes if groupe.strip()}),
         "active": active,
     }
