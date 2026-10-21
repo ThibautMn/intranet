@@ -8,6 +8,7 @@ import { useAuthStore } from '@/store/auth'
 import { BANDE_PERSONNELLE, bandesAccueil, useMenuStore } from '@/store/menu'
 import BandeApplications from '@/components/BandeApplications.vue'
 import EtatChargement from '@/components/EtatChargement.vue'
+import Onglets from '@/components/Onglets.vue'
 import MenuApplications from './MenuApplications.vue'
 import MenuColonne from './MenuColonne.vue'
 
@@ -16,6 +17,19 @@ import MenuColonne from './MenuColonne.vue'
 const auth = useAuthStore()
 const menuStore = useMenuStore()
 const toast = useToast()
+
+// un onglet par bande commune (administrateurs), un pour les liens personnels, un pour
+// le menu complet (administrateurs)
+const onglets = computed(() => [
+  ...(auth.estAdmin ? bandes.value : []).map((bande) => ({
+    valeur: `bande-${bande.label}`, libelle: bande.label, icone: bande.icone, nombre: bande.liens.length, bande
+  })),
+  {
+    valeur: 'personnel', libelle: BANDE_PERSONNELLE.label, icone: BANDE_PERSONNELLE.icone,
+    nombre: personnel.value.length, personnel: true
+  },
+  ...(auth.estAdmin ? [{ valeur: 'menu', libelle: 'Menu complet', icone: 'pi pi-sitemap', menu: true }] : [])
+])
 
 // copies de travail : le menu principal, les bandes communes de l'accueil (enregistrées
 // à part, dans le menu « accueil ») et les liens personnels ; ce qui est affiché ne
@@ -107,52 +121,57 @@ async function enregistre () {
     <form class="edition carte" @submit.prevent="enregistre">
       <h1>Modifier le menu</h1>
 
-      <section v-for="bande in bandes" :key="bande.label" class="encart">
-        <h2><i :class="bande.icone" aria-hidden="true" /> {{ bande.label }}</h2>
-        <p class="discret">
-          Liens affichés à gauche de l'accueil pour tout le monde, avec leur icône et une courte description.
-          Ils sont indépendants du menu complet ci-dessous : les modifier ici ne change pas le menu principal.
-        </p>
-        <Message v-if="!bandesEnregistrees" severity="info" :closable="false">
-          Ces liens sont repris pour l'instant du groupe « {{ bande.label }} » du menu complet ;
-          ils en seront détachés au prochain enregistrement.
-        </Message>
-        <div class="encart-contenu">
-          <div class="encart-edition">
-            <MenuApplications v-model="bande.liens" />
-          </div>
-          <div class="encart-apercu">
-            <h3>Aperçu</h3>
-            <BandeApplications :titre="bande.label" :icone="bande.icone" :liens="bande.liens" apercu />
-          </div>
-        </div>
-      </section>
+      <Onglets :onglets="onglets">
+        <template #default="{ onglet }">
+          <template v-if="onglet.bande">
+            <p class="discret">
+              Liens affichés à gauche de l'accueil pour tout le monde, avec leur icône et une courte description.
+              Ils sont indépendants du menu complet : les modifier ici ne change pas le menu principal.
+            </p>
+            <Message v-if="!bandesEnregistrees" severity="info" :closable="false">
+              Ces liens sont repris pour l'instant du groupe « {{ onglet.bande.label }} » du menu complet ;
+              ils en seront détachés au prochain enregistrement.
+            </Message>
+            <div class="encart-contenu">
+              <div class="encart-edition">
+                <MenuApplications v-model="onglet.bande.liens" />
+              </div>
+              <div class="encart-apercu">
+                <h3>Aperçu</h3>
+                <BandeApplications
+                  :titre="onglet.bande.label" :icone="onglet.bande.icone" :liens="onglet.bande.liens" apercu
+                />
+              </div>
+            </div>
+          </template>
 
-      <section class="encart">
-        <h2><i :class="BANDE_PERSONNELLE.icone" aria-hidden="true" /> {{ BANDE_PERSONNELLE.label }}</h2>
-        <p class="discret">
-          Vos raccourcis, affichés à gauche de l'accueil quand vous êtes connecté :
-          vous seul les voyez.
-        </p>
-        <div class="encart-contenu">
-          <div class="encart-edition">
-            <MenuApplications v-model="personnel" />
-          </div>
-          <div class="encart-apercu">
-            <h3>Aperçu</h3>
-            <BandeApplications :titre="BANDE_PERSONNELLE.label" :icone="BANDE_PERSONNELLE.icone" :liens="personnel" apercu />
-          </div>
-        </div>
-      </section>
+          <template v-else-if="onglet.personnel">
+            <p class="discret">
+              Vos raccourcis, affichés à gauche de l'accueil quand vous êtes connecté :
+              vous seul les voyez.
+            </p>
+            <div class="encart-contenu">
+              <div class="encart-edition">
+                <MenuApplications v-model="personnel" />
+              </div>
+              <div class="encart-apercu">
+                <h3>Aperçu</h3>
+                <BandeApplications
+                  :titre="BANDE_PERSONNELLE.label" :icone="BANDE_PERSONNELLE.icone" :liens="personnel" apercu
+                />
+              </div>
+            </div>
+          </template>
 
-      <template v-if="auth.estAdmin">
-        <h2 class="menu-complet">Menu complet</h2>
-        <p>
-          Un groupe de premier niveau ouvre un panneau ; ses colonnes contiennent des groupes (les titres orange),
-          dont les colonnes contiennent les liens.
-        </p>
-        <MenuColonne v-model="elements" />
-      </template>
+          <template v-else-if="onglet.menu">
+            <p class="discret">
+              Un groupe de premier niveau ouvre un panneau ; ses colonnes contiennent des groupes (les titres orange),
+              dont les colonnes contiennent les liens.
+            </p>
+            <MenuColonne v-model="elements" />
+          </template>
+        </template>
+      </Onglets>
 
       <Message v-if="message" severity="error" :closable="false">{{ message }}</Message>
 
@@ -201,23 +220,6 @@ async function enregistre () {
 .statut.enregistre {
   background-color: var(--p-green-50);
   color: var(--p-green-700);
-}
-
-.encart {
-  margin: 1.5rem 0;
-  padding: 1rem 1.2rem 1.2rem;
-  border: 1px solid var(--p-content-border-color);
-  border-left: 4px solid var(--orange-pnc);
-  border-radius: 8px;
-  background-color: var(--p-surface-50);
-}
-
-.menu-complet {
-  margin-top: 2rem;
-}
-
-.encart h2 {
-  margin-top: 0;
 }
 
 .encart-contenu {
