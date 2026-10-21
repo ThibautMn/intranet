@@ -2,12 +2,14 @@
 import { computed, ref, watch } from 'vue'
 import { useEditor, EditorContent } from '@tiptap/vue-3'
 import StarterKit from '@tiptap/starter-kit'
+import Popover from 'primevue/popover'
 import TextAlign from '@tiptap/extension-text-align'
 import { FontSize, TextStyle } from '@tiptap/extension-text-style'
 import { TableKit } from '@tiptap/extension-table'
 import { TextSelection } from '@tiptap/pm/state'
 
-import { Ancre, Cadre, ImageTexte, Lien, Video } from '@/core/editeurExtensions'
+import ChoixIcone from '@/components/ChoixIcone.vue'
+import { Ancre, Cadre, Icone, ImageTexte, Lien, Video } from '@/core/editeurExtensions'
 import { genreFichier } from '@/core/fichiers'
 
 // Éditeur visuel (Tiptap) : le texte est mis en forme directement, comme dans
@@ -38,6 +40,7 @@ const editeur = useEditor({
     Video,
     Cadre,
     Ancre,
+    Icone,
     TextAlign.configure({ types: ['heading', 'paragraph'] }),
     TextStyle,
     FontSize,
@@ -252,6 +255,38 @@ function appliqueInsertion () {
   insertion.value = null
 }
 
+// --- icône PrimeIcons ou Tabler ---
+// (l'icône sélectionnée est reprise par la boîte de dialogue et remplacée)
+const iconeOuverte = ref(false)
+const iconeChoisie = ref(null)
+
+function ouvreIcone () {
+  iconeChoisie.value = nomSelectionne('icone') ? editeur.value.state.selection.node.attrs.classe : null
+  iconeOuverte.value = true
+}
+
+function insereIcone () {
+  if (!iconeChoisie.value) return
+  iconeOuverte.value = false
+  commande().insertContent({ type: 'icone', attrs: { classe: iconeChoisie.value } }).run()
+}
+
+// --- smiley (émoji) : simple caractère inséré dans le texte ---
+const EMOJIS = [
+  { libelle: 'Visages', liste: '😀 😃 😄 😁 😆 😅 😂 🤣 🙂 😉 😊 😇 🥰 😍 😘 😋 😜 🤪 😎 🤓 🥳 🤩 🤔 🤨 😐 😑 😶 🙄 😏 😬 😌 😴 🤒 🤧 🥶 🥵 😵 🤯 😕 😟 🙁 😮 😲 😳 🥺 😢 😭 😱 😩 😤 😡 🤬 🤗 🤭 🤫 😷' },
+  { libelle: 'Gestes', liste: '👍 👎 👌 ✌️ 🤞 🤝 👏 🙌 👐 🙏 💪 👋 👉 👈 👆 👇 ✋ ✍️ 👀 💡 ❤️ 🧡 💛 💚 💙 💜 💔' },
+  { libelle: 'Nature', liste: '🌲 🌳 🌿 🍀 🍁 🍂 🌸 🌻 🌼 🍄 🌱 🦋 🐝 🐞 🐦 🦅 🦉 🐺 🦊 🐻 🐗 🦌 🐑 🐄 🐴 🐟 🐸 🐍 ⛰️ 🏔️ 🌄 🏞️ ☀️ ⛅ 🌧️ ⛈️ ❄️ 🌈 💧 🔥' },
+  { libelle: 'Objets', liste: '📅 📌 📎 📝 📄 📁 📊 📢 📣 📞 📧 💻 🖨️ 📷 🔍 🔒 🔑 ⏰ ⌛ 🎁 🎉 🎂 ☕ 🍽️ 🚗 🚲 🥾 🎒 🏠 🏢' },
+  { libelle: 'Symboles', liste: '✅ ☑️ ✔️ ❌ ❗ ❓ ⚠️ ⛔ 🚫 ℹ️ ⭐ 🌟 ✨ 💯 🆕 🆗 ➡️ ⬅️ ⬆️ ⬇️ ▶️ 🔴 🟠 🟡 🟢 🔵' }
+].map(({ libelle, liste }) => ({ libelle, emojis: liste.split(' ') }))
+
+const choixEmoji = ref(null)
+
+function insereEmoji (emoji) {
+  choixEmoji.value.hide()
+  commande().insertContent(emoji).run()
+}
+
 // --- barre d'outils ---
 const actif = (...args) => editeur.value.isActive(...args)
 
@@ -289,7 +324,9 @@ const groupes = [
       icone: 'pi pi-table',
       action: () => commande().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(),
       inactif: () => actif('table')
-    }
+    },
+    { titre: 'Insérer une icône', icone: 'pi pi-gift', actif: () => nomSelectionne('icone'), action: ouvreIcone },
+    { titre: 'Insérer un smiley', icone: 'pi pi-face-smile', action: (event) => choixEmoji.value.toggle(event) }
   ]
 ]
 
@@ -375,6 +412,38 @@ const outilsTableau = [
       <template #footer>
         <Button v-if="editeur.isActive('link')" type="button" severity="secondary" text size="large" label="Retirer le lien" @click="retireLien" />
         <Button type="button" label="Appliquer" icon="pi pi-check" size="large" @click="appliqueLien" />
+      </template>
+    </Dialog>
+
+    <Popover ref="choixEmoji">
+      <div class="emojis">
+        <section v-for="categorie in EMOJIS" :key="categorie.libelle">
+          <h3>{{ categorie.libelle }}</h3>
+          <div class="grille">
+            <button
+              v-for="emoji in categorie.emojis"
+              :key="emoji"
+              type="button"
+              :aria-label="'Insérer ' + emoji"
+              @click="insereEmoji(emoji)"
+            >
+              {{ emoji }}
+            </button>
+          </div>
+        </section>
+      </div>
+    </Popover>
+
+    <Dialog v-model:visible="iconeOuverte" modal header="Icône" class="dialogue-large">
+      <form class="champ" @submit.prevent="insereIcone">
+        <label :for="id + '-icone'">Icône (recherche par son nom anglais)</label>
+        <ChoixIcone :input-id="id + '-icone'" v-model="iconeChoisie" class="choix-icone-editeur" />
+        <p v-if="iconeChoisie" class="apercu-icone">
+          Aperçu : <i :class="iconeChoisie" aria-hidden="true" /> dans le texte
+        </p>
+      </form>
+      <template #footer>
+        <Button type="button" label="Insérer" icon="pi pi-check" size="large" :disabled="!iconeChoisie" @click="insereIcone" />
       </template>
     </Dialog>
 
@@ -532,6 +601,7 @@ const outilsTableau = [
 }
 
 .zone :deep(.bloc-integre.ProseMirror-selectednode),
+.zone :deep(i.ProseMirror-selectednode),
 .zone :deep(a[name].ProseMirror-selectednode) {
   outline: 2px solid var(--p-primary-color);
 }
@@ -545,6 +615,49 @@ const outilsTableau = [
   color: var(--p-text-muted-color);
   font-size: 0.8rem;
   font-weight: 400;
+}
+
+.champ .choix-icone-editeur {
+  width: 100%;
+}
+
+.apercu-icone {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+/* choix d'un smiley */
+.emojis {
+  width: min(24rem, 85vw);
+  max-height: 22rem;
+  overflow-y: auto;
+}
+
+.emojis h3 {
+  margin: 0.4rem 0 0.2rem;
+  color: var(--p-text-muted-color);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.emojis .grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(2.3rem, 1fr));
+}
+
+.emojis button {
+  padding: 0.2rem;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font-size: 1.4rem;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.emojis button:hover,
+.emojis button:focus-visible {
+  background-color: var(--p-primary-100);
 }
 
 .envoi {

@@ -143,3 +143,34 @@ export const ImageTexte = Image.extend({
     }
   }
 }).configure({ inline: true })
+
+// icône PrimeIcons ou Tabler dans le texte : <i class="pi pi-…"> ou
+// <i class="ti ti-…">, vide (le glyphe vient de la police), qui prend la
+// couleur et la taille du texte qui l'entoure
+const CLASSE_ICONE = /^(pi pi|ti ti)-[a-z0-9-]+$/
+
+export const Icone = Node.create({
+  name: 'icone',
+  group: 'inline',
+  inline: true,
+  atom: true,
+
+  addAttributes () {
+    return {
+      classe: { default: null, parseHTML: (element) => element.className.trim() }
+    }
+  },
+
+  parseHTML () {
+    // passe avant l'italique, qui lit aussi les <i>
+    return [{
+      tag: 'i',
+      priority: 60,
+      getAttrs: (element) => CLASSE_ICONE.test(element.className.trim()) ? null : false
+    }]
+  },
+
+  renderHTML ({ node }) {
+    return ['i', { class: node.attrs.classe, 'aria-hidden': 'true' }]
+  }
+})

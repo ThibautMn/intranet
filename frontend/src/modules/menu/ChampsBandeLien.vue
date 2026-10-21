@@ -1,5 +1,5 @@
 <script setup>
-import ChoixIcone from './ChoixIcone.vue'
+import ChoixIcone from '@/components/ChoixIcone.vue'
 
 // Champs d'un lien de menu affichés dans les bandes de l'accueil : icône, description, notice.
 // Plusieurs racines : le parent place les champs dans sa propre mise en page
