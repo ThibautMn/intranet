@@ -58,9 +58,13 @@ RE_CHALLENGE = re.compile(r"^[A-Za-z0-9_-]{43}$")
 RE_VERIFIER = re.compile(r"^[A-Za-z0-9._~-]{43,128}$")
 
 
-def authorize_url(state, code_challenge):
+def authorize_url(state, code_challenge, silencieux=False):
     """
-    URL vers laquelle rediriger le navigateur pour s'authentifier
+    URL vers laquelle rediriger le navigateur pour s'authentifier.
+
+    `silencieux` : `prompt=none`, le fournisseur ne montre aucune page et
+    renvoie aussitôt soit un code (utilisateur déjà connecté à Échange), soit
+    une erreur (`login_required`…) sur `OIDC_REDIRECT_URI`.
     """
     params = {
         "response_type": "code",
@@ -71,6 +75,8 @@ def authorize_url(state, code_challenge):
         "code_challenge": code_challenge,
         "code_challenge_method": "S256",
     }
+    if silencieux:
+        params["prompt"] = "none"
     return discovery()["authorization_endpoint"] + "?" + urllib.parse.urlencode(params)
 
 

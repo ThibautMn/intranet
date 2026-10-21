@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 
 import api from '@/core/api'
+import { bloqueOidcSilencieux } from '@/core/oidc'
 
 // clé du jeton de session conservé dans le navigateur
 const CLE = 'intranet:token'
@@ -21,6 +22,7 @@ export const useAuthStore = defineStore('auth', {
       this.token = token
       this.user = userdata
       localStorage.setItem(CLE, token)
+      bloqueOidcSilencieux(false)
     },
     ferme () {
       this.token = null
@@ -53,6 +55,7 @@ export const useAuthStore = defineStore('auth', {
       this.ouvre(data)
     },
     async deconnecte () {
+      bloqueOidcSilencieux(true)
       try {
         await api.post('/auth/logout')
       } finally {

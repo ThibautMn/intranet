@@ -56,7 +56,9 @@ def oidc_authorize_view():
     Le paramètre `state` est généré et conservé par le front (sessionStorage),
     qui vérifie au retour que le fournisseur renvoie bien le même. De même
     pour le `code_verifier` PKCE, dont le front n'envoie ici que l'empreinte
-    (`code_challenge`, SHA-256 en base64url).
+    (`code_challenge`, SHA-256 en base64url). `silencieux=1` demande une
+    connexion sans interaction (`prompt=none`), tentée par le front quand un
+    visiteur non connecté arrive sur le site.
 
     Retour :
         200 {"url": str}
@@ -68,7 +70,8 @@ def oidc_authorize_view():
     if not oidc.is_enabled() or not state or not oidc.RE_CHALLENGE.match(code_challenge):
         return {"err": "oidc unavailable"}, 400
     try:
-        return {"url": oidc.authorize_url(state, code_challenge)}
+        return {"url": oidc.authorize_url(
+            state, code_challenge, silencieux=request.args.get("silencieux") == "1")}
     except (OSError, ValueError, KeyError):
         return {"err": "provider unreachable"}, 502
 

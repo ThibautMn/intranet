@@ -2,8 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
-import api from '@/core/api'
-import { demarreOidc } from '@/core/oidc'
+import { configOidc, demarreOidc } from '@/core/oidc'
 import { useAuthStore } from '@/store/auth'
 
 const MESSAGES = {
@@ -33,11 +32,8 @@ function retour () {
 }
 
 onMounted(async () => {
-  try {
-    oidc.value = (await api.get('/auth/oidc/config')).data
-  } catch (err) {
-    // bouton « Échange » simplement absent si l'API ne répond pas
-  }
+  // bouton « Échange » simplement absent si l'API ne répond pas
+  oidc.value = (await configOidc()) || oidc.value
 })
 
 async function connecte () {

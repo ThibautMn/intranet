@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 
 import { useAuthStore } from '@/store/auth'
 import { titreOnglet } from '@/core/onglet'
+import { tenteOidcSilencieux } from '@/core/oidc'
 import Accueil from '@/modules/accueil/Accueil.vue'
 import Annuaire from '@/modules/annuaire/Annuaire.vue'
 import Login from '@/modules/auth/Login.vue'
@@ -94,7 +95,11 @@ router.beforeEach(async (to) => {
   if (to.name === 'login' && auth.estConnecte) return { name: 'accueil' }
 
   if (to.meta.public) return true
-  if (!auth.estConnecte) return { name: 'login', query: { retour: to.fullPath } }
+  if (!auth.estConnecte) {
+    // visiteur déjà connecté à Échange : connexion automatique
+    if (await tenteOidcSilencieux(to.fullPath)) return false
+    return { name: 'login', query: { retour: to.fullPath } }
+  }
   if (to.meta.admin && !auth.estAdmin) return { name: 'accueil' }
   const groupes = to.meta.groupes
   if (groupes && !groupes.some((groupe) => auth.estMembre(groupe))) return { name: 'accueil' }
