@@ -79,8 +79,7 @@ export async function tenteOidcSilencieux (retour) {
   }
 }
 
-// connecté : une prochaine perte de session pourra être rattrapée.
-// déconnexion : pas de tentative avant le départ vers la déconnexion d'Échange.
+// connecté : une prochaine perte de session pourra être rattrapée
 export function autoriseOidcSilencieux (autorise) {
   ecrit(sessionStorage, CLE_TENTEE, autorise ? null : '1')
 }

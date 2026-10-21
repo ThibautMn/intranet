@@ -46,13 +46,6 @@ function cherche () {
 function imprime () {
   window.print()
 }
-
-async function deconnecte () {
-  const url = await auth.deconnecte()
-  // Échange renvoie ensuite sur /login
-  if (url) window.location.assign(url)
-  else router.push({ name: 'login' })
-}
 </script>
 
 <template>
@@ -130,15 +123,10 @@ async function deconnecte () {
           aria-label="Modifier le menu"
           :to="{ name: 'edition-menu' }"
         />
-        <Button
-          v-tooltip.bottom="'Se déconnecter'"
-          class="compte"
-          :label="auth.user.name"
-          icon="pi pi-sign-out"
-          icon-pos="right"
-          text
-          @click="deconnecte"
-        />
+        <span v-tooltip.bottom="auth.user.name" class="utilisateur">
+          <i class="pi pi-user" aria-hidden="true" />
+          <span class="nom">{{ auth.user.name }}</span>
+        </span>
       </template>
       <Button
         as="router-link"
@@ -234,6 +222,15 @@ async function deconnecte () {
 
 .outils form {
   position: relative;
+}
+
+.utilisateur {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.75rem;
+  color: var(--neige);
+  white-space: nowrap;
 }
 
 .outils form > i {
@@ -384,6 +381,9 @@ async function deconnecte () {
   }
   .outils :deep(.compte .p-button-icon) {
     margin: 0;
+  }
+  .utilisateur .nom {
+    display: none;
   }
 }
 

@@ -53,19 +53,6 @@ export const useAuthStore = defineStore('auth', {
     async connecteOidc (code, verifier) {
       const { data } = await api.post('/auth/oidc/callback', { code, code_verifier: verifier })
       this.ouvre(data)
-    },
-    // retourne l'adresse de déconnexion d'Échange où envoyer le navigateur
-    // (sans elle, on serait aussitôt reconnecté), null si OpenID est désactivé
-    async deconnecte () {
-      autoriseOidcSilencieux(false)
-      try {
-        const { data } = await api.post('/auth/logout')
-        return data.url || null
-      } catch (err) {
-        return null
-      } finally {
-        this.ferme()
-      }
     }
   }
 })
