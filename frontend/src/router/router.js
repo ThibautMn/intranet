@@ -19,16 +19,17 @@ const PageEdition = () => import('@/modules/pages/PageEdition.vue')
 const CapsulesGestion = () => import('@/modules/capsules/CapsulesGestion.vue')
 const MenuEdition = () => import('@/modules/menu/MenuEdition.vue')
 
-// meta.connecte : route réservée aux utilisateurs connectés
-// meta.groupes  : et membres d'au moins un de ces groupes (les admins passent toujours)
+// toute route est réservée aux utilisateurs connectés, sauf :
+// meta.public  : route ouverte à tous (connexion)
+// meta.groupes  : réservée aux membres d'au moins un de ces groupes (les admins passent toujours)
 // meta.admin    : réservée aux administrateurs (config.ADMIN_GROUPS côté back)
 // meta.nu       : page sans bandeau
 // meta.pleineLargeur : contenu sur toute la largeur de l'écran
 // meta.titre    : titre de l'onglet (les pages fixent le leur une fois chargées)
 const routes = [
   { path: '/', name: 'accueil', component: Accueil, meta: { titre: 'Accueil', pleineLargeur: true } },
-  { path: '/login', name: 'login', component: Login, meta: { nu: true, titre: 'Connexion' } },
-  { path: '/auth', name: 'retour-oidc', component: RetourOidc, meta: { nu: true, titre: 'Connexion' } },
+  { path: '/login', name: 'login', component: Login, meta: { nu: true, public: true, titre: 'Connexion' } },
+  { path: '/auth', name: 'retour-oidc', component: RetourOidc, meta: { nu: true, public: true, titre: 'Connexion' } },
   {
     path: '/recherche',
     name: 'recherche',
@@ -41,10 +42,10 @@ const routes = [
     name: 'annuaire',
     component: Annuaire,
     props: (route) => ({ s: route.query.s }),
-    meta: { connecte: true, titre: 'Annuaire', pleineLargeur: true }
+    meta: { titre: 'Annuaire', pleineLargeur: true }
   },
   { path: '/breves/:depot', name: 'breves', component: Breves, props: true, meta: { titre: 'Brèves' } },
-  { path: '/mes-pages', name: 'mes-pages', component: MesPages, meta: { connecte: true, titre: 'Mes pages' } },
+  { path: '/mes-pages', name: 'mes-pages', component: MesPages, meta: { titre: 'Mes pages' } },
   {
     path: '/pages-orphelines',
     name: 'pages-orphelines',
@@ -57,19 +58,18 @@ const routes = [
     component: CapsulesGestion,
     meta: { admin: true, titre: 'Capsules informatives' }
   },
-  { path: '/edition/page/:slug?', name: 'edition-page', component: PageEdition, props: true, meta: { connecte: true } },
+  { path: '/edition/page/:slug?', name: 'edition-page', component: PageEdition, props: true },
   {
     path: '/edition/breve/:depot/:id(\\d+)?',
     name: 'edition-breve',
     component: BreveEdition,
-    props: true,
-    meta: { connecte: true }
+    props: true
   },
   {
     path: '/edition/menu',
     name: 'edition-menu',
     component: MenuEdition,
-    meta: { connecte: true, titre: 'Modifier le menu' }
+    meta: { titre: 'Modifier le menu' }
   },
   // fichier téléversé (static/upload/<chemin>) affiché dans le site
   { path: '/fichier/:chemin(.+)', name: 'fichier', component: FichierVue, props: true, meta: { titre: 'Fichier', pleineLargeur: true } },
@@ -93,10 +93,10 @@ router.beforeEach(async (to) => {
 
   if (to.name === 'login' && auth.estConnecte) return { name: 'accueil' }
 
-  const groupes = to.meta.groupes
-  if (!to.meta.connecte && !groupes && !to.meta.admin) return true
+  if (to.meta.public) return true
   if (!auth.estConnecte) return { name: 'login', query: { retour: to.fullPath } }
   if (to.meta.admin && !auth.estAdmin) return { name: 'accueil' }
+  const groupes = to.meta.groupes
   if (groupes && !groupes.some((groupe) => auth.estMembre(groupe))) return { name: 'accueil' }
   return true
 })

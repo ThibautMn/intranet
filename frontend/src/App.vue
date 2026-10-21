@@ -1,11 +1,22 @@
 <script setup>
-import { computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
 import EnTete from '@/components/EnTete.vue'
 import MenuPrincipal from '@/components/MenuPrincipal.vue'
+import { useAuthStore } from '@/store/auth'
 
+const auth = useAuthStore()
 const route = useRoute()
+const router = useRouter()
+
+// session perdue (expirée côté serveur, déconnexion) sur une page réservée :
+// retour à la connexion
+watch(() => auth.estConnecte, (connecte) => {
+  if (!connecte && auth.pret && !route.meta.public) {
+    router.replace({ name: 'login', query: { retour: route.fullPath } })
+  }
+})
 
 // meta.nu : page sans bandeau (connexion)
 const nu = computed(() => Boolean(route.meta.nu))

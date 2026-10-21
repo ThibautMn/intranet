@@ -79,6 +79,7 @@ def _dossier_fichiers(slug):
 
 
 @routes.route("/", methods=["GET"])
+@check_auth()
 def get_pages():
     """
     Liste des pages, sans leur contenu, par ordre alphabétique de titre.
@@ -193,6 +194,7 @@ def add_image():
 
 
 @routes.route("/<slug>", methods=["GET"])
+@check_auth()
 def get_page(slug):
     """
     Une page, avec son contenu (HTML enregistré) et sa version à afficher

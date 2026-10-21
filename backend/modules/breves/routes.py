@@ -42,6 +42,7 @@ def _saisie():
 
 
 @routes.route("/<depot>", methods=["GET"])
+@check_auth()
 def get_breves(depot):
     """
     Brèves non archivées d'un dépôt, de la plus récente à la plus ancienne, avec leur version
@@ -68,6 +69,7 @@ def get_breves(depot):
 
 
 @routes.route("/<depot>/<int:id_breve>", methods=["GET"])
+@check_auth()
 def get_breve(depot, id_breve):
     breve = _get_breve_or_404(depot, id_breve)
     return BreveSchema().dump(breve)

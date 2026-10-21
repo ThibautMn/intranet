@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref, watch } from 'vue'
+import { ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -21,9 +21,12 @@ const ouvert = ref(false)
 // groupe dont le panneau vient de servir : il reste replié tant que la souris ne l'a pas quitté
 const replie = ref(null)
 
-onMounted(() => menuStore.charge())
-// liens personnels de l'accueil : rechargés à chaque connexion ou déconnexion
-watch(() => auth.user?.login, (login) => menuStore.chargePersonnel(Boolean(login)), { immediate: true })
+// menu et liens personnels de l'accueil, lus par l'API réservée aux utilisateurs
+// connectés : rechargés à chaque connexion ou déconnexion
+watch(() => auth.user?.login, (login) => {
+  if (login) menuStore.charge()
+  menuStore.chargePersonnel(Boolean(login))
+}, { immediate: true })
 
 watch(() => route.fullPath, () => {
   ouvert.value = false
@@ -46,17 +49,17 @@ function imprime () {
 
 async function deconnecte () {
   await auth.deconnecte()
-  router.push({ name: 'accueil' })
+  router.push({ name: 'login' })
 }
 </script>
 
 <template>
   <nav class="topmenu print-hidden" :class="{ ouvert }" aria-label="Menu principal">
-    <button type="button" class="burger" :aria-expanded="ouvert" aria-label="Afficher le menu" @click="ouvert = !ouvert">
+    <button v-if="auth.estConnecte" type="button" class="burger" :aria-expanded="ouvert" aria-label="Afficher le menu" @click="ouvert = !ouvert">
       <i :class="ouvert ? 'pi pi-times' : 'pi pi-bars'" aria-hidden="true" />
     </button>
 
-    <div class="entrees">
+    <div v-if="auth.estConnecte" class="entrees">
       <template v-for="item in menu" :key="item.label">
         <LienMenu v-if="item.type === 'link'" class="entree" :lien="item" />
         <div v-else class="ddwn" :class="{ replie: replie === item }" @mouseleave="replie = null">
@@ -85,12 +88,12 @@ async function deconnecte () {
     </div>
 
     <div class="outils">
-      <form role="search" @submit.prevent="cherche">
-        <i class="pi pi-search" aria-hidden="true" />
-        <InputText v-model="recherche" type="search" placeholder="Rechercher…" aria-label="Rechercher dans l'intranet" />
-      </form>
-      <Button v-tooltip.bottom="'Imprimer cette page'" class="imprimer" icon="pi pi-print" text rounded aria-label="Imprimer cette page" @click="imprime" />
       <template v-if="auth.estConnecte">
+        <form role="search" @submit.prevent="cherche">
+          <i class="pi pi-search" aria-hidden="true" />
+          <InputText v-model="recherche" type="search" placeholder="Rechercher…" aria-label="Rechercher dans l'intranet" />
+        </form>
+        <Button v-tooltip.bottom="'Imprimer cette page'" class="imprimer" icon="pi pi-print" text rounded aria-label="Imprimer cette page" @click="imprime" />
         <Button
           as="router-link"
           v-tooltip.bottom="'Mes pages'"
@@ -176,6 +179,8 @@ async function deconnecte () {
 .outils {
   gap: 0.25rem;
   align-items: center;
+  /* reste à droite quand il est seul (déconnecté) */
+  margin-left: auto;
 }
 
 .ddwn {

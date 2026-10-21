@@ -7,6 +7,7 @@ from html import escape
 from flask import Blueprint, request
 
 from server import db
+from core.auth.utils import check_auth
 from core.contenu import texte
 from core.recherche import CONFIG
 from core.utils import register_module
@@ -45,6 +46,7 @@ def _extrait(html):
 
 
 @routes.route("/", methods=["GET"])
+@check_auth()
 def recherche():
     """
     Recherche plein texte dans les pages et les brèves.

@@ -232,6 +232,7 @@ def save_menu_personnel():
 
 
 @routes.route("/<code>", methods=["GET"])
+@check_auth()
 def get_menu(code):
     """
     Contenu d'un menu (liste vide s'il n'existe pas encore).
