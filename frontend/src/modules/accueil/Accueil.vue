@@ -13,7 +13,7 @@ import ListeBreves from '@/components/ListeBreves.vue'
         <Button as="router-link" icon="pi pi-plus" label="Ajouter une page" size="small" :to="{ name: 'edition-page' }" />
       </template>
     </ListeBreves>
-    <template #droite>
+    <template #gauche>
       <DernieresMaj />
     </template>
   </AvecOutils>

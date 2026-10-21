@@ -34,7 +34,7 @@ watch(ids, (liste) => {
 </script>
 
 <template>
-  <AvecOutils>
+  <AvecOutils :sans-applications="ids.length > 0">
     <EtatChargement
       :etat="etat"
       erreur="L'annuaire n'a pas répondu. Réessayez dans un instant."

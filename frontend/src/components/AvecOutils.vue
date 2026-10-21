@@ -6,8 +6,13 @@ import EncartAnnuaire from '@/modules/annuaire/EncartAnnuaire.vue'
 import { useMenuStore } from '@/store/menu'
 
 // Mise en page de l'accueil et de l'annuaire : colonne d'outils à gauche (annuaire,
-// bandes des applications), contenu au centre (slot par défaut), et un encart
-// facultatif à droite (slot « droite »).
+// puis le slot facultatif « gauche »), contenu au centre (slot par défaut), et les
+// bandes des applications à droite (masquées avec « sansApplications »).
+
+const props = defineProps({
+  // retire la colonne des applications (résultats de l'annuaire, qui ont besoin de place)
+  sansApplications: { type: Boolean, default: false }
+})
 
 // les menus sont chargés par MenuPrincipal
 const { bandes } = storeToRefs(useMenuStore())
@@ -17,12 +22,14 @@ const { bandes } = storeToRefs(useMenuStore())
   <div class="avec-outils">
     <div class="outils">
       <EncartAnnuaire />
-      <BandeApplications v-for="b in bandes" :key="b.label" :titre="b.label" :icone="b.icone" :liens="b.liens" />
+      <slot name="gauche" />
     </div>
     <div class="fil">
       <slot />
     </div>
-    <slot name="droite" />
+    <div v-if="bandes.length && !props.sansApplications" class="outils">
+      <BandeApplications v-for="b in bandes" :key="b.label" :titre="b.label" :icone="b.icone" :liens="b.liens" />
+    </div>
   </div>
 </template>
 
@@ -39,22 +46,17 @@ const { bandes } = storeToRefs(useMenuStore())
   min-width: 0;
 }
 
-/* colonne d'outils, à gauche ; défile seule si elle dépasse l'écran */
+/* colonnes d'outils, de part et d'autre ; chacune défile seule si elle dépasse l'écran */
 .outils {
   position: sticky;
   top: calc(var(--hauteur-menu) + 1rem);
   display: flex;
-  flex: 0 0 26rem;
+  /* suit la largeur de la fenêtre, pour laisser aux brèves la plus grande part */
+  flex: 0 0 clamp(14rem, 20vw, 26rem);
   flex-direction: column;
   gap: 1.5rem;
   max-height: calc(100vh - var(--hauteur-menu) - 2rem);
   overflow: auto;
-}
-
-@media (max-width: 1350px) {
-  .outils {
-    flex-basis: 17rem;
-  }
 }
 
 @media (max-width: 900px) {

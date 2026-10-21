@@ -28,12 +28,6 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.last-updates {
-  position: sticky;
-  top: calc(var(--hauteur-menu) + 1rem);
-  flex: 0 0 24rem;
-}
-
 ul {
   margin: 0;
   padding: 0;
@@ -59,12 +53,5 @@ li .discret {
 
 li a:hover {
   text-decoration: underline;
-}
-
-@media (max-width: 900px) {
-  .last-updates {
-    position: static;
-    flex-basis: auto;
-  }
 }
 </style>

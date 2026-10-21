@@ -44,6 +44,8 @@ defineProps({
 
 <style scoped>
 .applications {
+  /* les tailles suivent la largeur de la bande (requêtes @container plus bas) */
+  container-type: inline-size;
   padding: 1.2rem 0.8rem;
 }
 
@@ -58,11 +60,17 @@ ul {
 }
 
 .application {
+  --taille-titre: 1.15rem;
+  --taille-titre-survol: 1rem;
+  --taille-description: 0.9rem;
+  --taille-vignette: 3rem;
+  --taille-icone: 1.85rem;
+
   position: relative;
   display: flex;
   gap: 0.8rem;
   align-items: center;
-  padding: 0.55rem 0.5rem;
+  padding: 0.35rem 0.5rem;
   border-radius: 8px;
   color: var(--p-text-color);
   text-decoration: none;
@@ -130,7 +138,7 @@ a.notice:focus-visible {
   display: -webkit-box;
   overflow: hidden;
   color: var(--p-text-muted-color);
-  font-size: 0.9rem;
+  font-size: var(--taille-description);
   line-height: 1.3;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -146,14 +154,14 @@ a.notice:focus-visible {
    Sur écran tactile, sans survol, tout reste affiché. */
 @media (hover: hover) {
   .titre {
-    font-size: 1.15rem;
+    font-size: var(--taille-titre);
     line-height: 1.6rem;
     transition: font-size 0.2s, margin 0.2s;
   }
 
-  /* moitié de la description : 2 lignes × 1.3 × 0.9rem */
+  /* moitié de la description : 2 lignes × 1.3 × sa taille */
   .titre:not(:only-child) {
-    margin: 1.17rem 0 -1.17rem;
+    margin: calc(var(--taille-description) * 1.3) 0 calc(var(--taille-description) * -1.3);
   }
 
   .description {
@@ -166,7 +174,7 @@ a.notice:focus-visible {
   .application:hover .titre,
   .application:focus-within .titre {
     margin: 0;
-    font-size: 1rem;
+    font-size: var(--taille-titre-survol);
   }
 
   .application:hover .description,
@@ -176,14 +184,33 @@ a.notice:focus-visible {
   }
 }
 
-/* écran moyen : bande étroite, sans les descriptions (reprises en infobulle) */
-@media (max-width: 1350px) and (min-width: 901px) {
-  /* la notice reste */
-  .applications:not(.apercu) .description {
-    display: block;
+/* bande étroite (fenêtre moyenne) : icônes, titres et descriptions plus petits */
+@container (max-width: 20rem) {
+  .application {
+    --taille-titre: 1.05rem;
+    --taille-titre-survol: 0.95rem;
+    --taille-description: 0.85rem;
+    --taille-vignette: 2.5rem;
+    --taille-icone: 1.5rem;
+
+    gap: 0.6rem;
   }
-  .applications:not(.apercu) .texte-description {
-    display: none;
+}
+
+@container (max-width: 16rem) {
+  h1 {
+    font-size: 0.95rem;
+  }
+
+  .application {
+    --taille-titre: 0.95rem;
+    --taille-titre-survol: 0.9rem;
+    --taille-description: 0.8rem;
+    --taille-vignette: 2.1rem;
+    --taille-icone: 1.25rem;
+
+    gap: 0.5rem;
+    padding: 0.3rem 0.4rem;
   }
 }
 

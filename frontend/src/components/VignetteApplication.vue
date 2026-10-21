@@ -1,6 +1,7 @@
 <script setup>
 // Vignette d'une application : son icône (PrimeIcons ou Tabler) dans un carré arrondi.
-// Utilisée par les bandes de l'accueil et par leur éditeur.
+// Utilisée par les bandes de l'accueil et par leur éditeur ; ses tailles se règlent
+// par les variables --taille-vignette et --taille-icone.
 defineProps({
   icone: { type: String, default: null }
 })
@@ -13,10 +14,10 @@ defineProps({
 <style scoped>
 .vignette {
   display: flex;
-  flex: 0 0 3rem;
+  flex: 0 0 var(--taille-vignette, 3rem);
   align-items: center;
   justify-content: center;
-  height: 3rem;
+  height: var(--taille-vignette, 3rem);
   border-radius: 10px;
   background-color: transparent;
   color: var(--p-primary-600);
@@ -24,6 +25,6 @@ defineProps({
 }
 
 .vignette i {
-  font-size: 1.85rem;
+  font-size: var(--taille-icone, 1.85rem);
 }
 </style>
