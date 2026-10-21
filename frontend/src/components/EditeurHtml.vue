@@ -519,9 +519,9 @@ const outilsTableau = [
   z-index: 2;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.2rem 0.4rem;
+  gap: 0.2rem 0.3rem;
   align-items: center;
-  padding: 0.35rem 0.5rem;
+  padding: 0.3rem 0.4rem;
   border-bottom: 1px solid var(--p-content-border-color);
   border-radius: 6px 6px 0 0;
   background-color: var(--p-surface-50);
@@ -529,9 +529,9 @@ const outilsTableau = [
 
 .groupe {
   display: flex;
-  gap: 0.1rem;
+  gap: 0;
   align-items: center;
-  padding-left: 0.4rem;
+  padding-left: 0.3rem;
   border-left: 1px solid var(--p-content-border-color);
 }
 
@@ -542,22 +542,24 @@ const outilsTableau = [
 }
 
 .style {
-  width: 11rem;
-}
-
-.taille {
   width: 10.5rem;
 }
 
-/* boutons et icônes agrandis, pour les yeux qui fatiguent */
+.taille {
+  width: 8.5rem;
+}
+
+/* boutons resserrés pour que la barre tienne sur une ligne, icônes gardées
+   assez grandes pour rester lisibles */
 .outils .p-button {
-  min-width: 2.6rem;
+  min-width: 2.1rem;
+  padding: 0.3rem 0.35rem;
   color: var(--p-text-color);
-  font-size: 1.05rem;
+  font-size: 1rem;
 }
 
 .outils .p-button :deep(.p-button-icon) {
-  font-size: 1.2rem;
+  font-size: 1.1rem;
 }
 
 .outils .p-button.actif {
