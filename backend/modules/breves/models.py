@@ -12,6 +12,7 @@ class Breve(Recherchable, db.Model):
     """
     __tablename__ = "breve"
     id = db.Column(db.Integer, primary_key=True)
+    # facultatif : chaîne vide pour une brève sans titre
     titre = db.Column(db.Unicode(255), nullable=False)
     # HTML produit par l'éditeur visuel
     contenu = db.Column(db.UnicodeText, nullable=False, server_default="")

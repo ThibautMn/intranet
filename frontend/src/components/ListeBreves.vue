@@ -40,7 +40,9 @@ async function chargeSuite () {
 function supprime (breve) {
   confirmeSuppression(
     'Supprimer la brève',
-    `Supprimer définitivement la brève « ${breve.titre} » ?`,
+    breve.titre
+      ? `Supprimer définitivement la brève « ${breve.titre} » ?`
+      : 'Supprimer définitivement cette brève ?',
     async () => {
       try {
         await api.delete('/breves/' + breve.id)
@@ -72,36 +74,34 @@ onMounted(chargeSuite)
     </div>
 
     <article v-for="breve in breves" :key="breve.id" class="breve carte">
-      <header>
-        <div class="titre">
-          <h1 class="breve-title">{{ breve.titre }}</h1>
-          <div v-if="auth.estConnecte" class="outils-breve print-hidden">
-            <Button
-              as="router-link"
-              v-tooltip.top="'Modifier'"
-              text rounded severity="secondary"
-              icon="pi pi-pencil"
-              aria-label="Modifier"
-              :to="{ name: 'edition-breve', params: { id: breve.id } }"
-            />
-            <Button
-              v-if="auth.estAdmin"
-              v-tooltip.top="'Supprimer'"
-              icon="pi pi-trash"
-              severity="danger"
-              text
-              rounded
-              aria-label="Supprimer"
-              @click="supprime(breve)"
-            />
-          </div>
-        </div>
-        <p class="breve-subtitle discret">
+      <h1 v-if="breve.titre" class="breve-title">{{ breve.titre }}</h1>
+      <ContenuMd class="breve-text" :html="breve.html" />
+      <footer>
+        <p class="breve-auteur discret">
           <template v-if="breve.auteur">Par {{ breve.auteur }}, le </template>
           <template v-else>Le </template>{{ formatJour(breve.date_publication) }}
         </p>
-      </header>
-      <ContenuMd class="breve-text" :html="breve.html" />
+        <div v-if="auth.estConnecte" class="outils-breve print-hidden">
+          <Button
+            as="router-link"
+            v-tooltip.top="'Modifier'"
+            text rounded severity="secondary"
+            icon="pi pi-pencil"
+            aria-label="Modifier"
+            :to="{ name: 'edition-breve', params: { id: breve.id } }"
+          />
+          <Button
+            v-if="auth.estAdmin"
+            v-tooltip.top="'Supprimer'"
+            icon="pi pi-trash"
+            severity="danger"
+            text
+            rounded
+            aria-label="Supprimer"
+            @click="supprime(breve)"
+          />
+        </div>
+      </footer>
     </article>
 
     <p v-if="reste > 0" class="suite print-hidden">
@@ -130,28 +130,30 @@ onMounted(chargeSuite)
   border-top: 3px solid var(--orange-pnc);
 }
 
-.titre {
-  display: flex;
-  gap: 1rem;
-  align-items: flex-start;
-  justify-content: space-between;
+.breve-title {
+  margin: 0 0 1rem;
+  font-size: 1.6rem;
 }
 
-.breve-title {
+/* auteur et date à gauche, boutons à droite, sous le texte */
+.breve footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 1rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--p-content-border-color);
+}
+
+.breve-auteur {
   margin: 0;
-  font-size: 1.6rem;
 }
 
 .outils-breve {
   display: flex;
-  flex-shrink: 0;
-  margin-top: -0.4rem;
-}
-
-.breve-subtitle {
-  margin: 0.3rem 0 1rem;
-  padding-bottom: 0.8rem;
-  border-bottom: 1px solid var(--p-content-border-color);
+  margin-left: auto;
 }
 
 .breve-text :deep(h1) {

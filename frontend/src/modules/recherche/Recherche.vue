@@ -53,7 +53,7 @@ watch(() => props.q, (q) => {
         <article v-for="breve in resultats.breves" :key="breve.id" class="resultat">
           <h3>
             <router-link :to="{ name: 'accueil' }">
-              {{ breve.titre }}
+              {{ breve.titre || 'Brève sans titre' }}
             </router-link>
             <small class="discret"> — {{ formatJour(breve.date_publication) }}</small>
           </h3>

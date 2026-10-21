@@ -107,7 +107,7 @@ async function changeArchivage (breve) {
             >
               <Column field="titre" header="Brève" sortable>
                 <template #body="{ data }">
-                  <span :class="{ archivee: data.archivee }">{{ data.titre }}</span>
+                  <span :class="{ archivee: data.archivee, discret: !data.titre }">{{ data.titre || '(sans titre)' }}</span>
                 </template>
               </Column>
               <Column v-if="auth.estAdmin" field="auteur" header="Auteur" sortable />

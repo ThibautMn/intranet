@@ -28,14 +28,15 @@ def _get_breve_or_404(id_breve, archivee=False):
 
 def _saisie():
     """
-    (titre, contenu) saisis, ou None s'ils sont invalides
+    (titre, contenu) saisis, ou None s'ils sont invalides ; le titre est
+    facultatif (chaîne vide)
     """
     data = request.get_json(silent=True) or {}
     titre, contenu = data.get("titre"), data.get("contenu")
     if not isinstance(titre, str) or not isinstance(contenu, str):
         return None
     titre = titre.strip()
-    if not titre or len(titre) > 255:
+    if len(titre) > 255:
         return None
     return titre, normalise(contenu)
 
@@ -99,7 +100,7 @@ def add_breve():
     """
     Publie une brève.
 
-    Données attendues : {"titre": str, "contenu": str (HTML)}
+    Données attendues : {"titre": str (vide si pas de titre), "contenu": str (HTML)}
     Retour : 201 la brève ; 400 {"err": "invalid data"}
     """
     saisie = _saisie()

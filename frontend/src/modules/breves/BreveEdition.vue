@@ -59,7 +59,7 @@ async function enregistre () {
     router.push(retour())
   } catch (err) {
     message.value = err.response?.status === 400
-      ? 'Le titre est obligatoire (255 caractères au plus).'
+      ? 'Le titre ne doit pas dépasser 255 caractères.'
       : "L'enregistrement a échoué. Votre texte est conservé ici : réessayez."
   } finally {
     enCours.value = false
@@ -96,8 +96,8 @@ function archive () {
       <h1>{{ id ? 'Modifier une brève' : 'Ajouter une brève' }}</h1>
 
       <div class="champ">
-        <label for="titre">Titre</label>
-        <InputText id="titre" v-model="titre" maxlength="255" required fluid />
+        <label for="titre">Titre <span class="discret">(facultatif)</span></label>
+        <InputText id="titre" v-model="titre" maxlength="255" fluid />
       </div>
 
       <div class="champ">
