@@ -15,12 +15,11 @@ Chaque utilisateur connecté voit une capsule par jour au-dessus des brèves :
 import datetime
 from zoneinfo import ZoneInfo
 
-from flask import Blueprint, abort, current_app, g, request
-from ldap3.core.exceptions import LDAPException
+from flask import Blueprint, abort, g, request
 from sqlalchemy.dialects.postgresql import insert
 
 from server import db
-from core.auth.ldap import list_groups
+from core.auth.ldap import groupes_proposes
 from core.auth.utils import check_auth
 from core.contenu import normalise
 from core.utils import register_module
@@ -195,28 +194,10 @@ def update_cycles():
 @check_auth(groups=[])
 def get_groupes():
     """
-    Groupes proposés pour réserver une capsule (administrateurs) : ceux de
-    l'annuaire LDAP, plus ceux déjà portés par une capsule s'ils n'y sont
-    plus. Les noms sont en minuscules, comme dans `capsule.groupes`.
-
-    Retour : {"groupes": [{"nom": str, "libelle": str, "membres": int | null}],
-              "ldap": bool (faux si l'annuaire n'a pas pu être lu)}
+    Groupes proposés pour réserver une capsule (administrateurs), voir
+    core.auth.ldap.groupes_proposes
     """
-    groupes = {}
-    ldap_ok = True
-    try:
-        for groupe in list_groups():
-            groupes[groupe["nom"].lower()] = {
-                "nom": groupe["nom"].lower(), "libelle": groupe["nom"], "membres": groupe["membres"]}
-    except LDAPException as err:
-        current_app.logger.warning("groupes LDAP illisibles : %s", err)
-        ldap_ok = False
-    for nom in db.session.scalars(db.select(db.func.unnest(Capsule.groupes)).distinct()):
-        groupes.setdefault(nom, {"nom": nom, "libelle": nom, "membres": None})
-    return {
-        "groupes": sorted(groupes.values(), key=lambda groupe: groupe["nom"]),
-        "ldap": ldap_ok,
-    }
+    return groupes_proposes(db.session.scalars(db.select(db.func.unnest(Capsule.groupes)).distinct()))
 
 
 @routes.route("", methods=["POST"])

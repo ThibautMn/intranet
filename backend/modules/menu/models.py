@@ -2,7 +2,7 @@
 mapping menu
 """
 
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 
 from server import db
 
@@ -39,3 +39,29 @@ class MenuPersonnel(db.Model):
     contenu = db.Column(JSONB, nullable=False)
     date_modification = db.Column(
         db.DateTime(timezone=True), nullable=False, server_default=db.func.now())
+    # identifiants des applications par défaut (MenuDefaut) déjà ajoutées à
+    # `contenu` : chacune ne l'est qu'une fois, l'utilisateur peut la retirer
+    defauts_recus = db.Column(ARRAY(db.Integer), nullable=False, server_default="{}")
+
+
+class MenuDefaut(db.Model):
+    """
+    Application par défaut, ajoutée une fois aux raccourcis personnels
+    (MenuPersonnel) de chaque utilisateur concerné, à sa visite suivante.
+
+    `lien` est un lien {type: "link", label, target, open_ext, icone?,
+    description?, notice?}.
+    """
+    __tablename__ = "menu_defaut"
+    id = db.Column(db.Integer, primary_key=True)
+    position = db.Column(db.Integer, nullable=False, server_default="0")
+    lien = db.Column(JSONB, nullable=False)
+    # groupes LDAP (en minuscules) des utilisateurs qui la reçoivent ; vide :
+    # tout le monde
+    groupes = db.Column(ARRAY(db.Unicode(100)), nullable=False, server_default="{}")
+
+    def visible_par(self, groupes):
+        """
+        Vrai si un utilisateur membre de `groupes` (en minuscules) doit la recevoir
+        """
+        return not self.groupes or bool(set(self.groupes) & groupes)

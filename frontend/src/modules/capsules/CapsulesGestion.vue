@@ -2,7 +2,6 @@
 import { computed, onMounted, ref } from 'vue'
 import { useToast } from 'primevue/usetoast'
 import InputNumber from 'primevue/inputnumber'
-import MultiSelect from 'primevue/multiselect'
 import SelectButton from 'primevue/selectbutton'
 import ToggleSwitch from 'primevue/toggleswitch'
 
@@ -11,6 +10,7 @@ import { useChargement } from '@/core/chargement'
 import { useConfirmeSuppression } from '@/core/confirmation'
 import { deplaceDans } from '@/core/listes'
 import BoutonsOrdre from '@/components/BoutonsOrdre.vue'
+import ChoixGroupes from '@/components/ChoixGroupes.vue'
 import ContenuMd from '@/components/ContenuMd.vue'
 import EditeurHtml from '@/components/EditeurHtml.vue'
 import EtatChargement from '@/components/EtatChargement.vue'
@@ -288,18 +288,7 @@ async function enregistre () {
 
       <div class="champ">
         <label for="capsule-groupes">Groupes <span class="discret">(vide : visible de tous)</span></label>
-        <MultiSelect
-          v-model="saisie.groupes" input-id="capsule-groupes" fluid
-          :options="groupes" option-label="libelle" option-value="nom"
-          display="chip" filter filter-placeholder="Filtrer les groupes"
-          placeholder="Visible de tous" :max-selected-labels="10"
-          empty-filter-message="Aucun groupe ne correspond" empty-message="Aucun groupe disponible"
-        >
-          <template #option="{ option }">
-            <span>{{ option.libelle }}</span>
-            <span v-if="option.membres !== null" class="discret membres">{{ option.membres }} membre{{ option.membres > 1 ? 's' : '' }}</span>
-          </template>
-        </MultiSelect>
+        <ChoixGroupes v-model="saisie.groupes" :groupes="groupes" input-id="capsule-groupes" placeholder="Visible de tous" />
         <Message v-if="!groupesLdap" severity="warn" :closable="false" size="small">
           L'annuaire LDAP n'a pas pu être lu : seuls les groupes déjà utilisés sont proposés.
         </Message>
@@ -426,11 +415,6 @@ async function enregistre () {
   display: flex;
   flex-wrap: wrap;
   gap: 2rem;
-}
-
-.membres {
-  margin-left: auto;
-  padding-left: 1rem;
 }
 
 @media (max-width: 600px) {

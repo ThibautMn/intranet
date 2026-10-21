@@ -2,6 +2,7 @@
 Fonctions d'authentification via annuaire LDAP
 """
 
+from flask import current_app
 import ldap3
 from ldap3.core.exceptions import LDAPException
 from ldap3.utils.conv import escape_filter_chars
@@ -135,3 +136,30 @@ def list_groups():
         {"nom": str(entry["attributes"]["cn"]), "membres": len(entry["attributes"].get("member") or [])}
         for entry in entries if entry.get("type") == "searchResEntry"]
     return sorted(groupes, key=lambda groupe: groupe["nom"].lower())
+
+
+def groupes_proposes(utilises):
+    """
+    Groupes proposés pour réserver un contenu à leurs membres (capsules,
+    applications par défaut) : ceux de l'annuaire LDAP, plus ceux de
+    `utilises` (noms déjà enregistrés) s'ils n'y sont plus. Les noms sont en
+    minuscules, comme dans les colonnes `groupes`.
+
+    Retour : {"groupes": [{"nom": str, "libelle": str, "membres": int | null}],
+              "ldap": bool (faux si l'annuaire n'a pas pu être lu)}
+    """
+    groupes = {}
+    ldap_ok = True
+    try:
+        for groupe in list_groups():
+            groupes[groupe["nom"].lower()] = {
+                "nom": groupe["nom"].lower(), "libelle": groupe["nom"], "membres": groupe["membres"]}
+    except LDAPException as err:
+        current_app.logger.warning("groupes LDAP illisibles : %s", err)
+        ldap_ok = False
+    for nom in utilises:
+        groupes.setdefault(nom, {"nom": nom, "libelle": nom, "membres": None})
+    return {
+        "groupes": sorted(groupes.values(), key=lambda groupe: groupe["nom"]),
+        "ldap": ldap_ok,
+    }

@@ -7,19 +7,22 @@ import { useChargement } from '@/core/chargement'
 import { useAuthStore } from '@/store/auth'
 import { BANDE_PERSONNELLE, bandesAccueil, useMenuStore } from '@/store/menu'
 import BandeApplications from '@/components/BandeApplications.vue'
+import ChoixGroupes from '@/components/ChoixGroupes.vue'
 import EtatChargement from '@/components/EtatChargement.vue'
 import Onglets from '@/components/Onglets.vue'
 import MenuApplications from './MenuApplications.vue'
 import MenuColonne from './MenuColonne.vue'
 
 // Ouvert à tout utilisateur connecté, qui y modifie ses liens personnels ; les
-// administrateurs y modifient aussi les bandes communes de l'accueil et le menu principal.
+// administrateurs y modifient aussi les bandes communes de l'accueil, les applications
+// par défaut (ajoutées une fois aux liens personnels des utilisateurs concernés) et le
+// menu principal.
 const auth = useAuthStore()
 const menuStore = useMenuStore()
 const toast = useToast()
 
 // un onglet par bande commune (administrateurs), un pour les liens personnels, un pour
-// le menu complet (administrateurs)
+// les applications par défaut et un pour le menu complet (administrateurs)
 const onglets = computed(() => [
   ...(auth.estAdmin ? bandes.value : []).map((bande) => ({
     valeur: `bande-${bande.label}`, libelle: bande.label, icone: bande.icone, nombre: bande.liens.length, bande
@@ -28,15 +31,25 @@ const onglets = computed(() => [
     valeur: 'personnel', libelle: BANDE_PERSONNELLE.label, icone: BANDE_PERSONNELLE.icone,
     nombre: personnel.value.length, personnel: true
   },
-  ...(auth.estAdmin ? [{ valeur: 'menu', libelle: 'Menu complet', icone: 'pi pi-sitemap', menu: true }] : [])
+  ...(auth.estAdmin
+    ? [
+        { valeur: 'defauts', libelle: 'Applications par défaut', icone: 'ti ti-users-group', nombre: defauts.value.length, defauts: true },
+        { valeur: 'menu', libelle: 'Menu complet', icone: 'pi pi-sitemap', menu: true }
+      ]
+    : [])
 ])
 
 // copies de travail : le menu principal, les bandes communes de l'accueil (enregistrées
-// à part, dans le menu « accueil ») et les liens personnels ; ce qui est affiché ne
-// change qu'à l'enregistrement
+// à part, dans le menu « accueil »), les liens personnels et les applications par défaut
+// (liens avec id et groupes) ; ce qui est affiché ne change qu'à l'enregistrement
 const elements = ref([])
 const bandes = ref([])
 const personnel = ref([])
+const defauts = ref([])
+// groupes proposés pour les applications par défaut ([{nom (en minuscules), libelle, membres}])
+const groupes = ref([])
+// faux si l'annuaire n'a pas pu être lu
+const groupesLdap = ref(true)
 const { etat, charge } = useChargement()
 const message = ref('')
 const enCours = ref(false)
@@ -44,13 +57,16 @@ const enCours = ref(false)
 const reference = ref('[]')
 const referenceBandes = ref('[]')
 const referencePersonnel = ref('[]')
+const referenceDefauts = ref('[]')
 // faux tant que le menu « accueil » n'a jamais été enregistré : les bandes reprennent
 // alors les groupes du menu principal, et le premier enregistrement les en détache
 const bandesEnregistrees = ref(false)
 const principalModifie = computed(() => JSON.stringify(elements.value) !== reference.value)
 const bandesModifiees = computed(() => JSON.stringify(bandes.value) !== referenceBandes.value)
 const personnelModifie = computed(() => JSON.stringify(personnel.value) !== referencePersonnel.value)
-const modifie = computed(() => principalModifie.value || bandesModifiees.value || personnelModifie.value)
+const defautsModifies = computed(() => JSON.stringify(defauts.value) !== referenceDefauts.value)
+const modifie = computed(() =>
+  principalModifie.value || bandesModifiees.value || personnelModifie.value || defautsModifies.value)
 // heure du dernier enregistrement réussi
 const enregistreA = ref(null)
 
@@ -74,14 +90,31 @@ function prendPersonnel (liens) {
   referencePersonnel.value = JSON.stringify(personnel.value)
 }
 
+function prendDefauts (liste) {
+  defauts.value = copie(liste)
+  referenceDefauts.value = JSON.stringify(defauts.value)
+}
+
+async function chargeGroupes () {
+  try {
+    const { data } = await api.get('/menu/groupes')
+    groupes.value = data.groupes
+    groupesLdap.value = data.ldap
+  } catch (err) {
+    groupesLdap.value = false
+  }
+}
+
 onMounted(() => charge(async () => {
   if (auth.estAdmin) {
-    const [principal, accueil, perso] = await Promise.all([
-      api.get('/menu/principal'), api.get('/menu/accueil'), api.get('/menu/personnel')
+    chargeGroupes()
+    const [principal, accueil, perso, defaut] = await Promise.all([
+      api.get('/menu/principal'), api.get('/menu/accueil'), api.get('/menu/personnel'), api.get('/menu/defauts')
     ])
     prend(principal.data)
     prendBandes(accueil.data, principal.data)
     prendPersonnel(perso.data)
+    prendDefauts(defaut.data)
   } else {
     prendPersonnel((await api.get('/menu/personnel')).data)
   }
@@ -105,6 +138,17 @@ async function enregistre () {
     if (personnelModifie.value) {
       await menuStore.enregistrePersonnel(personnel.value)
       prendPersonnel(menuStore.personnel)
+    }
+    if (auth.estAdmin && defautsModifies.value) {
+      prendDefauts((await api.put('/menu/defauts', defauts.value)).data)
+      // une application ajoutée concerne peut-être l'administrateur lui-même
+      try {
+        const { data } = await api.get('/menu/personnel')
+        menuStore.personnel = data
+        prendPersonnel(data)
+      } catch (err) {
+        // ses liens seront relus à sa prochaine visite
+      }
     }
     enregistreA.value = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
     toast.add({ severity: 'success', summary: 'Menu enregistré', detail: 'Les modifications sont en ligne.', life: 5000 })
@@ -161,6 +205,26 @@ async function enregistre () {
                 />
               </div>
             </div>
+          </template>
+
+          <template v-else-if="onglet.defauts">
+            <p class="discret">
+              Chaque application ajoutée ici est ajoutée une fois aux « {{ BANDE_PERSONNELLE.label }} » des utilisateurs
+              concernés, à leur prochaine visite : tout le monde si aucun groupe n'est choisi, sinon les membres de l'un
+              des groupes. Chacun peut ensuite la retirer de ses liens. La modifier ou la supprimer ici ne change pas
+              les liens déjà ajoutés.
+            </p>
+            <Message v-if="!groupesLdap" severity="warn" :closable="false" size="small">
+              L'annuaire LDAP n'a pas pu être lu : seuls les groupes déjà utilisés sont proposés.
+            </Message>
+            <MenuApplications v-model="defauts" :nouveau="{ groupes: [] }">
+              <template #supplement="{ lien }">
+                <ChoixGroupes
+                  v-model="lien.groupes" class="groupes" :groupes="groupes" size="small"
+                  placeholder="Tout le monde" aria-label="Groupes concernés"
+                />
+              </template>
+            </MenuApplications>
           </template>
 
           <template v-else-if="onglet.menu">

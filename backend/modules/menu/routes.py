@@ -3,11 +3,13 @@ routes menu
 """
 
 from flask import Blueprint, abort, g, request
+from sqlalchemy.dialects.postgresql import insert
 
 from server import db
+from core.auth.ldap import groupes_proposes
 from core.auth.utils import check_auth
 from core.utils import maintenant, register_module
-from .models import Menu, MenuPersonnel
+from .models import Menu, MenuDefaut, MenuPersonnel
 
 routes = Blueprint("menu", __name__)
 
@@ -16,6 +18,8 @@ register_module("/menu", routes)
 PROFONDEUR_MAX = 6
 # nombre maximal de raccourcis personnels
 MAX_LIENS_PERSONNELS = 50
+# nombre maximal d'applications par défaut
+MAX_DEFAUTS = 50
 
 
 def _get_menu(code):
@@ -73,8 +77,131 @@ def get_menu_personnel():
     """
     Raccourcis personnels de l'utilisateur connecté (liste vide s'il n'en a pas)
     """
-    menu = _get_menu_personnel(g.user.login)
+    menu = _distribue_defauts(g.user.login, {groupe.lower() for groupe in g.user.groups})
     return menu.contenu if menu else []
+
+
+def _distribue_defauts(login, groupes):
+    """
+    Ajoute à la fin des raccourcis de `login` (membre de `groupes`, en
+    minuscules) les applications par défaut qui le concernent et qu'il n'a pas
+    encore reçues, dans la limite de MAX_LIENS_PERSONNELS (les autres
+    attendent qu'il y ait de la place). Une application dont l'adresse est
+    déjà dans ses raccourcis est comptée comme reçue sans être ajoutée.
+    Renvoie son MenuPersonnel (None s'il n'en a pas et n'a rien reçu).
+    """
+    menu = _get_menu_personnel(login)
+    recus = set(menu.defauts_recus) if menu else set()
+    defauts = [
+        defaut for defaut in db.session.scalars(
+            db.select(MenuDefaut).order_by(MenuDefaut.position, MenuDefaut.id))
+        if defaut.id not in recus and defaut.visible_par(groupes)]
+    if not defauts:
+        return menu
+    if menu is None:
+        db.session.execute(
+            insert(MenuPersonnel).values(login=login, contenu=[]).on_conflict_do_nothing())
+    # verrou : deux visites simultanées ne distribuent pas deux fois
+    menu = db.session.scalar(
+        db.select(MenuPersonnel).where(MenuPersonnel.login == login)
+        .with_for_update().execution_options(populate_existing=True))
+    recus = set(menu.defauts_recus)
+    contenu = list(menu.contenu)
+    adresses = {lien.get("target") for lien in contenu}
+    for defaut in defauts:
+        if defaut.id in recus:
+            continue
+        if defaut.lien["target"] not in adresses:
+            if len(contenu) >= MAX_LIENS_PERSONNELS:
+                break
+            contenu.append(dict(defaut.lien))
+            adresses.add(defaut.lien["target"])
+        recus.add(defaut.id)
+    menu.contenu = contenu
+    menu.defauts_recus = sorted(recus)
+    db.session.commit()
+    return menu
+
+
+def _defauts():
+    return [
+        {**defaut.lien, "id": defaut.id, "groupes": defaut.groupes}
+        for defaut in db.session.scalars(db.select(MenuDefaut).order_by(MenuDefaut.position, MenuDefaut.id))]
+
+
+@routes.route("/defauts", methods=["GET"])
+@check_auth(groups=[])
+def get_defauts():
+    """
+    Applications par défaut (administrateurs), dans l'ordre :
+    [{id, groupes, type: "link", label, target, open_ext, icone?, description?, notice?}]
+    """
+    return _defauts()
+
+
+@routes.route("/defauts", methods=["PUT"])
+@check_auth(groups=[])
+def save_defauts():
+    """
+    Enregistre la liste complète des applications par défaut (administrateurs),
+    dans l'ordre : une application avec `id` est modifiée, une sans `id` est
+    créée, celles qui manquent sont supprimées. Seule une application créée est
+    distribuée (une fois) aux raccourcis personnels des utilisateurs concernés,
+    à leur visite suivante ; modifier ou supprimer une application ne change
+    pas les raccourcis qui l'ont déjà reçue.
+
+    Données attendues : [{id?: int, groupes?: [str], type: "link", label,
+    target, open_ext, icone?, description?, notice?}], MAX_DEFAUTS au plus
+
+    Retour : 200 la liste enregistrée (comme GET) ; 400 {"err": "invalid data"}
+    """
+    data = request.get_json(silent=True)
+    try:
+        if not isinstance(data, list) or len(data) > MAX_DEFAUTS:
+            raise ValueError
+        liens = _nettoie(data)
+        if any(lien["type"] != "link" for lien in liens):
+            raise ValueError
+        saisies = []
+        for element, lien in zip(data, liens):
+            id_defaut = element.get("id")
+            groupes = element.get("groupes") or []
+            if (id_defaut is not None and (not isinstance(id_defaut, int) or isinstance(id_defaut, bool))
+                    or not isinstance(groupes, list)
+                    or not all(isinstance(groupe, str) and len(groupe.strip()) <= 100 for groupe in groupes)):
+                raise ValueError
+            saisies.append((id_defaut, lien, sorted({groupe.strip().lower() for groupe in groupes if groupe.strip()})))
+    except ValueError:
+        abort(400, "invalid data")
+    existants = {defaut.id: defaut for defaut in db.session.scalars(db.select(MenuDefaut))}
+    gardes = set()
+    for position, (id_defaut, lien, groupes) in enumerate(saisies, start=1):
+        if id_defaut is None:
+            defaut = MenuDefaut()
+            db.session.add(defaut)
+        elif id_defaut in existants and id_defaut not in gardes:
+            defaut = existants[id_defaut]
+            gardes.add(id_defaut)
+        else:
+            abort(400, "invalid data")
+        defaut.position = position
+        defaut.lien = lien
+        defaut.groupes = groupes
+    for id_defaut, defaut in existants.items():
+        if id_defaut not in gardes:
+            db.session.delete(defaut)
+    db.session.commit()
+    return _defauts()
+
+
+@routes.route("/groupes", methods=["GET"])
+@check_auth(groups=[])
+def get_groupes():
+    """
+    Groupes proposés pour réserver une application par défaut (administrateurs),
+    voir core.auth.ldap.groupes_proposes
+    """
+    return groupes_proposes(db.session.scalars(db.select(db.func.unnest(MenuDefaut.groupes)).distinct()))
 
 
 @routes.route("/personnel", methods=["PUT"])

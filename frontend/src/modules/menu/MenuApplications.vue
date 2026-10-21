@@ -7,11 +7,15 @@ import CaseNouvelOnglet from './CaseNouvelOnglet.vue'
 import ChampsBandeLien from './ChampsBandeLien.vue'
 
 // Éditeur des liens d'une bande de l'accueil (ex. « Applications internes »).
-// v-model = la liste des liens, modifiée sur place.
+// v-model = la liste des liens, modifiée sur place ; `nouveau` : champs en plus d'un
+// lien ajouté. Le slot `supplement` (reçoit `lien`) ajoute des champs à chaque lien.
 const liens = defineModel({ type: Array, required: true })
+const props = defineProps({
+  nouveau: { type: Object, default: () => ({}) }
+})
 
 function ajoute () {
-  liens.value.push(nouveauLien({ open_ext: true }))
+  liens.value.push(nouveauLien({ open_ext: true, ...JSON.parse(JSON.stringify(props.nouveau)) }))
 }
 </script>
 
@@ -24,6 +28,7 @@ function ajoute () {
         <InputText v-model="lien.target" size="small" placeholder="Adresse (https://… ou /page)" aria-label="Adresse" />
         <CaseNouvelOnglet v-model="lien.open_ext" />
         <ChampsBandeLien v-model:icone="lien.icone" v-model:description="lien.description" v-model:notice="lien.notice" />
+        <slot name="supplement" :lien="lien" />
       </div>
       <BoutonsOrdre
         :premier="index === 0" :dernier="index === liens.length - 1"
@@ -71,6 +76,10 @@ ul {
 
 .champs > :deep(.notice) {
   flex-basis: 16rem;
+}
+
+.champs > :deep(.groupes) {
+  flex: 1 1 20rem;
 }
 
 @media (max-width: 900px) {
