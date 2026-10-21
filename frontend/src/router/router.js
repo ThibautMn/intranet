@@ -7,7 +7,6 @@ import Accueil from '@/modules/accueil/Accueil.vue'
 import Annuaire from '@/modules/annuaire/Annuaire.vue'
 import Login from '@/modules/auth/Login.vue'
 import RetourOidc from '@/modules/auth/RetourOidc.vue'
-import Breves from '@/modules/breves/Breves.vue'
 import FichierVue from '@/modules/pages/FichierVue.vue'
 import MesPages from '@/modules/pages/MesPages.vue'
 import PagesOrphelines from '@/modules/pages/PagesOrphelines.vue'
@@ -45,7 +44,8 @@ const routes = [
     props: (route) => ({ s: route.query.s }),
     meta: { titre: 'Annuaire', pleineLargeur: true }
   },
-  { path: '/breves/:depot', name: 'breves', component: Breves, props: true, meta: { titre: 'Brèves' } },
+  // anciens fils de brèves : toutes les brèves sont désormais sur l'accueil (favoris)
+  { path: '/breves/:fil?', redirect: { name: 'accueil' } },
   { path: '/mes-pages', name: 'mes-pages', component: MesPages, meta: { titre: 'Mes pages' } },
   {
     path: '/pages-orphelines',
@@ -61,7 +61,7 @@ const routes = [
   },
   { path: '/edition/page/:slug?', name: 'edition-page', component: PageEdition, props: true },
   {
-    path: '/edition/breve/:depot/:id(\\d+)?',
+    path: '/edition/breve/:id(\\d+)?',
     name: 'edition-breve',
     component: BreveEdition,
     props: true

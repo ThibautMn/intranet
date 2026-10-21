@@ -55,7 +55,7 @@ Le dossier `installation/ancien_intranet/` existe dans le dépôt (il ne contien
 | `pages/<slug>/current.md`, `current.htm` | table `page` (contenu converti en HTML, titre tiré du premier titre) |
 | `pages/<slug>/rev_*.md` | table `page_revision`, seulement les 5 plus récentes |
 | `pages/last_updates.json` | « Dernières mises à jour » de l'accueil |
-| `breves/<depot>/breves.json` | table `breve` |
+| `breves/<fil>/breves.json` | table `breve` (les brèves des fils autres que `index` sont archivées) |
 | `static/menu.json` | menu `principal` |
 | `static/upload/` | copié tel quel dans `backend/static/upload/`. Les fichiers de `static/upload/<slug>/` sont rattachés à leur page (table `page_fichier`). |
 
@@ -120,13 +120,13 @@ Dans les commandes ci-dessous, `ancien-serveur:/chemin/old_intranet` désigne le
 3. Vérifier :
    - la connexion LDAP, et Échange si `oidc_discovery_url` est renseigné ;
    - quelques pages, avec leurs images et leurs fichiers joints ;
-   - les brèves de chaque dépôt ;
+   - les brèves de l'accueil ;
    - la recherche ;
    - l'annuaire, si `annuaire_db_name` est renseigné ;
    - l'édition d'une page.
 4. Saisir les capsules informatives sur `/capsules` (administrateurs).
 
-Les adresses de pages (`/<slug>`) et de brèves (`/breves/<depot>`) restent les mêmes : les favoris continuent de fonctionner. D'autres adresses de l'ancien intranet n'existent plus : `/edit/…`, `/breves/edit/…`, `/breves/histo/…`, `/outils/agendas`, `/static/menu_edit.htm`. L'édition passe désormais par `/edition/…`.
+Les adresses de pages (`/<slug>`) restent les mêmes : les favoris continuent de fonctionner. Les brèves sont toutes sur l'accueil : les anciennes adresses de fils (`/breves/<fil>`) y renvoient. D'autres adresses de l'ancien intranet n'existent plus : `/edit/…`, `/breves/edit/…`, `/breves/histo/…`, `/outils/agendas`, `/static/menu_edit.htm`. L'édition passe désormais par `/edition/…`.
 
 ## 4. Retour en arrière et nettoyage
 

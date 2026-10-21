@@ -4,7 +4,6 @@ import { ref, watch } from 'vue'
 import api from '@/core/api'
 import { useChargement } from '@/core/chargement'
 import { formatJour } from '@/core/dates'
-import { routeDepot } from '@/modules/breves/breves'
 import EtatChargement from '@/components/EtatChargement.vue'
 
 const props = defineProps({
@@ -53,7 +52,7 @@ watch(() => props.q, (q) => {
         <h2 class="titre-section"><i class="pi pi-megaphone" aria-hidden="true" /> Brèves ({{ resultats.breves.length }})</h2>
         <article v-for="breve in resultats.breves" :key="breve.id" class="resultat">
           <h3>
-            <router-link :to="routeDepot(breve.depot)">
+            <router-link :to="{ name: 'accueil' }">
               {{ breve.titre }}
             </router-link>
             <small class="discret"> — {{ formatJour(breve.date_publication) }}</small>

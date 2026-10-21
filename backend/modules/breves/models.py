@@ -8,16 +8,17 @@ from core.recherche import Recherchable
 
 class Breve(Recherchable, db.Model):
     """
-    Brève (actualité courte), publiée dans un dépôt.
+    Brève (actualité courte), publiée sur l'accueil.
     """
     __tablename__ = "breve"
     id = db.Column(db.Integer, primary_key=True)
-    # fil dans lequel la brève est publiée : "index" (accueil) ou un service
-    depot = db.Column(db.Unicode(50), nullable=False, index=True)
     titre = db.Column(db.Unicode(255), nullable=False)
     # HTML produit par l'éditeur visuel
     contenu = db.Column(db.UnicodeText, nullable=False, server_default="")
+    # auteur : nom affiché, et login LDAP qui seul fait foi (« Mes brèves »,
+    # désarchivage)
     auteur = db.Column(db.Unicode(150))
+    login = db.Column(db.Unicode(100), index=True)
     date_publication = db.Column(
         db.DateTime(timezone=True),
         nullable=False,

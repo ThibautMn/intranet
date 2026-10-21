@@ -1,21 +1,16 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useToast } from 'primevue/usetoast'
 
 import api from '@/core/api'
 import { useConfirmeSuppression } from '@/core/confirmation'
 import { formatJour } from '@/core/dates'
 import { useAuthStore } from '@/store/auth'
-import { adresseDepot } from '@/modules/breves/breves'
 import ContenuMd from '@/components/ContenuMd.vue'
 
 const auth = useAuthStore()
 const confirmeSuppression = useConfirmeSuppression()
 const toast = useToast()
-
-const props = defineProps({
-  depot: { type: String, required: true }
-})
 
 const PAR_PAGE = 10
 
@@ -30,7 +25,7 @@ async function chargeSuite () {
   charge.value = true
   erreur.value = false
   try {
-    const { data } = await api.get(adresseDepot(props.depot), {
+    const { data } = await api.get('/breves', {
       params: { limite: PAR_PAGE, debut: breves.value.length }
     })
     breves.value.push(...data.breves)
@@ -48,7 +43,7 @@ function supprime (breve) {
     `Supprimer définitivement la brève « ${breve.titre} » ?`,
     async () => {
       try {
-        await api.delete(adresseDepot(props.depot, '/' + breve.id))
+        await api.delete('/breves/' + breve.id)
         breves.value = breves.value.filter((b) => b.id !== breve.id)
         total.value -= 1
         toast.add({ severity: 'success', summary: 'Brève supprimée', life: 3000 })
@@ -59,22 +54,18 @@ function supprime (breve) {
   )
 }
 
-watch(() => props.depot, () => {
-  breves.value = []
-  total.value = 0
-  chargeSuite()
-}, { immediate: true })
+onMounted(chargeSuite)
 </script>
 
 <template>
   <div class="breves-container">
     <p v-if="auth.estConnecte" class="ajout print-hidden">
       <slot name="ajout" />
-      <Button as="router-link" icon="pi pi-plus" label="Ajouter une brève" size="small" :to="{ name: 'edition-breve', params: { depot } }" />
+      <Button as="router-link" icon="pi pi-plus" label="Ajouter une brève" size="small" :to="{ name: 'edition-breve' }" />
     </p>
     <Message v-if="erreur" severity="error" :closable="false">Les brèves n'ont pas pu être chargées.</Message>
     <Message v-else-if="!charge && !breves.length" severity="info" :closable="false">
-      Aucune brève n'a encore été postée sur le fil « {{ depot }} ».
+      Aucune brève n'a encore été postée.
     </Message>
     <div v-if="charge && !breves.length" class="chargement">
       <ProgressSpinner aria-label="Chargement" />
@@ -91,7 +82,7 @@ watch(() => props.depot, () => {
               text rounded severity="secondary"
               icon="pi pi-pencil"
               aria-label="Modifier"
-              :to="{ name: 'edition-breve', params: { depot, id: breve.id } }"
+              :to="{ name: 'edition-breve', params: { id: breve.id } }"
             />
             <Button
               v-if="auth.estAdmin"

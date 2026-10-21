@@ -7,12 +7,10 @@ import { useToast } from 'primevue/usetoast'
 import api, { envoieFichier } from '@/core/api'
 import { useChargement } from '@/core/chargement'
 import { titreOnglet } from '@/core/onglet'
-import { adresseDepot, routeDepot } from './breves'
 import EditeurHtml from '@/components/EditeurHtml.vue'
 import EtatChargement from '@/components/EtatChargement.vue'
 
 const props = defineProps({
-  depot: { type: String, required: true },
   // identifiant de la brève à modifier ; absent pour une nouvelle brève
   id: { type: String, default: '' }
 })
@@ -27,10 +25,10 @@ const contenu = ref('')
 const message = ref('')
 const enCours = ref(false)
 
-const adresse = () => adresseDepot(props.depot, props.id ? '/' + props.id : '')
-const retour = () => routeDepot(props.depot)
+const adresse = () => '/breves' + (props.id ? '/' + props.id : '')
+const retour = () => ({ name: 'accueil' })
 
-watch(() => [props.depot, props.id], () => {
+watch(() => props.id, () => {
   message.value = ''
   titreOnglet((props.id ? 'Modifier' : 'Ajouter') + ' une brève')
   if (!props.id) {
@@ -46,9 +44,9 @@ watch(() => [props.depot, props.id], () => {
   }, { absent: true })
 }, { immediate: true })
 
-// image insérée dans le texte : envoyée dans le dossier d'images du fil
+// image insérée dans le texte : envoyée dans le dossier d'images des brèves
 async function televerseImage (fichier) {
-  const data = await envoieFichier(adresseDepot(props.depot, '/images'), fichier)
+  const data = await envoieFichier('/breves/images', fichier)
   return data.url
 }
 
@@ -95,7 +93,7 @@ function archive () {
 <template>
   <EtatChargement :etat="etat" erreur="La brève n'a pas pu être chargée." absent="Cette brève n'existe pas ou a été supprimée.">
     <form class="edition carte" @submit.prevent="enregistre">
-      <h1>{{ id ? 'Modifier une brève' : 'Ajouter une brève' }}<small v-if="depot !== 'index'"> — fil « {{ depot }} »</small></h1>
+      <h1>{{ id ? 'Modifier une brève' : 'Ajouter une brève' }}</h1>
 
       <div class="champ">
         <label for="titre">Titre</label>

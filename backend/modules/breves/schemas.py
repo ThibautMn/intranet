@@ -9,5 +9,6 @@ from .models import Breve
 class BreveSchema(ContenuSchema):
     class Meta:
         model = Breve
-        exclude = ("recherche",)
+        # login : droits seulement, jamais publié
+        exclude = ("recherche", "login")
         dump_only = ("id", "date_publication", "archivee")

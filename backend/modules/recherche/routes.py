@@ -63,7 +63,7 @@ def recherche():
     requete = db.func.websearch_to_tsquery(CONFIG, texte)
     pages = _recherche(Page, requete, Page.slug, Page.titre)
     breves = _recherche(
-        Breve, requete, Breve.id, Breve.depot, Breve.titre, Breve.date_publication,
+        Breve, requete, Breve.id, Breve.titre, Breve.date_publication,
         filtre=Breve.archivee.is_(False))
     return {
         "pages": [
@@ -72,7 +72,6 @@ def recherche():
         "breves": [
             {
                 "id": b.id,
-                "depot": b.depot,
                 "titre": b.titre,
                 "date_publication": b.date_publication.isoformat(),
                 "extrait": _extrait(b.extrait),

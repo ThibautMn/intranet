@@ -8,7 +8,7 @@ import ListeBreves from '@/components/ListeBreves.vue'
 <template>
   <AvecOutils>
     <EncartCapsule />
-    <ListeBreves depot="index">
+    <ListeBreves>
       <template #ajout>
         <Button as="router-link" icon="pi pi-plus" label="Ajouter une page" size="small" :to="{ name: 'edition-page' }" />
       </template>

@@ -5,7 +5,7 @@ Lit, dans le dossier du contenu de l'ancienne application
 (installation/ancien_intranet/ par défaut, voir --source) :
     pages/<slug>/current.md, current.htm, rev_*.md   -> page, page_revision
     pages/last_updates.json                          -> page.date_signalement
-    breves/<depot>/breves.json                       -> breve
+    breves/<fil>/breves.json                         -> breve (hors « index » : archivées)
     static/menu.json                                 -> menu "principal"
 
 Les fichiers téléversés ne sont pas copiés par ce script : le dossier
@@ -23,11 +23,11 @@ Usage :
 sur le disque et pas encore enregistrés (après une nouvelle copie de
 static/upload/ par exemple) ; rien d'autre n'est modifié.
 
---logins ne fait que renseigner le login LDAP des auteurs de pages et de
-révisions qui n'en ont pas (page.login_creation, page.login_modification,
-page_revision.login), d'après leur nom cherché dans l'annuaire (cn ne
-désignant qu'un seul compte). Les droits sur les pages reposent sur ces
-logins. L'import complet le fait aussi à la fin ; à relancer s'il n'a pas pu
+--logins ne fait que renseigner le login LDAP des auteurs de pages, de
+révisions et de brèves qui n'en ont pas (page.login_creation,
+page.login_modification, page_revision.login, breve.login), d'après leur nom
+cherché dans l'annuaire (cn ne désignant qu'un seul compte). Les droits sur
+les pages et la liste « Mes brèves » reposent sur ces logins. L'import complet le fait aussi à la fin ; à relancer s'il n'a pas pu
 joindre l'annuaire.
 
 Tout l'import se fait dans une seule transaction. Si la base contient déjà des
@@ -210,11 +210,12 @@ def importe_breves(source, rapport):
             items = json.load(fp)
         # la liste est rangée de la plus récente à la plus ancienne et les
         # dates n'ont pas d'heure : on ajoute quelques secondes pour conserver
-        # l'ordre entre brèves du même jour
+        # l'ordre entre brèves du même jour. Les fils de service n'existent
+        # plus (seul « index », l'accueil, reste) : leurs brèves sont archivées.
         for rang, item in enumerate(reversed(items)):
             jour = datetime.datetime.strptime(item["date"], "%d/%m/%Y").replace(tzinfo=TZ)
             db.session.add(Breve(
-                depot=depot,
+                archivee=depot != "index",
                 titre=item["title"].strip()[:255],
                 contenu=markdown_vers_html(item["content"].replace("\r\n", "\n")),
                 auteur=nettoie_auteur(item.get("author")),
@@ -261,13 +262,14 @@ def importe_fichiers(rapport):
 
 def renseigne_logins(rapport):
     """
-    Renseigne le login des auteurs de pages et de révisions qui n'en ont pas,
+    Renseigne le login des auteurs de pages, de révisions et de brèves qui n'en ont pas,
     d'après leur nom (cn) dans l'annuaire LDAP.
     """
     colonnes = (
         (Page, Page.auteur_creation, Page.login_creation),
         (Page, Page.auteur_modification, Page.login_modification),
         (PageRevision, PageRevision.auteur, PageRevision.login),
+        (Breve, Breve.auteur, Breve.login),
     )
     noms = set()
     for _, auteur, login in colonnes:
@@ -290,7 +292,8 @@ def renseigne_logins(rapport):
     for nom in sorted(noms - set(logins)):
         rapport["avertissements"].append(
             "auteur %r introuvable (ou ambigu) dans l'annuaire : sans login, ses "
-            "pages ne sont supprimables que par un administrateur" % nom)
+            "pages ne sont supprimables que par un administrateur et ses brèves "
+            "n'apparaissent pas dans « Mes brèves »" % nom)
 
 
 def base_non_vide():
@@ -327,7 +330,7 @@ def main():
         help="rattache seulement aux pages en base les fichiers de static/upload/ du back")
     parser.add_argument(
         "--logins", action="store_true",
-        help="renseigne seulement le login LDAP des auteurs de pages qui n'en ont pas")
+        help="renseigne seulement le login LDAP des auteurs de pages et de brèves qui n'en ont pas")
     args = parser.parse_args()
 
     if args.logins:
@@ -391,7 +394,7 @@ def main():
               % (rapport["revisions"], rapport["revisions_sans_auteur"],
                  rapport["revisions_sans_date"]))
         print("Fichiers   : %d" % rapport["fichiers"])
-        print("Logins     : %d auteurs de pages et de révisions" % rapport["logins"])
+        print("Logins     : %d auteurs de pages, de révisions et de brèves" % rapport["logins"])
         print("Brèves     : %d" % rapport["breves"])
         print("Menu       : %d entrées de premier niveau" % rapport["menu"])
 
