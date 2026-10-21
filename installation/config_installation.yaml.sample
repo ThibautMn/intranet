@@ -131,6 +131,11 @@ oidc_scope: "openid profile email"
 # chemin /auth. Vide : <public_url>/auth. En développement :
 # "http://localhost:5173/auth"
 oidc_redirect_uri: ""
+# Retour après la déconnexion d'Échange (se déconnecter de l'intranet
+# déconnecte aussi d'Échange, sinon on serait aussitôt reconnecté), à
+# déclarer dans le client Nextcloud (« Logout redirect URIs »). Vide :
+# <public_url>/login. En développement : "http://localhost:5173/login"
+oidc_post_logout_redirect_uri: ""
 
 # Groupes LDAP dont les membres sont administrateurs de l'intranet
 # (suppression de pages et de brèves), séparés par des virgules.

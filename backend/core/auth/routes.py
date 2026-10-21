@@ -95,12 +95,13 @@ def oidc_callback_view():
     if not oidc.is_enabled() or not code or not oidc.RE_VERIFIER.match(code_verifier):
         return {"err": "oidc unavailable"}, 400
     try:
-        user = oidc.find_user(oidc.exchange_code(code, code_verifier))
+        claims, id_token = oidc.exchange_code(code, code_verifier)
+        user = oidc.find_user(claims)
     except InvalidAuthError:
         return {"err": "invalid auth"}, 403
     except (OSError, ValueError, LDAPException):
         return {"err": "provider unreachable"}, 502
-    return utils.open_session(user).as_dict()
+    return utils.open_session(user, oidc_id_token=id_token).as_dict()
 
 
 @routes.route("/reconnect", methods=["POST"])
@@ -127,9 +128,19 @@ def logout_view():
     """
     Ferme la session du jeton présenté (en-tête `token`). Sans effet s'il est
     absent ou inconnu.
+
+    Tant qu'on est connecté à Échange, le front reconnecte automatiquement :
+    se déconnecter de l'intranet, c'est donc aussi se déconnecter d'Échange.
+    Le front envoie le navigateur sur `url`, la déconnexion d'Échange.
+
+    Retour : 200 {"url": str} ou {} (OpenID désactivé, fournisseur injoignable)
     """
-    utils.close_session(request.headers.get("token"))
-    return {}
+    session = utils.close_session(request.headers.get("token"))
+    try:
+        url = oidc.logout_url(session.oidc_id_token if session else None)
+    except (OSError, ValueError, KeyError):
+        url = None
+    return {"url": url} if url else {}
 
 
 @routes.route("/me", methods=["GET"])

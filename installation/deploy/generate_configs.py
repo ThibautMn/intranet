@@ -104,7 +104,7 @@ def check(conf):
         for key in ("oidc_client_id", "oidc_client_secret", "ldap_server", "ldap_user", "ldap_pass"):
             if not conf.get(key):
                 errors.append("%s : obligatoire quand oidc_discovery_url est renseigné" % key)
-    for key in ("api_url", "oidc_redirect_uri"):
+    for key in ("api_url", "oidc_redirect_uri", "oidc_post_logout_redirect_uri"):
         if conf.get(key) and not re.match(r"^https?://", conf[key]):
             errors.append("%s : doit commencer par http:// ou https://" % key)
     for key in ("back_port", "db_port", "gunicorn_workers", "session_days", "session_max_days", "front_dev_port"):

@@ -34,6 +34,9 @@ class AuthSession(db.Model):
         db.DateTime(timezone=True), nullable=False, server_default=db.func.now())
     # repoussée à chaque utilisation, sans dépasser la durée maximale
     expiration = db.Column(db.DateTime(timezone=True), nullable=False)
+    # id_token remis par Échange (connexion OpenID uniquement), joint à la
+    # demande de déconnexion d'Échange pour qu'elle se fasse sans confirmation
+    oidc_id_token = db.Column(db.UnicodeText)
 
     def as_dict(self):
         return {"token": self.token, "userdata": self.userdata}

@@ -48,8 +48,10 @@ function imprime () {
 }
 
 async function deconnecte () {
-  await auth.deconnecte()
-  router.push({ name: 'login' })
+  const url = await auth.deconnecte()
+  // Échange renvoie ensuite sur /login
+  if (url) window.location.assign(url)
+  else router.push({ name: 'login' })
 }
 </script>
 

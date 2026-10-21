@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 
 import EnTete from '@/components/EnTete.vue'
 import MenuPrincipal from '@/components/MenuPrincipal.vue'
+import { tenteOidcSilencieux } from '@/core/oidc'
 import { useAuthStore } from '@/store/auth'
 
 const auth = useAuthStore()
@@ -11,10 +12,12 @@ const route = useRoute()
 const router = useRouter()
 
 // session perdue (expirée côté serveur, déconnexion) sur une page réservée :
-// retour à la connexion
-watch(() => auth.estConnecte, (connecte) => {
+// reconnexion par Échange si on y est encore connecté, sinon page de connexion
+watch(() => auth.estConnecte, async (connecte) => {
   if (!connecte && auth.pret && !route.meta.public) {
-    router.replace({ name: 'login', query: { retour: route.fullPath } })
+    const retour = route.fullPath
+    if (await tenteOidcSilencieux(retour)) return
+    router.replace({ name: 'login', query: { retour } })
   }
 })
 

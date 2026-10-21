@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 
 import api from '@/core/api'
-import { bloqueOidcSilencieux } from '@/core/oidc'
+import { autoriseOidcSilencieux } from '@/core/oidc'
 
 // clé du jeton de session conservé dans le navigateur
 const CLE = 'intranet:token'
@@ -22,7 +22,7 @@ export const useAuthStore = defineStore('auth', {
       this.token = token
       this.user = userdata
       localStorage.setItem(CLE, token)
-      bloqueOidcSilencieux(false)
+      autoriseOidcSilencieux(true)
     },
     ferme () {
       this.token = null
@@ -54,10 +54,15 @@ export const useAuthStore = defineStore('auth', {
       const { data } = await api.post('/auth/oidc/callback', { code, code_verifier: verifier })
       this.ouvre(data)
     },
+    // retourne l'adresse de déconnexion d'Échange où envoyer le navigateur
+    // (sans elle, on serait aussitôt reconnecté), null si OpenID est désactivé
     async deconnecte () {
-      bloqueOidcSilencieux(true)
+      autoriseOidcSilencieux(false)
       try {
-        await api.post('/auth/logout')
+        const { data } = await api.post('/auth/logout')
+        return data.url || null
+      } catch (err) {
+        return null
       } finally {
         this.ferme()
       }

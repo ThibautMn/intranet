@@ -83,7 +83,8 @@ def authorize_url(state, code_challenge, silencieux=False):
 def exchange_code(code, code_verifier):
     """
     Échange le code d'autorisation (et le code_verifier PKCE) contre un jeton
-    puis renvoie les informations de l'utilisateur (claims userinfo)
+    puis renvoie les informations de l'utilisateur (claims userinfo) et
+    l'id_token (None si le fournisseur n'en donne pas)
     """
     disc = discovery()
     form = {
@@ -110,14 +111,37 @@ def exchange_code(code, code_verifier):
             data=urllib.parse.urlencode(form).encode("utf-8"),
             headers=headers,
             method="POST"))
-        return _http_json(urllib.request.Request(
+        claims = _http_json(urllib.request.Request(
             disc["userinfo_endpoint"],
             headers={
                 "Authorization": "Bearer " + tokens["access_token"],
                 "Accept": "application/json",
             }))
+        return claims, tokens.get("id_token")
     except (urllib.error.HTTPError, KeyError) as err:
         raise InvalidAuthError from err
+
+
+def logout_url(id_token=None):
+    """
+    URL de déconnexion d'Échange (RP-Initiated Logout), qui renvoie ensuite
+    le navigateur sur `OIDC_POST_LOGOUT_REDIRECT_URI` (à déclarer dans le
+    client Nextcloud). Sans `id_token` (connexion par mot de passe, jeton
+    refusé), Échange demande confirmation s'il a une session ouverte.
+    None si OpenID est désactivé ou le fournisseur sans déconnexion.
+    """
+    if not is_enabled():
+        return None
+    endpoint = discovery().get("end_session_endpoint")
+    if not endpoint:
+        return None
+    params = {
+        "client_id": config.OIDC_CLIENT_ID,
+        "post_logout_redirect_uri": config.OIDC_POST_LOGOUT_REDIRECT_URI,
+    }
+    if id_token:
+        params["id_token_hint"] = id_token
+    return endpoint + "?" + urllib.parse.urlencode(params)
 
 
 def find_user(claims):

@@ -90,4 +90,8 @@ OIDC_CLIENT_ID = str(_conf.get("oidc_client_id") or "")
 OIDC_CLIENT_SECRET = str(_conf.get("oidc_client_secret") or "")
 # Doit correspondre exactement à l'URL de redirection déclarée dans Nextcloud
 OIDC_REDIRECT_URI = _conf.get("oidc_redirect_uri") or _conf["public_url"] + "/auth"
+# retour après la déconnexion d'Échange, à déclarer dans le client Nextcloud
+# (« Logout redirect URIs »)
+OIDC_POST_LOGOUT_REDIRECT_URI = (
+    _conf.get("oidc_post_logout_redirect_uri") or _conf["public_url"] + "/login")
 OIDC_SCOPE = _conf.get("oidc_scope") or "openid profile email"

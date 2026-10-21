@@ -5,11 +5,9 @@ const CLE_STATE = 'intranet:oidc_state'
 const CLE_RETOUR = 'intranet:oidc_retour'
 const CLE_VERIFIER = 'intranet:oidc_verifier'
 const CLE_SILENCIEUX = 'intranet:oidc_silencieux'
-// connexion silencieuse déjà tentée dans cet onglet (sessionStorage)
+// connexion silencieuse déjà tentée dans cet onglet depuis la dernière
+// connexion (sessionStorage) : une seule tentative, donc pas de boucle
 const CLE_TENTEE = 'intranet:oidc_tentee'
-// déconnexion volontaire : plus de connexion silencieuse jusqu'à la
-// prochaine connexion explicite (localStorage, vaut pour tous les onglets)
-const CLE_SANS_SSO = 'intranet:sans_sso'
 
 // base64url sans remplissage, comme l'exige PKCE (RFC 7636)
 const base64url = (octets) =>
@@ -62,11 +60,13 @@ export async function demarreOidc (retour, { silencieux = false } = {}) {
   window.location.assign(data.url)
 }
 
-// tente, une seule fois par onglet, de connecter sans interaction un visiteur
-// déjà connecté à Échange. Retourne vrai si le navigateur part chez le
-// fournisseur (qui le renverra sur /auth avec un code ou une erreur).
+// tente de connecter sans interaction un visiteur déjà connecté à Échange,
+// une fois par onglet entre deux connexions (une session expirée est donc
+// rouverte tant qu'on est connecté à Échange). Retourne vrai si le
+// navigateur part chez le fournisseur (qui le renverra sur /auth avec un
+// code ou une erreur).
 export async function tenteOidcSilencieux (retour) {
-  if (lit(sessionStorage, CLE_TENTEE) || lit(localStorage, CLE_SANS_SSO)) return false
+  if (lit(sessionStorage, CLE_TENTEE)) return false
   ecrit(sessionStorage, CLE_TENTEE, '1')
   if (lit(sessionStorage, CLE_TENTEE) !== '1') return false // stockage refusé : pas de boucle possible
   const conf = await configOidc()
@@ -79,9 +79,10 @@ export async function tenteOidcSilencieux (retour) {
   }
 }
 
-// à la déconnexion volontaire : ne pas reconnecter aussitôt par Échange
-export function bloqueOidcSilencieux (bloque) {
-  ecrit(localStorage, CLE_SANS_SSO, bloque ? '1' : null)
+// connecté : une prochaine perte de session pourra être rattrapée.
+// déconnexion : pas de tentative avant le départ vers la déconnexion d'Échange.
+export function autoriseOidcSilencieux (autorise) {
+  ecrit(sessionStorage, CLE_TENTEE, autorise ? null : '1')
 }
 
 // vérifie le `state` renvoyé par le fournisseur ; retourne la page où revenir,

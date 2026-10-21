@@ -24,10 +24,11 @@ def _expiration(date_creation):
         date_creation + datetime.timedelta(days=config.SESSION_MAX_DAYS))
 
 
-def open_session(user):
+def open_session(user, oidc_id_token=None):
     """
     Ouvre une session pour un utilisateur authentifié (AuthUser) et la renvoie.
     Les sessions expirées de tous les utilisateurs sont purgées au passage.
+    `oidc_id_token` : id_token d'Échange, pour la déconnexion.
     """
     db.session.execute(
         AuthSession.__table__.delete().where(AuthSession.expiration < maintenant()))
@@ -37,7 +38,8 @@ def open_session(user):
         login=user.login,
         userdata=user.as_dict(),
         date_creation=now,
-        expiration=_expiration(now))
+        expiration=_expiration(now),
+        oidc_id_token=oidc_id_token)
     db.session.add(session)
     db.session.commit()
     return session
@@ -60,10 +62,14 @@ def get_session(token):
 
 
 def close_session(token):
-    if token:
-        db.session.execute(
-            AuthSession.__table__.delete().where(AuthSession.token == token))
+    """
+    Ferme la session du jeton et la renvoie (None si absente ou inconnue)
+    """
+    session = db.session.get(AuthSession, token) if token else None
+    if session is not None:
+        db.session.delete(session)
         db.session.commit()
+    return session
 
 
 def check_auth(groups=None):
