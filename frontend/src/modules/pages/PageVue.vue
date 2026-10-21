@@ -30,21 +30,24 @@ watch(() => props.slug, (slug) => {
 
 <template>
   <EtatChargement :etat="etat" erreur="La page n'a pas pu être chargée. Réessayez dans un instant.">
-    <article v-if="etat === 'ok'" class="text-content carte">
+    <!-- bouton à droite de la fenêtre, hors de la carte, qui reste sous le
+         menu pendant le défilement ; son libellé se déplie au survol -->
+    <div v-if="etat === 'ok' && auth.estConnecte" class="modifier print-hidden">
+      <Button
+        as="router-link"
+        rounded outlined size="large"
+        icon="pi pi-file-edit"
+        label="Modifier la page"
+        :to="{ name: 'edition-page', params: { slug } }"
+      />
+    </div>
+    <article v-if="etat === 'ok'" class="text-content carte" :class="{ modifiable: auth.estConnecte }">
       <ContenuMd :html="page.html" />
       <footer class="page-footer">
         <span class="discret">
           Dernière modification le {{ formatJourHeure(page.date_modification) }}
           <template v-if="page.auteur_modification">par {{ page.auteur_modification }}</template>
         </span>
-        <Button
-          as="router-link"
-          v-if="auth.estConnecte"
-          class="print-hidden" outlined size="small"
-          icon="pi pi-pencil"
-          label="Modifier cette page"
-          :to="{ name: 'edition-page', params: { slug } }"
-        />
       </footer>
     </article>
 
@@ -61,6 +64,75 @@ watch(() => props.slug, (slug) => {
 </template>
 
 <style scoped>
+/* conteneur de hauteur nulle collé sous le menu, de la largeur du contenu
+   (centré dans la fenêtre) : le bouton en sort pour se placer contre le bord
+   droit de la fenêtre, sans décaler la carte */
+.modifier {
+  position: sticky;
+  top: calc(var(--hauteur-menu) + 0.75rem);
+  z-index: 2;
+  height: 0;
+}
+
+.modifier .p-button {
+  position: absolute;
+  top: 0;
+  right: calc((100% - 100vw) / 2 + 1rem);
+  gap: 0;
+  min-width: 3.5rem;
+  min-height: 3.5rem;
+  border-width: 2px;
+  border-color: var(--orange-pnc);
+  background: var(--p-content-background);
+  color: var(--p-text-color);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.15);
+}
+
+.modifier .p-button:hover {
+  border-color: var(--orange-pnc);
+  background: var(--p-primary-50);
+  color: var(--p-text-color);
+}
+
+.modifier :deep(.p-button-icon) {
+  color: var(--orange-pnc);
+  font-size: 1.9rem;
+}
+
+.modifier :deep(.p-button-label) {
+  max-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  transition: max-width 0.25s ease, margin-left 0.25s ease;
+}
+
+.modifier .p-button:hover :deep(.p-button-label),
+.modifier .p-button:focus-visible :deep(.p-button-label) {
+  max-width: 12rem;
+  margin-left: 0.5rem;
+}
+
+/* place laissée à droite de la carte pour le bouton */
+.modifiable {
+  margin-right: 4.5rem;
+}
+
+/* petits écrans : le bouton passe sur la carte, sans recouvrir le titre */
+@media (max-width: 900px) {
+  .modifiable {
+    margin-right: 0;
+  }
+  .modifiable :deep(h1:first-of-type) {
+    padding-right: 4rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modifier :deep(.p-button-label) {
+    transition: none;
+  }
+}
+
 .text-content :deep(h1) {
   padding-bottom: 0.4em;
   border-bottom: 1px solid var(--p-content-border-color);
