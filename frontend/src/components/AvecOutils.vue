@@ -1,18 +1,23 @@
 <script setup>
+import { storeToRefs } from 'pinia'
+
 import BandeApplications from '@/components/BandeApplications.vue'
 import EncartAnnuaire from '@/modules/annuaire/EncartAnnuaire.vue'
-import { GROUPES_ACCUEIL } from '@/store/menu'
+import { useMenuStore } from '@/store/menu'
 
 // Mise en page de l'accueil et de l'annuaire : colonne d'outils à gauche (annuaire,
 // bandes des applications), contenu au centre (slot par défaut), et un encart
 // facultatif à droite (slot « droite »).
+
+// les menus sont chargés par MenuPrincipal
+const { bandes } = storeToRefs(useMenuStore())
 </script>
 
 <template>
   <div class="avec-outils">
     <div class="outils">
       <EncartAnnuaire />
-      <BandeApplications v-for="g in GROUPES_ACCUEIL" :key="g.label" :groupe="g.label" :icone="g.icone" />
+      <BandeApplications v-for="b in bandes" :key="b.label" :titre="b.label" :icone="b.icone" :liens="b.liens" />
     </div>
     <div class="fil">
       <slot />

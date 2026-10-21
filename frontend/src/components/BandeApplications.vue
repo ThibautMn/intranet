@@ -1,39 +1,27 @@
 <script setup>
-import { computed } from 'vue'
-import { storeToRefs } from 'pinia'
-
-import { groupeMenu, useMenuStore } from '@/store/menu'
 import LienMenu from '@/components/LienMenu.vue'
 import VignetteApplication from '@/components/VignetteApplication.vue'
 
-// Bande de l'accueil : les liens d'un groupe du menu (ex. « Applications internes »
-// de la Boite à outils), avec l'icône et la description saisies dans l'éditeur de menu.
-// Le menu est chargé par MenuPrincipal.
-const props = defineProps({
-  // libellé du groupe, qui sert aussi de titre
-  groupe: { type: String, required: true },
+// Bande de l'accueil : une liste de liens (ex. « Applications internes »), avec
+// l'icône et la description saisies dans l'éditeur de menu.
+defineProps({
+  // titre de la bande
+  titre: { type: String, required: true },
   // icône du titre
   icone: { type: String, default: 'pi pi-th-large' },
-  // menu à afficher à la place de celui du store (aperçu dans l'éditeur de menu)
-  elements: { type: Array, default: null },
+  // liens {label, target, open_ext, icone?, description?, notice?}
+  liens: { type: Array, required: true },
   // aperçu : liens inactifs
   apercu: { type: Boolean, default: false }
-})
-
-const { elements: menu } = storeToRefs(useMenuStore())
-
-const applications = computed(() => {
-  const groupe = groupeMenu(props.elements || menu.value, props.groupe)
-  return groupe ? groupe.columns.flat().filter((l) => l.type === 'link') : []
 })
 </script>
 
 <template>
-  <aside v-if="applications.length" class="applications carte encart print-hidden" :class="{ apercu }">
-    <h1><i :class="icone" aria-hidden="true" /> {{ groupe }}</h1>
+  <aside v-if="liens.length" class="applications carte encart print-hidden" :class="{ apercu }">
+    <h1><i :class="icone" aria-hidden="true" /> {{ titre }}</h1>
     <ul>
       <!-- toute la ligne mène à l'outil (le lien du titre la recouvre) ; la notice est un lien à part -->
-      <li v-for="lien in applications" :key="lien.label + lien.target" class="application" :title="lien.description || null">
+      <li v-for="lien in liens" :key="lien.label + lien.target" class="application" :title="lien.description || null">
         <VignetteApplication :icone="lien.icone" />
         <span class="texte">
           <LienMenu :lien="lien" :apercu="apercu" class="titre" />

@@ -22,6 +22,8 @@ const ouvert = ref(false)
 const replie = ref(null)
 
 onMounted(() => menuStore.charge())
+// liens personnels de l'accueil : rechargés à chaque connexion ou déconnexion
+watch(() => auth.user?.login, (login) => menuStore.chargePersonnel(Boolean(login)), { immediate: true })
 
 watch(() => route.fullPath, () => {
   ouvert.value = false
@@ -117,7 +119,6 @@ async function deconnecte () {
         />
         <Button
           as="router-link"
-          v-if="auth.estAdmin"
           v-tooltip.bottom="'Modifier le menu'"
           text rounded
           icon="pi pi-sliders-h"

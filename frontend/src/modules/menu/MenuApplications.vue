@@ -6,74 +6,35 @@ import VignetteApplication from '@/components/VignetteApplication.vue'
 import CaseNouvelOnglet from './CaseNouvelOnglet.vue'
 import ChampsBandeLien from './ChampsBandeLien.vue'
 
-// Éditeur des liens du groupe « Applications internes » (bande de l'accueil).
-// v-model = les colonnes du groupe, modifiées sur place : le menu complet
-// affiché plus bas reflète les mêmes changements.
-const colonnes = defineModel({ type: Array, required: true })
+// Éditeur des liens d'une bande de l'accueil (ex. « Applications internes »).
+// v-model = la liste des liens, modifiée sur place.
+const liens = defineModel({ type: Array, required: true })
 
-function ajoute (colonne) {
-  colonne.push(nouveauLien({ open_ext: true }))
-}
-
-function retire (colonne, index) {
-  colonne.splice(index, 1)
-}
-
-// déplace d'un cran ; aux extrémités d'une colonne, passe à la colonne voisine
-function deplace (j, index, sens) {
-  const colonne = colonnes.value[j]
-  if (deplaceDans(colonne, index, sens)) return
-  const voisine = colonnes.value[j + sens]
-  if (!voisine) return
-  const [lien] = colonne.splice(index, 1)
-  if (sens < 0) voisine.push(lien)
-  else voisine.unshift(lien)
-}
-
-function premier (j, index) {
-  return j === 0 && index === 0
-}
-
-function dernier (j, index) {
-  return j === colonnes.value.length - 1 && index === colonnes.value[j].length - 1
+function ajoute () {
+  liens.value.push(nouveauLien({ open_ext: true }))
 }
 </script>
 
 <template>
-  <div v-for="(colonne, j) in colonnes" :key="j" class="colonne">
-    <h3 v-if="colonnes.length > 1">Colonne {{ j + 1 }} du menu</h3>
-    <ul>
-      <template v-for="(lien, index) in colonne" :key="index">
-        <li v-if="lien.type === 'link'" class="application">
-          <VignetteApplication :icone="lien.icone" />
-          <div class="champs">
-            <InputText v-model="lien.label" size="small" placeholder="Nom de l'application" aria-label="Nom de l'application" />
-            <InputText v-model="lien.target" size="small" placeholder="Adresse (https://… ou /page)" aria-label="Adresse" />
-            <CaseNouvelOnglet v-model="lien.open_ext" />
-            <ChampsBandeLien v-model:icone="lien.icone" v-model:description="lien.description" v-model:notice="lien.notice" />
-          </div>
-          <BoutonsOrdre
-            :premier="premier(j, index)" :dernier="dernier(j, index)"
-            @monter="deplace(j, index, -1)" @descendre="deplace(j, index, 1)" @supprimer="retire(colonne, index)"
-          />
-        </li>
-      </template>
-    </ul>
-    <Button label="Ajouter une application" icon="pi pi-plus" severity="secondary" outlined size="small" @click="ajoute(colonne)" />
-  </div>
+  <ul>
+    <li v-for="(lien, index) in liens" :key="index" class="application">
+      <VignetteApplication :icone="lien.icone" />
+      <div class="champs">
+        <InputText v-model="lien.label" size="small" placeholder="Nom de l'application" aria-label="Nom de l'application" />
+        <InputText v-model="lien.target" size="small" placeholder="Adresse (https://… ou /page)" aria-label="Adresse" />
+        <CaseNouvelOnglet v-model="lien.open_ext" />
+        <ChampsBandeLien v-model:icone="lien.icone" v-model:description="lien.description" v-model:notice="lien.notice" />
+      </div>
+      <BoutonsOrdre
+        :premier="index === 0" :dernier="index === liens.length - 1"
+        @monter="deplaceDans(liens, index, -1)" @descendre="deplaceDans(liens, index, 1)" @supprimer="liens.splice(index, 1)"
+      />
+    </li>
+  </ul>
+  <Button label="Ajouter une application" icon="pi pi-plus" severity="secondary" outlined size="small" @click="ajoute" />
 </template>
 
 <style scoped>
-.colonne + .colonne {
-  margin-top: 1.2rem;
-}
-
-h3 {
-  margin: 0 0 0.4rem;
-  color: var(--p-text-muted-color);
-  font-size: 0.95rem;
-}
-
 ul {
   margin: 0 0 0.6rem;
   padding: 0;

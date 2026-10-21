@@ -69,7 +69,7 @@ const routes = [
     path: '/edition/menu',
     name: 'edition-menu',
     component: MenuEdition,
-    meta: { admin: true, titre: 'Modifier le menu' }
+    meta: { connecte: true, titre: 'Modifier le menu' }
   },
   // fichier téléversé (static/upload/<chemin>) affiché dans le site
   { path: '/fichier/:chemin(.+)', name: 'fichier', component: FichierVue, props: true, meta: { titre: 'Fichier', pleineLargeur: true } },

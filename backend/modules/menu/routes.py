@@ -7,13 +7,15 @@ from flask import Blueprint, abort, g, request
 from server import db
 from core.auth.utils import check_auth
 from core.utils import maintenant, register_module
-from .models import Menu
+from .models import Menu, MenuPersonnel
 
 routes = Blueprint("menu", __name__)
 
 register_module("/menu", routes)
 
 PROFONDEUR_MAX = 6
+# nombre maximal de raccourcis personnels
+MAX_LIENS_PERSONNELS = 50
 
 
 def _get_menu(code):
@@ -59,6 +61,47 @@ def _nettoie(elements, profondeur=0):
         else:
             raise ValueError
     return propre
+
+
+def _get_menu_personnel(login):
+    return db.session.get(MenuPersonnel, login)
+
+
+@routes.route("/personnel", methods=["GET"])
+@check_auth()
+def get_menu_personnel():
+    """
+    Raccourcis personnels de l'utilisateur connecté (liste vide s'il n'en a pas)
+    """
+    menu = _get_menu_personnel(g.user.login)
+    return menu.contenu if menu else []
+
+
+@routes.route("/personnel", methods=["PUT"])
+@check_auth()
+def save_menu_personnel():
+    """
+    Enregistre les raccourcis personnels de l'utilisateur connecté.
+
+    Données attendues : la liste des liens {type: "link", label, target,
+    open_ext, icone?, description?, notice?}, MAX_LIENS_PERSONNELS au plus
+
+    Retour : 200 le contenu enregistré ; 400 {"err": "invalid data"}
+    """
+    try:
+        contenu = _nettoie(request.get_json(silent=True))
+    except ValueError:
+        abort(400, "invalid data")
+    if len(contenu) > MAX_LIENS_PERSONNELS or any(e["type"] != "link" for e in contenu):
+        abort(400, "invalid data")
+    menu = _get_menu_personnel(g.user.login)
+    if menu is None:
+        menu = MenuPersonnel(login=g.user.login)
+        db.session.add(menu)
+    menu.contenu = contenu
+    menu.date_modification = maintenant()
+    db.session.commit()
+    return menu.contenu
 
 
 @routes.route("/<code>", methods=["GET"])

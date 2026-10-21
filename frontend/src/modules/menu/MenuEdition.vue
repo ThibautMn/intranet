@@ -4,49 +4,94 @@ import { useToast } from 'primevue/usetoast'
 
 import api from '@/core/api'
 import { useChargement } from '@/core/chargement'
-import { GROUPES_ACCUEIL, groupeMenu, useMenuStore } from '@/store/menu'
+import { useAuthStore } from '@/store/auth'
+import { BANDE_PERSONNELLE, bandesAccueil, useMenuStore } from '@/store/menu'
 import BandeApplications from '@/components/BandeApplications.vue'
 import EtatChargement from '@/components/EtatChargement.vue'
 import MenuApplications from './MenuApplications.vue'
 import MenuColonne from './MenuColonne.vue'
 
+// Ouvert à tout utilisateur connecté, qui y modifie ses liens personnels ; les
+// administrateurs y modifient aussi les bandes communes de l'accueil et le menu principal.
+const auth = useAuthStore()
 const menuStore = useMenuStore()
 const toast = useToast()
 
-// copie de travail : le menu affiché ne change qu'à l'enregistrement
+// copies de travail : le menu principal, les bandes communes de l'accueil (enregistrées
+// à part, dans le menu « accueil ») et les liens personnels ; ce qui est affiché ne
+// change qu'à l'enregistrement
 const elements = ref([])
+const bandes = ref([])
+const personnel = ref([])
 const { etat, charge } = useChargement()
 const message = ref('')
 const enCours = ref(false)
-// état enregistré, pour signaler les modifications en attente
+// états enregistrés, pour signaler les modifications en attente
 const reference = ref('[]')
-const modifie = computed(() => JSON.stringify(elements.value) !== reference.value)
+const referenceBandes = ref('[]')
+const referencePersonnel = ref('[]')
+// faux tant que le menu « accueil » n'a jamais été enregistré : les bandes reprennent
+// alors les groupes du menu principal, et le premier enregistrement les en détache
+const bandesEnregistrees = ref(false)
+const principalModifie = computed(() => JSON.stringify(elements.value) !== reference.value)
+const bandesModifiees = computed(() => JSON.stringify(bandes.value) !== referenceBandes.value)
+const personnelModifie = computed(() => JSON.stringify(personnel.value) !== referencePersonnel.value)
+const modifie = computed(() => principalModifie.value || bandesModifiees.value || personnelModifie.value)
 // heure du dernier enregistrement réussi
 const enregistreA = ref(null)
+
+function copie (valeur) {
+  return JSON.parse(JSON.stringify(valeur))
+}
 
 function prend (contenu) {
   elements.value = contenu
   reference.value = JSON.stringify(contenu)
 }
 
-onMounted(() => charge(async () => {
-  prend((await api.get('/menu/principal')).data)
-}))
-
-// groupes présentés en bandes sur l'accueil, avec leur groupe dans la copie de travail
-const encarts = computed(() => GROUPES_ACCUEIL.map((g) => ({ ...g, groupe: groupeMenu(elements.value, g.label) })))
-
-function creeGroupe (label) {
-  elements.value.push({ type: 'group', label, columns: [[]] })
+function prendBandes (accueil, principal) {
+  bandes.value = copie(bandesAccueil(accueil, principal))
+  referenceBandes.value = JSON.stringify(bandes.value)
+  bandesEnregistrees.value = accueil.length > 0
 }
+
+function prendPersonnel (liens) {
+  personnel.value = copie(liens)
+  referencePersonnel.value = JSON.stringify(personnel.value)
+}
+
+onMounted(() => charge(async () => {
+  if (auth.estAdmin) {
+    const [principal, accueil, perso] = await Promise.all([
+      api.get('/menu/principal'), api.get('/menu/accueil'), api.get('/menu/personnel')
+    ])
+    prend(principal.data)
+    prendBandes(accueil.data, principal.data)
+    prendPersonnel(perso.data)
+  } else {
+    prendPersonnel((await api.get('/menu/personnel')).data)
+  }
+}))
 
 async function enregistre () {
   enCours.value = true
   message.value = ''
   try {
-    await menuStore.enregistre(elements.value)
-    // on reprend ce que le serveur a réellement enregistré
-    prend(JSON.parse(JSON.stringify(menuStore.elements)))
+    if (auth.estAdmin) {
+      if (principalModifie.value) {
+        await menuStore.enregistre(elements.value)
+        // on reprend ce que le serveur a réellement enregistré
+        prend(copie(menuStore.elements))
+      }
+      if (bandesModifiees.value || !bandesEnregistrees.value) {
+        await menuStore.enregistreAccueil(bandes.value)
+        prendBandes(menuStore.accueil, [])
+      }
+    }
+    if (personnelModifie.value) {
+      await menuStore.enregistrePersonnel(personnel.value)
+      prendPersonnel(menuStore.personnel)
+    }
     enregistreA.value = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
     toast.add({ severity: 'success', summary: 'Menu enregistré', detail: 'Les modifications sont en ligne.', life: 5000 })
   } catch (err) {
@@ -62,34 +107,52 @@ async function enregistre () {
     <form class="edition carte" @submit.prevent="enregistre">
       <h1>Modifier le menu</h1>
 
-      <section v-for="encart in encarts" :key="encart.label" class="encart">
-        <h2><i :class="encart.icone" aria-hidden="true" /> {{ encart.label }}</h2>
+      <section v-for="bande in bandes" :key="bande.label" class="encart">
+        <h2><i :class="bande.icone" aria-hidden="true" /> {{ bande.label }}</h2>
         <p class="discret">
-          Liens affichés à gauche de l'accueil, avec leur icône et une courte description.
-          Ce sont les liens du groupe « {{ encart.label }} » du menu principal (Boite à outils) :
-          une application ajoutée, modifiée ou supprimée ici l'est aussi dans le menu, après enregistrement.
+          Liens affichés à gauche de l'accueil pour tout le monde, avec leur icône et une courte description.
+          Ils sont indépendants du menu complet ci-dessous : les modifier ici ne change pas le menu principal.
         </p>
-        <div v-if="encart.groupe" class="encart-contenu">
+        <Message v-if="!bandesEnregistrees" severity="info" :closable="false">
+          Ces liens sont repris pour l'instant du groupe « {{ bande.label }} » du menu complet ;
+          ils en seront détachés au prochain enregistrement.
+        </Message>
+        <div class="encart-contenu">
           <div class="encart-edition">
-            <MenuApplications v-model="encart.groupe.columns" />
+            <MenuApplications v-model="bande.liens" />
           </div>
           <div class="encart-apercu">
             <h3>Aperçu</h3>
-            <BandeApplications :elements="elements" :groupe="encart.label" :icone="encart.icone" apercu />
+            <BandeApplications :titre="bande.label" :icone="bande.icone" :liens="bande.liens" apercu />
           </div>
         </div>
-        <template v-else>
-          <Message severity="warn" :closable="false">Le menu n'a pas de groupe « {{ encart.label }} ».</Message>
-          <Button label="Créer le groupe" icon="pi pi-plus" severity="secondary" outlined size="small" @click="creeGroupe(encart.label)" />
-        </template>
       </section>
 
-      <h2 class="menu-complet">Menu complet</h2>
-      <p>
-        Un groupe de premier niveau ouvre un panneau ; ses colonnes contiennent des groupes (les titres orange),
-        dont les colonnes contiennent les liens.
-      </p>
-      <MenuColonne v-model="elements" />
+      <section class="encart">
+        <h2><i :class="BANDE_PERSONNELLE.icone" aria-hidden="true" /> {{ BANDE_PERSONNELLE.label }}</h2>
+        <p class="discret">
+          Vos raccourcis, affichés à gauche de l'accueil quand vous êtes connecté :
+          vous seul les voyez.
+        </p>
+        <div class="encart-contenu">
+          <div class="encart-edition">
+            <MenuApplications v-model="personnel" />
+          </div>
+          <div class="encart-apercu">
+            <h3>Aperçu</h3>
+            <BandeApplications :titre="BANDE_PERSONNELLE.label" :icone="BANDE_PERSONNELLE.icone" :liens="personnel" apercu />
+          </div>
+        </div>
+      </section>
+
+      <template v-if="auth.estAdmin">
+        <h2 class="menu-complet">Menu complet</h2>
+        <p>
+          Un groupe de premier niveau ouvre un panneau ; ses colonnes contiennent des groupes (les titres orange),
+          dont les colonnes contiennent les liens.
+        </p>
+        <MenuColonne v-model="elements" />
+      </template>
 
       <Message v-if="message" severity="error" :closable="false">{{ message }}</Message>
 

@@ -23,3 +23,19 @@ class Menu(db.Model):
     date_modification = db.Column(
         db.DateTime(timezone=True), nullable=False, server_default=db.func.now())
     auteur_modification = db.Column(db.Unicode(150))
+
+
+class MenuPersonnel(db.Model):
+    """
+    Raccourcis personnels d'un utilisateur (bande « Applications personnelles »
+    de l'accueil), visibles de lui seul.
+
+    `contenu` est une liste de liens {type: "link", label, target, open_ext,
+    icone?, description?, notice?}.
+    """
+    __tablename__ = "menu_personnel"
+    # identifiant LDAP de l'utilisateur
+    login = db.Column(db.Unicode(150), primary_key=True)
+    contenu = db.Column(JSONB, nullable=False)
+    date_modification = db.Column(
+        db.DateTime(timezone=True), nullable=False, server_default=db.func.now())
