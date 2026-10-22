@@ -61,7 +61,7 @@ Le dossier `installation/ancien_intranet/` existe dans le dépôt (il ne contien
 
 Pendant la conversion, les liens vers `intranet.pnc.int` et `intra.cevennes-parcnational.net` deviennent relatifs. Il arrive que l'ancienne application ait écrit `<AuthUser …>` à la place du nom de l'auteur : ces auteurs sont importés vides. Les pages sans créateur n'apparaissent dans « Mes pages » de personne, et seul un administrateur peut les supprimer.
 
-Aucune donnée n'est reprise pour les capsules informatives (à saisir ensuite sur `/capsules`) ni pour les sessions : chacun devra se reconnecter.
+Les capsules informatives ne viennent pas de l'ancien intranet : `installation/capsules.py` charge celles rédigées en développement (voir « Le jour de la bascule »). Aucune session n'est reprise : chacun devra se reconnecter.
 
 ### Répétition (recommandée)
 
@@ -124,7 +124,7 @@ Dans les commandes ci-dessous, `ancien-serveur:/chemin/old_intranet` désigne le
    - la recherche ;
    - l'annuaire, si `annuaire_db_name` est renseigné ;
    - l'édition d'une page.
-4. Saisir les capsules informatives sur `/capsules` (administrateurs).
+4. Charger les capsules informatives (depuis `backend/`) : `venv/bin/python ../installation/capsules.py --simulation`, puis sans `--simulation` (`--remplacer` si la table en contient déjà, qui les supprime). Elles se modifient ensuite sur `/capsules` (administrateurs).
 
 Les adresses de pages (`/<slug>`) restent les mêmes : les favoris continuent de fonctionner. Les brèves sont toutes sur l'accueil : les anciennes adresses de fils (`/breves/<fil>`) y renvoient. D'autres adresses de l'ancien intranet n'existent plus : `/edit/…`, `/breves/edit/…`, `/breves/histo/…`, `/outils/agendas`, `/static/menu_edit.htm`. L'édition passe désormais par `/edition/…`.
 
