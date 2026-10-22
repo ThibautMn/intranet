@@ -52,6 +52,8 @@ const onglets = computed(() => [
     nombre: breves.value.length
   }
 ])
+// onglet ouvert : le bouton de création en haut de l'encart en dépend
+const ouvert = ref(LISTES[0].cle)
 const { etat, charge } = useChargement()
 const toast = useToast()
 // brèves dont l'archivage est en cours d'enregistrement
@@ -87,10 +89,20 @@ async function changeArchivage (breve) {
 
 <template>
   <section class="carte">
-    <h1>Mes pages</h1>
+    <div class="entete">
+      <h1>Mes pages</h1>
+      <Button
+        v-if="ouvert === 'breves'" as="router-link" class="print-hidden"
+        icon="pi pi-plus" label="Créer une brève" size="small" :to="{ name: 'edition-breve' }"
+      />
+      <Button
+        v-else as="router-link" class="print-hidden"
+        icon="pi pi-plus" label="Créer une page" size="small" :to="{ name: 'edition-page' }"
+      />
+    </div>
 
     <EtatChargement :etat="etat" erreur="La liste n'a pas pu être chargée. Réessayez dans un instant.">
-      <Onglets :onglets="onglets">
+      <Onglets v-model="ouvert" :onglets="onglets">
         <template #default="{ onglet: liste }">
           <template v-if="liste.valeur === 'breves'">
             <p class="discret note">
@@ -175,6 +187,15 @@ async function changeArchivage (breve) {
 </template>
 
 <style scoped>
+/* titre à gauche, bouton de création à droite */
+.entete {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
 .note {
   margin-top: 0;
 }

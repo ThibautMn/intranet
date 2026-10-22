@@ -6,6 +6,7 @@ import api from '@/core/api'
 import { useConfirmeSuppression } from '@/core/confirmation'
 import { formatJour } from '@/core/dates'
 import { useAuthStore } from '@/store/auth'
+import BoutonDepliant from '@/components/BoutonDepliant.vue'
 import ContenuMd from '@/components/ContenuMd.vue'
 
 const auth = useAuthStore()
@@ -61,10 +62,6 @@ onMounted(chargeSuite)
 
 <template>
   <div class="breves-container">
-    <p v-if="auth.estConnecte" class="ajout print-hidden">
-      <slot name="ajout" />
-      <Button as="router-link" icon="pi pi-plus" label="Ajouter une brève" size="small" :to="{ name: 'edition-breve' }" />
-    </p>
     <Message v-if="erreur" severity="error" :closable="false">Les brèves n'ont pas pu être chargées.</Message>
     <Message v-else-if="!charge && !breves.length" severity="info" :closable="false">
       Aucune brève n'a encore été postée.
@@ -73,7 +70,12 @@ onMounted(chargeSuite)
       <ProgressSpinner aria-label="Chargement" />
     </div>
 
-    <article v-for="breve in breves" :key="breve.id" class="breve carte">
+    <!-- bouton dans le coin haut droit de la première brève, qui reste sous
+         le menu pendant le défilement -->
+    <div v-if="auth.estConnecte" class="ajout print-hidden">
+      <BoutonDepliant petit icone="pi pi-plus" libelle="Ajouter une brève" :to="{ name: 'edition-breve' }" />
+    </div>
+    <article v-for="breve in breves" :key="breve.id" class="breve carte" :class="{ 'avec-ajout': auth.estConnecte }">
       <h1 v-if="breve.titre" class="breve-title">{{ breve.titre }}</h1>
       <ContenuMd class="breve-text" :html="breve.html" />
       <footer>
@@ -117,12 +119,25 @@ onMounted(chargeSuite)
 </template>
 
 <style scoped>
+/* conteneur de hauteur nulle collé sous le menu : le bouton déborde sur la
+   brève sans la décaler, à cheval sur ses bordures haute et droite */
 .ajout {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  justify-content: flex-end;
-  margin: 0 0 1rem;
+  position: sticky;
+  top: calc(var(--hauteur-menu) + 1.6rem);
+  z-index: 2;
+  height: 0;
+}
+
+.ajout .bouton-depliant {
+  position: absolute;
+  top: -1.375rem;
+  right: -1.375rem;
+}
+
+/* place laissée à droite du texte pour le bouton, qui passe sur toutes les
+   brèves pendant le défilement */
+.avec-ajout {
+  padding-right: 2.5rem;
 }
 
 .breve {

@@ -34,7 +34,7 @@ watch(() => auth.estConnecte, async (connecte) => {
 
 <style scoped>
 .capsule {
-  margin: 0 0 1.5rem;
+  margin: 0 0 2.5rem;
   padding: 1.2rem 1.5rem;
   border-left: 5px solid var(--orange-pnc);
   background-color: var(--p-primary-50);

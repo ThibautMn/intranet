@@ -91,6 +91,14 @@ function imprime () {
         <Button v-tooltip.bottom="'Imprimer cette page'" class="imprimer" icon="pi pi-print" text rounded aria-label="Imprimer cette page" @click="imprime" />
         <Button
           as="router-link"
+          v-tooltip.bottom="'Ajouter une page'"
+          text rounded
+          icon="pi pi-file-plus"
+          aria-label="Ajouter une page"
+          :to="{ name: 'edition-page' }"
+        />
+        <Button
+          as="router-link"
           v-tooltip.bottom="'Mes pages'"
           text rounded
           icon="pi pi-file"

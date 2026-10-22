@@ -7,6 +7,7 @@ import { formatJourHeure } from '@/core/dates'
 import { titreOnglet } from '@/core/onglet'
 import { useAuthStore } from '@/store/auth'
 import { adressePage } from './pages'
+import BoutonDepliant from '@/components/BoutonDepliant.vue'
 import ContenuMd from '@/components/ContenuMd.vue'
 import EtatChargement from '@/components/EtatChargement.vue'
 
@@ -33,13 +34,7 @@ watch(() => props.slug, (slug) => {
     <!-- bouton à droite de la fenêtre, hors de la carte, qui reste sous le
          menu pendant le défilement ; son libellé se déplie au survol -->
     <div v-if="etat === 'ok' && auth.estConnecte" class="modifier print-hidden">
-      <Button
-        as="router-link"
-        rounded outlined size="large"
-        icon="pi pi-file-edit"
-        label="Modifier la page"
-        :to="{ name: 'edition-page', params: { slug } }"
-      />
+      <BoutonDepliant icone="pi pi-file-edit" libelle="Modifier la page" :to="{ name: 'edition-page', params: { slug } }" />
     </div>
     <article v-if="etat === 'ok'" class="text-content carte" :class="{ modifiable: auth.estConnecte }">
       <ContenuMd :html="page.html" />
@@ -74,42 +69,10 @@ watch(() => props.slug, (slug) => {
   height: 0;
 }
 
-.modifier .p-button {
+.modifier .bouton-depliant {
   position: absolute;
   top: 0;
   right: calc((100% - 100vw) / 2 + 1rem);
-  gap: 0;
-  min-width: 3.5rem;
-  min-height: 3.5rem;
-  border-width: 2px;
-  border-color: var(--orange-pnc);
-  background: var(--p-content-background);
-  color: var(--p-text-color);
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.15);
-}
-
-.modifier .p-button:hover {
-  border-color: var(--orange-pnc);
-  background: var(--p-primary-50);
-  color: var(--p-text-color);
-}
-
-.modifier :deep(.p-button-icon) {
-  color: var(--orange-pnc);
-  font-size: 1.9rem;
-}
-
-.modifier :deep(.p-button-label) {
-  max-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  transition: max-width 0.25s ease, margin-left 0.25s ease;
-}
-
-.modifier .p-button:hover :deep(.p-button-label),
-.modifier .p-button:focus-visible :deep(.p-button-label) {
-  max-width: 12rem;
-  margin-left: 0.5rem;
 }
 
 /* place laissée à droite de la carte pour le bouton */
@@ -124,12 +87,6 @@ watch(() => props.slug, (slug) => {
   }
   .modifiable :deep(h1:first-of-type) {
     padding-right: 4rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .modifier :deep(.p-button-label) {
-    transition: none;
   }
 }
 
