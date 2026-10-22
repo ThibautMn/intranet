@@ -1,12 +1,35 @@
 <script setup>
+import { computed, watch } from 'vue'
+
+import { useAuthStore } from '@/store/auth'
+import { banniereDuJour, chargeBanniereDuJour } from '@/modules/bannieres/bannieres'
+
 defineProps({
   // bandeau moins haut, pour les pages autres que l'accueil
   reduit: { type: Boolean, default: false }
 })
+
+const auth = useAuthStore()
+
+// l'image change chaque jour (bannières gérées dans l'onglet « Bannières » de
+// l'éditeur de menu) ; l'image par défaut sert quand il n'y en a pas, ou hors
+// connexion. Au chargement, la dernière bannière lue s'affiche tout de suite
+// (bannieres.js) ; tant que rien n'est connu, le bandeau reste sans image.
+watch(() => [auth.pret, auth.user?.login], ([pret, login]) => {
+  if (login) chargeBanniereDuJour()
+  else if (pret && banniereDuJour.value === undefined) banniereDuJour.value = null
+}, { immediate: true })
+
+const style = computed(() => {
+  const banniere = banniereDuJour.value
+  if (banniere) return { '--image-bandeau': `url("${banniere.url}")`, '--cadrage-bandeau': banniere.cadrage + '%' }
+  if (banniere === undefined) return { '--image-bandeau': 'none' }
+  return {}
+})
 </script>
 
 <template>
-  <header class="main-header print-hidden" :class="{ reduit }">
+  <header class="main-header print-hidden" :class="{ reduit }" :style="style">
     <div class="interieur">
       <img src="@/assets/img/Spirale_orange_mini.png" alt="Logo du Parc national des Cévennes">
       <div class="page-title">
@@ -22,8 +45,9 @@ defineProps({
   height: 230px;
   margin-top: var(--hauteur-menu);
   border-bottom: 4px solid var(--orange-pnc);
-  background-image: linear-gradient(to left, rgba(15, 23, 42, 0.55), rgba(15, 23, 42, 0) 60%), url("@/assets/img/PNC_agents.jpg");
-  background-position: center;
+  background-image: linear-gradient(to left, rgba(15, 23, 42, 0.55), rgba(15, 23, 42, 0) 60%), var(--image-bandeau, url("@/assets/img/PNC_agents.jpg"));
+  background-position: center var(--cadrage-bandeau, 50%);
+  background-color: #3f4b44;
   background-size: cover;
   transition: height 0.25s ease;
 }

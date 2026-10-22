@@ -10,19 +10,22 @@ import BandeApplications from '@/components/BandeApplications.vue'
 import ChoixGroupes from '@/components/ChoixGroupes.vue'
 import EtatChargement from '@/components/EtatChargement.vue'
 import Onglets from '@/components/Onglets.vue'
+import BannieresEdition from '@/modules/bannieres/BannieresEdition.vue'
 import MenuApplications from './MenuApplications.vue'
 import MenuColonne from './MenuColonne.vue'
 
 // Ouvert à tout utilisateur connecté, qui y modifie ses liens personnels ; les
 // administrateurs y modifient aussi les bandes communes de l'accueil, les applications
 // par défaut (ajoutées une fois aux liens personnels des utilisateurs concernés) et le
-// menu principal.
+// menu principal. Tous y gèrent aussi les bannières du bandeau (enregistrées au fil
+// de l'eau, sans le bouton « Enregistrer »).
 const auth = useAuthStore()
 const menuStore = useMenuStore()
 const toast = useToast()
 
 // un onglet par bande commune (administrateurs), un pour les liens personnels, un pour
-// les applications par défaut et un pour le menu complet (administrateurs)
+// les applications par défaut et un pour le menu complet (administrateurs), un pour les
+// bannières
 const onglets = computed(() => [
   ...(auth.estAdmin ? bandes.value : []).map((bande) => ({
     valeur: `bande-${bande.label}`, libelle: bande.label, icone: bande.icone, nombre: bande.liens.length, bande
@@ -36,8 +39,13 @@ const onglets = computed(() => [
         { valeur: 'defauts', libelle: 'Applications par défaut', icone: 'ti ti-users-group', nombre: defauts.value.length, defauts: true },
         { valeur: 'menu', libelle: 'Menu complet', icone: 'pi pi-sitemap', menu: true }
       ]
-    : [])
+    : []),
+  { valeur: 'bannieres', libelle: 'Bannières', icone: 'pi pi-image', bannieres: true }
 ])
+
+// onglet ouvert : celui des bannières, enregistrées au fil de l'eau, n'a pas de
+// bouton « Enregistrer »
+const ongletOuvert = ref()
 
 // copies de travail : le menu principal, les bandes communes de l'accueil (enregistrées
 // à part, dans le menu « accueil »), les liens personnels et les applications par défaut
@@ -165,7 +173,7 @@ async function enregistre () {
     <form class="edition carte" @submit.prevent="enregistre">
       <h1>Modifier le menu</h1>
 
-      <Onglets :onglets="onglets">
+      <Onglets v-model="ongletOuvert" :onglets="onglets">
         <template #default="{ onglet }">
           <template v-if="onglet.bande">
             <p class="discret">
@@ -234,12 +242,19 @@ async function enregistre () {
             </p>
             <MenuColonne v-model="elements" />
           </template>
+
+          <BannieresEdition v-else-if="onglet.bannieres" />
         </template>
       </Onglets>
 
       <Message v-if="message" severity="error" :closable="false">{{ message }}</Message>
 
-      <div class="actions barre">
+      <div v-if="ongletOuvert === 'bannieres'" class="actions barre">
+        <span class="statut automatique" role="status">
+          <i class="pi pi-info-circle" aria-hidden="true" /> L'enregistrement des bannières est automatique
+        </span>
+      </div>
+      <div v-else class="actions barre">
         <Button type="submit" label="Enregistrer" icon="pi pi-check" :loading="enCours" :disabled="!modifie" />
         <Button as="router-link" severity="secondary" outlined label="Fermer" :to="{ name: 'accueil' }" />
         <span v-if="modifie" class="statut a-enregistrer" role="status">
@@ -279,6 +294,11 @@ async function enregistre () {
 .statut.a-enregistrer {
   background-color: var(--p-primary-50);
   color: var(--p-primary-700);
+}
+
+.statut.automatique {
+  padding-left: 0;
+  color: var(--p-text-muted-color);
 }
 
 .statut.enregistre {

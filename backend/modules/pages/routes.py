@@ -27,12 +27,12 @@ register_module("/pages", routes)
 RE_SLUG = re.compile(r"^[A-Za-z0-9_-]{1,100}$")
 # adresses utilisées par le front, qu'une page ne peut pas prendre (« breves »
 # et « pages » sont aussi les dossiers des images insérées dans les brèves et
-# les pages, voir add_image ; « mes-pages » et « orphelines » sont aussi des
+# les pages, voir add_image, et « bannieres » celui des images du bandeau ; « mes-pages » et « orphelines » sont aussi des
 # routes de ce module)
 SLUGS_RESERVES = {
     "login", "auth", "recherche", "breves", "edition", "static", "api", "assets",
     "annuaire", "fichier", "mes-pages", "pages", "pages-orphelines",
-    "orphelines", "capsules"}
+    "orphelines", "capsules", "bannieres"}
 
 
 def _get_page(slug):
