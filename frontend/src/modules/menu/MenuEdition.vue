@@ -225,7 +225,7 @@ async function enregistre () {
             <Message v-if="!groupesLdap" severity="warn" :closable="false" size="small">
               L'annuaire LDAP n'a pas pu être lu : seuls les groupes déjà utilisés sont proposés.
             </Message>
-            <MenuApplications v-model="defauts" :nouveau="{ groupes: [] }">
+            <MenuApplications v-model="defauts" :nouveau="{ groupes: [] }" :desactivable="false">
               <template #supplement="{ lien }">
                 <ChoixGroupes
                   v-model="lien.groupes" class="groupes" :groupes="groupes" size="small"

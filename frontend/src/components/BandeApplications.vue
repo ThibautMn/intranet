@@ -1,27 +1,32 @@
 <script setup>
+import { computed } from 'vue'
+
 import LienMenu from '@/components/LienMenu.vue'
 import VignetteApplication from '@/components/VignetteApplication.vue'
 
 // Bande de l'accueil : une liste de liens (ex. « Applications internes »), avec
 // l'icône et la description saisies dans l'éditeur de menu.
-defineProps({
+const props = defineProps({
   // titre de la bande
   titre: { type: String, required: true },
   // icône du titre
   icone: { type: String, default: 'pi pi-th-large' },
-  // liens {label, target, open_ext, icone?, description?, notice?}
+  // liens {label, target, open_ext, icone?, description?, notice?, desactive?} ;
+  // les liens désactivés ne sont pas affichés
   liens: { type: Array, required: true },
   // aperçu : liens inactifs
   apercu: { type: Boolean, default: false }
 })
+
+const actifs = computed(() => props.liens.filter((lien) => !lien.desactive))
 </script>
 
 <template>
-  <aside v-if="liens.length" class="applications carte encart print-hidden" :class="{ apercu }">
+  <aside v-if="actifs.length" class="applications carte encart print-hidden" :class="{ apercu }">
     <h1><i :class="icone" aria-hidden="true" /> {{ titre }}</h1>
     <ul>
       <!-- toute la ligne mène à l'outil (le lien du titre la recouvre) ; la notice est un lien à part -->
-      <li v-for="lien in liens" :key="lien.label + lien.target" class="application" :title="lien.description || null">
+      <li v-for="lien in actifs" :key="lien.label + lien.target" class="application" :title="lien.description || null">
         <VignetteApplication :icone="lien.icone" />
         <span class="texte">
           <LienMenu :lien="lien" :apercu="apercu" class="titre" />

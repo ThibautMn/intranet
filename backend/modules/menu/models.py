@@ -12,7 +12,7 @@ class Menu(db.Model):
     Menu de navigation, enregistré d'un bloc tel que l'éditeur le produit.
 
     `contenu` est une liste d'éléments {type: "link", label, target, open_ext,
-    icone?, description?, notice?}
+    icone?, description?, notice?, desactive?}
     ou {type: "group", label, columns: [[éléments]]}.
     """
     __tablename__ = "menu"
@@ -31,7 +31,7 @@ class MenuPersonnel(db.Model):
     de l'accueil), visibles de lui seul.
 
     `contenu` est une liste de liens {type: "link", label, target, open_ext,
-    icone?, description?, notice?}.
+    icone?, description?, notice?, desactive?}.
     """
     __tablename__ = "menu_personnel"
     # identifiant LDAP de l'utilisateur

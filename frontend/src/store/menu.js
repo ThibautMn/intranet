@@ -56,7 +56,7 @@ export function nouveauLien (options = {}) {
 }
 
 // Menu de navigation principal (elements) : liste d'éléments
-// {type: 'link', label, target, open_ext, icone?, description?, notice?} ou {type: 'group', label, columns: [[éléments]]} ;
+// {type: 'link', label, target, open_ext, icone?, description?, notice?, desactive?} ou {type: 'group', label, columns: [[éléments]]} ;
 // menu des bandes communes de l'accueil (accueil, voir bandesAccueil) ; liens
 // personnels de l'utilisateur connecté (personnel)
 export const useMenuStore = defineStore('menu', {

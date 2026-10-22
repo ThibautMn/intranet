@@ -52,6 +52,9 @@ def _nettoie(elements, profondeur=0):
                 valeur = element.get(champ)
                 if isinstance(valeur, str) and valeur.strip():
                     lien[champ] = valeur.strip()[:longueur]
+            # lien gardé mais masqué des bandes de l'accueil (absent : actif)
+            if element.get("desactive") is True:
+                lien["desactive"] = True
             propre.append(lien)
         elif element.get("type") == "group":
             colonnes = element.get("columns")
@@ -162,6 +165,9 @@ def save_defauts():
         liens = _nettoie(data)
         if any(lien["type"] != "link" for lien in liens):
             raise ValueError
+        # une application par défaut est toujours distribuée active
+        for lien in liens:
+            lien.pop("desactive", None)
         saisies = []
         for element, lien in zip(data, liens):
             id_defaut = element.get("id")
@@ -211,7 +217,7 @@ def save_menu_personnel():
     Enregistre les raccourcis personnels de l'utilisateur connecté.
 
     Données attendues : la liste des liens {type: "link", label, target,
-    open_ext, icone?, description?, notice?}, MAX_LIENS_PERSONNELS au plus
+    open_ext, icone?, description?, notice?, desactive?}, MAX_LIENS_PERSONNELS au plus
 
     Retour : 200 le contenu enregistré ; 400 {"err": "invalid data"}
     """
@@ -248,7 +254,7 @@ def save_menu(code):
     Enregistre le contenu complet d'un menu (administrateurs).
 
     Données attendues : la liste des éléments, {type: "link", label, target,
-    open_ext, icone?, description?, notice?} ou {type: "group", label, columns: [[éléments]]}
+    open_ext, icone?, description?, notice?, desactive?} ou {type: "group", label, columns: [[éléments]]}
 
     Retour : 200 le contenu enregistré ; 400 {"err": "invalid data"}
     """

@@ -1,4 +1,6 @@
 <script setup>
+import ToggleSwitch from 'primevue/toggleswitch'
+
 import { deplaceDans } from '@/core/listes'
 import { nouveauLien } from '@/store/menu'
 import BoutonsOrdre from '@/components/BoutonsOrdre.vue'
@@ -8,11 +10,18 @@ import ChampsBandeLien from './ChampsBandeLien.vue'
 
 // Éditeur des liens d'une bande de l'accueil (ex. « Applications internes »).
 // v-model = la liste des liens, modifiée sur place ; `nouveau` : champs en plus d'un
-// lien ajouté. Le slot `supplement` (reçoit `lien`) ajoute des champs à chaque lien.
+// lien ajouté ; `desactivable` : interrupteur « active » par lien (un lien désactivé,
+// `desactive: true`, reste enregistré mais n'est plus affiché dans la bande). Le slot
+// `supplement` (reçoit `lien`) ajoute des champs à chaque lien.
 const liens = defineModel({ type: Array, required: true })
 const props = defineProps({
-  nouveau: { type: Object, default: () => ({}) }
+  nouveau: { type: Object, default: () => ({}) },
+  desactivable: { type: Boolean, default: true }
 })
+
+function active (lien, valeur) {
+  lien.desactive = !valeur
+}
 
 function ajoute () {
   liens.value.push(nouveauLien({ open_ext: true, ...JSON.parse(JSON.stringify(props.nouveau)) }))
@@ -21,7 +30,7 @@ function ajoute () {
 
 <template>
   <ul>
-    <li v-for="(lien, index) in liens" :key="index" class="application">
+    <li v-for="(lien, index) in liens" :key="index" class="application" :class="{ desactivee: lien.desactive }">
       <VignetteApplication :icone="lien.icone" />
       <div class="champs">
         <InputText v-model="lien.label" size="small" placeholder="Nom de l'application" aria-label="Nom de l'application" />
@@ -30,6 +39,10 @@ function ajoute () {
         <ChampsBandeLien v-model:icone="lien.icone" v-model:description="lien.description" v-model:notice="lien.notice" />
         <slot name="supplement" :lien="lien" />
       </div>
+      <label v-if="desactivable" class="active" v-tooltip.top="lien.desactive ? 'Désactivée : enregistrée mais masquée de la bande' : 'Affichée dans la bande'">
+        <ToggleSwitch :model-value="!lien.desactive" @update:model-value="active(lien, $event)" />
+        {{ lien.desactive ? 'désactivée' : 'active' }}
+      </label>
       <BoutonsOrdre
         :premier="index === 0" :dernier="index === liens.length - 1"
         @monter="deplaceDans(liens, index, -1)" @descendre="deplaceDans(liens, index, 1)" @supprimer="liens.splice(index, 1)"
@@ -55,6 +68,27 @@ ul {
   border: 1px solid var(--p-content-border-color);
   border-radius: 8px;
   background-color: var(--p-content-background);
+}
+
+/* reste modifiable, mais se distingue des applications affichées */
+.desactivee {
+  border-style: dashed;
+  background-color: var(--p-surface-50);
+}
+
+.desactivee > .vignette,
+.desactivee > .champs {
+  opacity: 0.55;
+}
+
+.active {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  align-items: center;
+  width: 5.5rem;
+  color: var(--p-text-muted-color);
+  font-size: 0.8rem;
 }
 
 .champs {
