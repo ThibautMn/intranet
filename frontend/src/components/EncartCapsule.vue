@@ -24,7 +24,10 @@ watch(() => auth.estConnecte, async (connecte) => {
 
 <template>
   <aside v-if="capsule" class="capsule carte print-hidden">
-    <h1><i class="pi pi-lightbulb" aria-hidden="true" /> {{ capsule.titre || 'Le saviez-vous ?' }}</h1>
+    <div class="capsule-entete">
+      <h1><i class="pi pi-lightbulb" aria-hidden="true" /> {{ capsule.titre || 'Le saviez-vous ?' }}</h1>
+      <Tag v-if="capsule.niveau === 'nouvel_arrivant'" value="Bienvenue !" rounded />
+    </div>
     <ContenuMd class="capsule-texte" :html="capsule.html" />
   </aside>
 </template>
@@ -37,8 +40,20 @@ watch(() => auth.estConnecte, async (connecte) => {
   background-color: var(--p-primary-50);
 }
 
+.capsule-entete {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.6rem;
+}
+
+.capsule-entete .p-tag {
+  flex-shrink: 0;
+}
+
 h1 {
-  margin: 0 0 0.6rem;
+  margin: 0;
   font-size: 1.3rem;
 }
 
