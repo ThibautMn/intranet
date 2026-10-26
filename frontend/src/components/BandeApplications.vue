@@ -4,7 +4,7 @@ import { computed } from 'vue'
 import LienMenu from '@/components/LienMenu.vue'
 import VignetteApplication from '@/components/VignetteApplication.vue'
 
-// Bande de l'accueil : une liste de liens (ex. « Applications internes »), avec
+// Bande de l'accueil : une liste de liens (« Applications personnelles »), avec
 // l'icône et la description saisies dans l'éditeur de menu.
 const props = defineProps({
   // titre de la bande

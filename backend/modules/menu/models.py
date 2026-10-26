@@ -2,6 +2,8 @@
 mapping menu
 """
 
+import unicodedata
+
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 
 from server import db
@@ -65,3 +67,26 @@ class MenuDefaut(db.Model):
         Vrai si un utilisateur membre de `groupes` (en minuscules) doit la recevoir
         """
         return not self.groupes or bool(set(self.groupes) & groupes)
+
+
+def _normalise(texte):
+    texte = unicodedata.normalize("NFD", texte)
+    return "".join(c for c in texte if not unicodedata.combining(c)).strip().lower()
+
+
+def liens_du_groupe(elements, label):
+    """
+    Liens du premier groupe de menu portant ce libellé (sans tenir compte de
+    la casse ni des accents), cherché à n'importe quelle profondeur ; liste
+    vide s'il n'y en a pas
+    """
+    for element in elements:
+        if element.get("type") != "group":
+            continue
+        if _normalise(element.get("label", "")) == _normalise(label):
+            return [lien for colonne in element["columns"] for lien in colonne if lien.get("type") == "link"]
+        for colonne in element.get("columns", []):
+            liens = liens_du_groupe(colonne, label)
+            if liens:
+                return liens
+    return []

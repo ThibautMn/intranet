@@ -15,7 +15,7 @@ from core.contenu import normalise, slug_cible, slugs_lies, titre_depuis_html
 from core.utils import (
     dossier_upload, enregistre_image, maintenant, register_module)
 from modules.breves.models import Breve
-from modules.menu.models import Menu
+from modules.menu.models import Menu, MenuDefaut
 from .models import Page, PageFichier, PageRevision
 from .schemas import (
     PageFichierSchema, PageResumeSchema, PageRevisionSchema, PageSchema)
@@ -46,8 +46,8 @@ def _get_page_or_404(slug):
 def _slugs_lies():
     """
     Slugs des pages vers lesquelles pointe au moins un lien de l'intranet :
-    contenu des autres pages, brèves non archivées, menu (liens et notices,
-    donc aussi les bandes d'outils de l'accueil). Une page qui n'y est pas
+    contenu des autres pages, brèves non archivées, menus et applications par
+    défaut (liens et notices). Une page qui n'y est pas
     est orpheline. La liste des dernières mises à jour, générée par le site,
     ne compte pas.
     """
@@ -70,6 +70,8 @@ def _slugs_lies():
 
     for contenu in db.session.scalars(db.select(Menu.contenu)):
         parcourt(contenu)
+    for lien in db.session.scalars(db.select(MenuDefaut.lien)):
+        parcourt(lien)
     slugs.discard(None)
     return slugs
 

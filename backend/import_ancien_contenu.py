@@ -6,7 +6,9 @@ Lit, dans le dossier du contenu de l'ancienne application
     pages/<slug>/current.md, current.htm, rev_*.md   -> page, page_revision
     pages/last_updates.json                          -> page.date_signalement
     breves/<fil>/breves.json                         -> breve (hors « index » : archivées)
-    static/menu.json                                 -> menu "principal"
+    static/menu.json                                 -> menu "principal", et
+                                                        menu_defaut (liens du groupe
+                                                        « Applications internes »)
 
 Les fichiers téléversés ne sont pas copiés par ce script : le dossier
 static/upload/ de l'ancienne application est à recopier au préalable dans
@@ -53,11 +55,13 @@ from core.contenu import titre_depuis_html
 from core.markdown import markdown_vers_html
 from core.utils import dossier_upload
 from modules.breves.models import Breve
-from modules.menu.models import Menu
+from modules.menu.models import Menu, MenuDefaut, liens_du_groupe
 from modules.pages.models import MAX_REVISIONS, Page, PageFichier, PageRevision
 
 TZ = ZoneInfo("Europe/Paris")
 MENU_CODE = "principal"
+# groupe du menu dont les liens deviennent des applications par défaut
+GROUPE_DEFAUTS = "Applications internes"
 
 # mention ajoutée par l'ancienne appli à la fin de chaque .md
 RE_PIED_MD = re.compile(
@@ -232,6 +236,14 @@ def importe_menu(source, rapport):
         contenu = json.load(fp)
     db.session.add(Menu(code=MENU_CODE, contenu=contenu))
     rapport["menu"] = len(contenu)
+    # les applications internes sont proposées à tous (bande « Applications
+    # personnelles » de l'accueil), sauf si des applications par défaut ont
+    # déjà été choisies
+    if db.session.scalar(select(func.count()).select_from(MenuDefaut)):
+        return
+    for position, lien in enumerate(liens_du_groupe(contenu, GROUPE_DEFAUTS), start=1):
+        db.session.add(MenuDefaut(position=position, lien=lien))
+        rapport["defauts"] += 1
 
 
 def importe_fichiers(rapport):
@@ -366,7 +378,7 @@ def main():
             sys.exit("Dossier introuvable : %s" % os.path.join(args.source, attendu))
 
     rapport = {
-        "pages": 0, "revisions": 0, "fichiers": 0, "breves": 0, "menu": 0, "logins": 0,
+        "pages": 0, "revisions": 0, "fichiers": 0, "breves": 0, "menu": 0, "defauts": 0, "logins": 0,
         "pages_sans_auteur": 0, "revisions_sans_auteur": 0, "revisions_sans_date": 0,
         "avertissements": [],
     }
@@ -397,6 +409,7 @@ def main():
         print("Logins     : %d auteurs de pages, de révisions et de brèves" % rapport["logins"])
         print("Brèves     : %d" % rapport["breves"])
         print("Menu       : %d entrées de premier niveau" % rapport["menu"])
+        print("Par défaut : %d applications" % rapport["defauts"])
 
         if args.simulation:
             db.session.rollback()

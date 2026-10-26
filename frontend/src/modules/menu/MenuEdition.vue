@@ -5,7 +5,7 @@ import { useToast } from 'primevue/usetoast'
 import api from '@/core/api'
 import { useChargement } from '@/core/chargement'
 import { useAuthStore } from '@/store/auth'
-import { BANDE_PERSONNELLE, bandesAccueil, useMenuStore } from '@/store/menu'
+import { BANDE_PERSONNELLE, useMenuStore } from '@/store/menu'
 import BandeApplications from '@/components/BandeApplications.vue'
 import ChoixGroupes from '@/components/ChoixGroupes.vue'
 import EtatChargement from '@/components/EtatChargement.vue'
@@ -15,21 +15,16 @@ import MenuApplications from './MenuApplications.vue'
 import MenuColonne from './MenuColonne.vue'
 
 // Ouvert à tout utilisateur connecté, qui y modifie ses liens personnels ; les
-// administrateurs y modifient aussi les bandes communes de l'accueil, les applications
-// par défaut (ajoutées une fois aux liens personnels des utilisateurs concernés) et le
-// menu principal. Tous y gèrent aussi les bannières du bandeau (enregistrées au fil
+// administrateurs y modifient aussi les applications par défaut (ajoutées une fois aux
+// liens personnels des utilisateurs concernés) et le menu principal. Tous y gèrent aussi les bannières du bandeau (enregistrées au fil
 // de l'eau, sans le bouton « Enregistrer »).
 const auth = useAuthStore()
 const menuStore = useMenuStore()
 const toast = useToast()
 
-// un onglet par bande commune (administrateurs), un pour les liens personnels, un pour
-// les applications par défaut et un pour le menu complet (administrateurs), un pour les
-// bannières
+// un onglet pour les liens personnels, un pour les applications par défaut et un pour
+// le menu complet (administrateurs), un pour les bannières
 const onglets = computed(() => [
-  ...(auth.estAdmin ? bandes.value : []).map((bande) => ({
-    valeur: `bande-${bande.label}`, libelle: bande.label, icone: bande.icone, nombre: bande.liens.length, bande
-  })),
   {
     valeur: 'personnel', libelle: BANDE_PERSONNELLE.label, icone: BANDE_PERSONNELLE.icone,
     nombre: personnel.value.length, personnel: true
@@ -47,11 +42,9 @@ const onglets = computed(() => [
 // bouton « Enregistrer »
 const ongletOuvert = ref()
 
-// copies de travail : le menu principal, les bandes communes de l'accueil (enregistrées
-// à part, dans le menu « accueil »), les liens personnels et les applications par défaut
-// (liens avec id et groupes) ; ce qui est affiché ne change qu'à l'enregistrement
+// copies de travail : le menu principal, les liens personnels et les applications par
+// défaut (liens avec id et groupes) ; ce qui est affiché ne change qu'à l'enregistrement
 const elements = ref([])
-const bandes = ref([])
 const personnel = ref([])
 const defauts = ref([])
 // groupes proposés pour les applications par défaut ([{nom (en minuscules), libelle, membres}])
@@ -63,18 +56,13 @@ const message = ref('')
 const enCours = ref(false)
 // états enregistrés, pour signaler les modifications en attente
 const reference = ref('[]')
-const referenceBandes = ref('[]')
 const referencePersonnel = ref('[]')
 const referenceDefauts = ref('[]')
-// faux tant que le menu « accueil » n'a jamais été enregistré : les bandes reprennent
-// alors les groupes du menu principal, et le premier enregistrement les en détache
-const bandesEnregistrees = ref(false)
 const principalModifie = computed(() => JSON.stringify(elements.value) !== reference.value)
-const bandesModifiees = computed(() => JSON.stringify(bandes.value) !== referenceBandes.value)
 const personnelModifie = computed(() => JSON.stringify(personnel.value) !== referencePersonnel.value)
 const defautsModifies = computed(() => JSON.stringify(defauts.value) !== referenceDefauts.value)
 const modifie = computed(() =>
-  principalModifie.value || bandesModifiees.value || personnelModifie.value || defautsModifies.value)
+  principalModifie.value || personnelModifie.value || defautsModifies.value)
 // heure du dernier enregistrement réussi
 const enregistreA = ref(null)
 
@@ -85,12 +73,6 @@ function copie (valeur) {
 function prend (contenu) {
   elements.value = contenu
   reference.value = JSON.stringify(contenu)
-}
-
-function prendBandes (accueil, principal) {
-  bandes.value = copie(bandesAccueil(accueil, principal))
-  referenceBandes.value = JSON.stringify(bandes.value)
-  bandesEnregistrees.value = accueil.length > 0
 }
 
 function prendPersonnel (liens) {
@@ -116,11 +98,10 @@ async function chargeGroupes () {
 onMounted(() => charge(async () => {
   if (auth.estAdmin) {
     chargeGroupes()
-    const [principal, accueil, perso, defaut] = await Promise.all([
-      api.get('/menu/principal'), api.get('/menu/accueil'), api.get('/menu/personnel'), api.get('/menu/defauts')
+    const [principal, perso, defaut] = await Promise.all([
+      api.get('/menu/principal'), api.get('/menu/personnel'), api.get('/menu/defauts')
     ])
     prend(principal.data)
-    prendBandes(accueil.data, principal.data)
     prendPersonnel(perso.data)
     prendDefauts(defaut.data)
   } else {
@@ -132,16 +113,10 @@ async function enregistre () {
   enCours.value = true
   message.value = ''
   try {
-    if (auth.estAdmin) {
-      if (principalModifie.value) {
-        await menuStore.enregistre(elements.value)
-        // on reprend ce que le serveur a réellement enregistré
-        prend(copie(menuStore.elements))
-      }
-      if (bandesModifiees.value || !bandesEnregistrees.value) {
-        await menuStore.enregistreAccueil(bandes.value)
-        prendBandes(menuStore.accueil, [])
-      }
+    if (auth.estAdmin && principalModifie.value) {
+      await menuStore.enregistre(elements.value)
+      // on reprend ce que le serveur a réellement enregistré
+      prend(copie(menuStore.elements))
     }
     if (personnelModifie.value) {
       await menuStore.enregistrePersonnel(personnel.value)
@@ -175,31 +150,9 @@ async function enregistre () {
 
       <Onglets v-model="ongletOuvert" :onglets="onglets">
         <template #default="{ onglet }">
-          <template v-if="onglet.bande">
+          <template v-if="onglet.personnel">
             <p class="discret">
-              Liens affichés à gauche de l'accueil pour tout le monde, avec leur icône et une courte description.
-              Ils sont indépendants du menu complet : les modifier ici ne change pas le menu principal.
-            </p>
-            <Message v-if="!bandesEnregistrees" severity="info" :closable="false">
-              Ces liens sont repris pour l'instant du groupe « {{ onglet.bande.label }} » du menu complet ;
-              ils en seront détachés au prochain enregistrement.
-            </Message>
-            <div class="encart-contenu">
-              <div class="encart-edition">
-                <MenuApplications v-model="onglet.bande.liens" />
-              </div>
-              <div class="encart-apercu">
-                <h3>Aperçu</h3>
-                <BandeApplications
-                  :titre="onglet.bande.label" :icone="onglet.bande.icone" :liens="onglet.bande.liens" apercu
-                />
-              </div>
-            </div>
-          </template>
-
-          <template v-else-if="onglet.personnel">
-            <p class="discret">
-              Vos raccourcis, affichés à gauche de l'accueil quand vous êtes connecté :
+              Vos raccourcis, affichés à droite de l'accueil quand vous êtes connecté :
               vous seul les voyez.
             </p>
             <div class="encart-contenu">
@@ -220,7 +173,8 @@ async function enregistre () {
               Chaque application ajoutée ici est ajoutée une fois aux « {{ BANDE_PERSONNELLE.label }} » des utilisateurs
               concernés, à leur prochaine visite : tout le monde si aucun groupe n'est choisi, sinon les membres de l'un
               des groupes. Chacun peut ensuite la retirer de ses liens. La modifier ou la supprimer ici ne change pas
-              les liens déjà ajoutés.
+              les liens déjà ajoutés. Elles sont indépendantes du menu complet : les modifier ici ne change pas le
+              menu principal.
             </p>
             <Message v-if="!groupesLdap" severity="warn" :closable="false" size="small">
               L'annuaire LDAP n'a pas pu être lu : seuls les groupes déjà utilisés sont proposés.

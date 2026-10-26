@@ -8,7 +8,7 @@ import VignetteApplication from '@/components/VignetteApplication.vue'
 import CaseNouvelOnglet from './CaseNouvelOnglet.vue'
 import ChampsBandeLien from './ChampsBandeLien.vue'
 
-// Éditeur des liens d'une bande de l'accueil (ex. « Applications internes »).
+// Éditeur des liens d'une bande de l'accueil (« Applications personnelles ») ou des applications par défaut.
 // v-model = la liste des liens, modifiée sur place ; `nouveau` : champs en plus d'un
 // lien ajouté ; `desactivable` : interrupteur « active » par lien (un lien désactivé,
 // `desactive: true`, reste enregistré mais n'est plus affiché dans la bande). Le slot
