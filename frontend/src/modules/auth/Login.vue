@@ -23,7 +23,7 @@ const login = ref('')
 const passwd = ref('')
 const erreur = ref(MESSAGES[route.query.err] || '')
 const enCours = ref(false)
-const oidc = ref({ enabled: false, provider: '' })
+const oidc = ref({ enabled: false, provider: '', only: false })
 
 // page où revenir après connexion (chemin interne uniquement)
 function retour () {
@@ -73,10 +73,10 @@ async function connecteOidc () {
         outlined
         @click="connecteOidc"
       />
-      <Divider align="center">ou</Divider>
+      <Divider v-if="!oidc.only" align="center">ou</Divider>
     </template>
 
-    <form @submit.prevent="connecte">
+    <form v-if="!oidc.only" @submit.prevent="connecte">
       <div class="champ">
         <label for="login">Identifiant</label>
         <InputText id="login" v-model.trim="login" autocomplete="username" required fluid />

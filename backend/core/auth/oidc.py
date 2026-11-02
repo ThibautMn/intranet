@@ -28,6 +28,10 @@ TIMEOUT = 10
 _discovery = {}
 
 
+def only_oidc():
+    return bool(getattr(config, "ONLY_OIDC_CONNEXION", False)) and is_enabled()
+
+
 def is_enabled():
     return bool(
         getattr(config, "OIDC_DISCOVERY_URL", None)

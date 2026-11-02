@@ -94,4 +94,8 @@ OIDC_REDIRECT_URI = _conf.get("oidc_redirect_uri") or _conf["public_url"] + "/au
 # (« Logout redirect URIs »)
 OIDC_POST_LOGOUT_REDIRECT_URI = (
     _conf.get("oidc_post_logout_redirect_uri") or _conf["public_url"] + "/login")
+# Connexion par Échange uniquement : le formulaire identifiant / mot de passe
+# est masqué et POST /auth/login refusé. Sans effet si OpenID est désactivé
+# (sinon plus personne ne pourrait se connecter).
+ONLY_OIDC_CONNEXION = _conf.get("only_oidc_connexion") is True
 OIDC_SCOPE = _conf.get("oidc_scope") or "openid profile email"

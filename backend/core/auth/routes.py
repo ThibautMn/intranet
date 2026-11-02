@@ -26,6 +26,8 @@ def login_view():
         403 {"err": "invalid auth"}          identifiants refusés ou incomplets
         502 {"err": "provider unreachable"}  annuaire LDAP injoignable
     """
+    if oidc.only_oidc():
+        return {"err": "invalid auth"}, 403
     data = request.get_json(silent=True) or {}
     login = str(data.get("login") or "").strip()
     passwd = str(data.get("passwd") or "")
@@ -43,9 +45,10 @@ def oidc_config_view():
     """
     Indique au front si la connexion OpenID (« Échange ») est activée.
 
-    Retour : 200 {"enabled": bool, "provider": str}
+    Retour : 200 {"enabled": bool, "provider": str, "only": bool}
     """
-    return {"enabled": oidc.is_enabled(), "provider": oidc.provider_name()}
+    return {"enabled": oidc.is_enabled(), "provider": oidc.provider_name(),
+            "only": oidc.only_oidc()}
 
 
 @routes.route("/oidc/authorize", methods=["GET"])
