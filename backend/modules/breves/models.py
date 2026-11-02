@@ -28,3 +28,10 @@ class Breve(Recherchable, db.Model):
     # une brève archivée n'est plus affichée nulle part, mais reste en base
     archivee = db.Column(
         db.Boolean, nullable=False, default=False, server_default=db.false())
+
+    def modifiable_par(self, user):
+        """
+        Vrai si `user` (AuthUser) peut modifier ou désarchiver la brève : son
+        auteur (reconnu par le login, jamais par le nom) ou un administrateur.
+        """
+        return user.is_admin or (self.login is not None and self.login == user.login)

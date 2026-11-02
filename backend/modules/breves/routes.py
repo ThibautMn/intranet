@@ -119,8 +119,11 @@ def update_breve(id_breve):
     """
     Modifie le titre et le contenu d'une brève ; son auteur est conservé, sa
     date de publication passe à maintenant : la brève remonte en tête de liste.
+    Réservé à son auteur et aux administrateurs (403 sinon).
     """
     breve = _get_breve_or_404(id_breve)
+    if not breve.modifiable_par(g.user):
+        abort(403, "forbidden")
     saisie = _saisie()
     if saisie is None:
         abort(400, "invalid data")
@@ -155,9 +158,12 @@ def add_image():
 def archive_breve(id_breve):
     """
     Archive une brève : elle n'est plus affichée nulle part (listes, lecture,
-    recherche) mais reste en base.
+    recherche) mais reste en base. Réservé à son auteur et aux administrateurs
+    (403 sinon).
     """
     breve = _get_breve_or_404(id_breve)
+    if not breve.modifiable_par(g.user):
+        abort(403, "forbidden")
     breve.archivee = True
     db.session.commit()
     return {"id": id_breve}
@@ -171,7 +177,7 @@ def desarchive_breve(id_breve):
     administrateur ; 403 sinon).
     """
     breve = _get_breve_or_404(id_breve, archivee=True)
-    if not g.user.is_admin and (breve.login is None or breve.login != g.user.login):
+    if not breve.modifiable_par(g.user):
         abort(403, "forbidden")
     breve.archivee = False
     db.session.commit()

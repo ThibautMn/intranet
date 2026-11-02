@@ -85,6 +85,7 @@ onMounted(chargeSuite)
         </p>
         <div v-if="auth.estConnecte" class="outils-breve print-hidden">
           <Button
+            v-if="breve.modifiable"
             as="router-link"
             v-tooltip.top="'Modifier'"
             text rounded severity="secondary"

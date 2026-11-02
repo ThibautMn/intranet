@@ -24,6 +24,8 @@ const titre = ref('')
 const contenu = ref('')
 const message = ref('')
 const enCours = ref(false)
+// faux si la brève n'est pas à l'utilisateur (ni auteur ni admin) : lecture seule
+const modifiable = ref(true)
 
 const adresse = () => '/breves' + (props.id ? '/' + props.id : '')
 const retour = () => ({ name: 'accueil' })
@@ -41,6 +43,7 @@ watch(() => props.id, () => {
     const { data } = await api.get(adresse())
     titre.value = data.titre
     contenu.value = data.contenu
+    modifiable.value = data.modifiable
   }, { absent: true })
 }, { immediate: true })
 
@@ -105,12 +108,13 @@ function archive () {
         <EditeurHtml id="contenu" v-model="contenu" libelle-par="libelle-contenu" :televerse-image="televerseImage" />
       </div>
 
+      <Message v-if="!modifiable" severity="warn" :closable="false">Seul l'auteur de cette brève ou un administrateur peut la modifier.</Message>
       <Message v-if="message" severity="error" :closable="false">{{ message }}</Message>
 
       <div class="actions">
-        <Button type="submit" label="Enregistrer" icon="pi pi-check" size="large" :loading="enCours" />
+        <Button type="submit" label="Enregistrer" icon="pi pi-check" size="large" :loading="enCours" :disabled="!modifiable" />
         <Button as="router-link" severity="secondary" outlined label="Annuler" size="large" :to="retour()" />
-        <Button v-if="id" class="a-droite" severity="secondary" outlined label="Archiver" icon="pi pi-inbox" size="large" :disabled="enCours" @click="archive" />
+        <Button v-if="id && modifiable" class="a-droite" severity="secondary" outlined label="Archiver" icon="pi pi-inbox" size="large" :disabled="enCours" @click="archive" />
       </div>
     </form>
   </EtatChargement>
