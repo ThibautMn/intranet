@@ -34,6 +34,8 @@ class Capsule(db.Model):
     # une capsule inactive n'est montrée à personne
     active = db.Column(db.Boolean, nullable=False, default=True, server_default=db.true())
     auteur = db.Column(db.Unicode(150))
+    # sert à montrer une nouvelle capsule à tout le monde dès le lendemain
+    date_creation = db.Column(db.DateTime(timezone=True), nullable=False, server_default=db.func.now())
     date_modification = db.Column(
         db.DateTime(timezone=True),
         nullable=False,
@@ -84,3 +86,8 @@ class CapsuleSuivi(db.Model):
     capsule_id = db.Column(db.Integer)
     position = db.Column(db.Integer)
     date_vue = db.Column(db.Date)
+    # dernière capsule montrée hors séquence (nouvelle capsule du lendemain) :
+    # elle ne déplace pas capsule_id / position, la séquence reprend ensuite
+    nouvelle_id = db.Column(db.Integer)
+    # instant de la dernière attribution ; une capsule créée après est « nouvelle »
+    vu_le = db.Column(db.DateTime(timezone=True))

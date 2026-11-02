@@ -9,6 +9,8 @@ Chaque utilisateur connecté voit une capsule par jour au-dessus des brèves :
   capsules « agent », chacune le nombre de fois réglé sur la page de gestion
   (table capsule_niveau ; -1 : sans fin ; 0 : niveau désactivé, l'utilisateur
   passe au suivant) ;
+- une capsule ajoutée est montrée à tout le monde le lendemain de sa création
+  (puis la séquence reprend là où elle en était) ;
 - une capsule réservée à des groupes n'est vue que de leurs membres.
 """
 
@@ -56,6 +58,23 @@ def _capsules(niveau, groupes):
         .where(Capsule.niveau == niveau, Capsule.active.is_(True))
         .order_by(Capsule.position, Capsule.id)).all()
     return [capsule for capsule in capsules if capsule.visible_par(groupes)]
+
+
+def _nouvelle(suivi, groupes, aujourdhui):
+    """
+    Plus ancienne capsule visible créée depuis la dernière attribution de
+    l'utilisateur, avant aujourd'hui : une capsule ajoutée apparaît pour tout
+    le monde le lendemain, où que chacun en soit dans la séquence.
+    """
+    if suivi.vu_le is None:
+        return None  # nouvel utilisateur : il commence par le début de la séquence
+    capsules = db.session.scalars(
+        db.select(Capsule)
+        .where(Capsule.date_creation > suivi.vu_le, Capsule.active.is_(True))
+        .order_by(Capsule.date_creation, Capsule.id)).all()
+    return next((c for c in capsules
+                 if c.date_creation.astimezone(FUSEAU).date() < aujourdhui
+                 and c.visible_par(groupes)), None)
 
 
 def _suivante(suivi, groupes, cycles):
@@ -111,16 +130,28 @@ def get_capsule_du_jour():
     aujourdhui = _aujourdhui()
 
     capsule = None
-    if suivi.date_vue == aujourdhui and suivi.capsule_id is not None:
-        capsule = db.session.get(Capsule, suivi.capsule_id)
-        if capsule is not None and not (
-                capsule.niveau == suivi.niveau and capsule.visible_par(groupes)):
-            capsule = None
+    if suivi.date_vue == aujourdhui and (suivi.nouvelle_id or suivi.capsule_id) is not None:
+        if suivi.nouvelle_id is not None:
+            capsule = db.session.get(Capsule, suivi.nouvelle_id)
+            if capsule is not None and not capsule.visible_par(groupes):
+                capsule = None
+        else:
+            capsule = db.session.get(Capsule, suivi.capsule_id)
+            if capsule is not None and not (
+                    capsule.niveau == suivi.niveau and capsule.visible_par(groupes)):
+                capsule = None
     if capsule is None:
-        capsule = _suivante(suivi, groupes, CapsuleNiveau.cycles())
+        capsule = _nouvelle(suivi, groupes, aujourdhui)
         if capsule is not None:
-            suivi.capsule_id, suivi.position = capsule.id, capsule.position
+            suivi.nouvelle_id = capsule.id
+        else:
+            suivi.nouvelle_id = None
+            capsule = _suivante(suivi, groupes, CapsuleNiveau.cycles())
+            if capsule is not None:
+                suivi.capsule_id, suivi.position = capsule.id, capsule.position
+        if capsule is not None:
             suivi.date_vue = aujourdhui
+            suivi.vu_le = db.func.now()
     db.session.commit()
     return {"capsule": CapsuleSchema().dump(capsule) if capsule is not None else None}
 
