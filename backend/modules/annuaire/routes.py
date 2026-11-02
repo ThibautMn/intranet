@@ -6,6 +6,7 @@ l'écriture : les fiches se modifient dans tizoutis.
 """
 
 import csv
+import difflib
 import io
 import re
 import unicodedata
@@ -148,6 +149,34 @@ def annuaire_config():
     return {"enabled": config.ANNUAIRE_ACTIF}
 
 
+def _normalise(texte):
+    """minuscules sans accents"""
+    texte = unicodedata.normalize("NFKD", texte or "")
+    return "".join(c for c in texte if not unicodedata.combining(c)).lower()
+
+
+def _score_ressemblance(libelle, saisie):
+    """
+    Clé de tri : plus petit = plus proche de la saisie (identique, commence
+    par, mot commençant par, contient, puis proximité).
+    """
+    lib, sai = _normalise(libelle), " ".join(_normalise(saisie).split())
+    mots = lib.replace("-", " ").replace("'", " ").split()
+    if lib == sai:
+        rang, pos = 0, 0
+    elif lib.startswith(sai):
+        rang, pos = 1, 0
+    elif any(m.startswith(sai) for m in mots):
+        rang, pos = 2, lib.find(" " + sai)
+    elif sai in lib:
+        rang, pos = 3, lib.find(sai)
+    else:
+        # saisie en plusieurs termes : tous les termes présents
+        rang, pos = 4, 0
+    ratio = difflib.SequenceMatcher(None, lib, sai).ratio()
+    return (rang, pos, -ratio, len(lib), lib)
+
+
 @routes.route("/entites/<nom>", methods=["GET"])
 @check_auth()
 def get_entites_nom(nom):
@@ -165,12 +194,14 @@ def get_entites_nom(nom):
         abort(400, "type inconnu")
     classe = type_e[0]
     motif = "%%%s%%" % "%".join(nom.split())
+    # le tri par ressemblance se fait après la requête : on lit tous les
+    # candidats (le limit ne doit pas écarter les plus proches)
     entites = db.session.scalars(
         db.select(classe)
         .where(db.func.unaccent(classe.label).ilike(db.func.unaccent(motif)))
-        .order_by(classe.label)
-        .limit(50)).all()
-    return [_libelle(e) for e in entites]
+        .order_by(classe.label)).all()
+    entites.sort(key=lambda e: _score_ressemblance(e.label, nom))
+    return [_libelle(e) for e in entites[:50]]
 
 
 @routes.route("/lib_entites", methods=["GET"])

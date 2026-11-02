@@ -28,6 +28,23 @@ async function cherche ({ query }) {
   }
 }
 
+const champ = ref(null)
+
+// Navigation circulaire : ↓ sur le dernier choix → premier, ↑ sur le premier → dernier.
+function boucle (event) {
+  const cmp = champ.value
+  const dernier = suggestions.value.length - 1
+  if (!cmp || !cmp.overlayVisible || dernier < 0 || event.altKey) return
+  const idx = cmp.focusedOptionIndex
+  let cible = -1
+  if (event.code === 'ArrowDown' && idx === dernier) cible = 0
+  else if (event.code === 'ArrowUp' && idx === 0) cible = dernier
+  if (cible < 0) return
+  cmp.changeFocusedOptionIndex(event, cible)
+  event.preventDefault()
+  event.stopPropagation()
+}
+
 function choisit ({ value }) {
   saisie.value = ''
   emit('choisi', value)
@@ -36,6 +53,7 @@ function choisit ({ value }) {
 
 <template>
   <AutoComplete
+    ref="champ"
     v-model="saisie"
     :suggestions="suggestions"
     option-label="label"
@@ -47,6 +65,7 @@ function choisit ({ value }) {
     scroll-height="22rem"
     fluid
     @complete="cherche"
+    @keydown.capture="boucle"
     @option-select="choisit"
   >
     <template #option="{ option }">
