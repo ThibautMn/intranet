@@ -130,11 +130,22 @@ def _libelle(entite):
 
 def _membres(classe, parents):
     """
-    Entités de `classe` rattachées à tous les groupes `parents`
+    Entités de `classe` rattachées à tous les groupes `parents`.
+
+    Quand les critères mêlent des groupes (type « entite ») et d'autres entités
+    (correspondants, entreprises, communes), seules les entités choisies qui sont
+    rattachées à tous les groupes sont retenues.
     """
+    groupes = [p for p in parents if p.type_entite == "entite"]
+    choisies = [p.id for p in parents if p.type_entite != "entite"]
+    if groupes and choisies:
+        parents = groupes
+        condition = [classe.id.in_(choisies)]
+    else:
+        condition = []
     return db.session.scalars(
         db.select(classe)
-        .where(*[classe.parents.contains(p) for p in parents])
+        .where(*condition, *[classe.parents.contains(p) for p in parents])
         .order_by(Entite.type_entite, Entite.label, Entite.id)
         .options(*CHARGEMENT_COMPLET)).unique().all()
 
