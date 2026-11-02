@@ -117,14 +117,15 @@ def add_breve():
 @check_auth()
 def update_breve(id_breve):
     """
-    Modifie le titre et le contenu d'une brève ; son auteur et sa date de
-    publication sont conservés.
+    Modifie le titre et le contenu d'une brève ; son auteur est conservé, sa
+    date de publication passe à maintenant : la brève remonte en tête de liste.
     """
     breve = _get_breve_or_404(id_breve)
     saisie = _saisie()
     if saisie is None:
         abort(400, "invalid data")
     breve.titre, breve.contenu = saisie
+    breve.date_publication = db.func.now()
     db.session.commit()
     return BreveSchema().dump(breve)
 
