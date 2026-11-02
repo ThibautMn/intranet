@@ -113,6 +113,15 @@ Dans les commandes ci-dessous, `ancien-serveur:/chemin/old_intranet` désigne le
    venv/bin/python import_ancien_contenu.py --logins
    ```
 
+7. **Réinitialiser seulement les pages et les brèves.** Une fois le site en service, pour repartir du contenu de `installation/ancien_intranet/` (après un nouveau `rsync` de ce dossier et de `static/upload/`) sans toucher au reste :
+
+   ```bash
+   venv/bin/python import_ancien_contenu.py --contenu-seul --simulation   # contrôle
+   venv/bin/python import_ancien_contenu.py --contenu-seul
+   ```
+
+   Les pages, leurs révisions et fichiers rattachés, et les brèves sont **vidés puis réimportés** : toute modification faite sur le site depuis est perdue. Les menus (principal, applications par défaut et personnelles) et les capsules ne sont ni lus ni modifiés (`menu.json` est ignoré). Les sessions restent valides. Les fichiers déjà présents dans `static/upload/` ne sont pas supprimés. Faire une sauvegarde de la base avant (`pg_dump`).
+
 ## 3. Mettre en service
 
 1. Relancer `./installation/install.sh`, sans option : il installe le service systemd et la configuration nginx (`/etc/systemd/system/intranet.service`, `/etc/nginx/sites-available/intranet.conf` et son lien dans `sites-enabled`), démarre le service et recharge nginx, avec `sudo`.

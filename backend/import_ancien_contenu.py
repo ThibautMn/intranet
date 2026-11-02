@@ -18,8 +18,15 @@ cette page (page_fichier).
 
 Usage :
     venv/bin/python import_ancien_contenu.py [--source DOSSIER] [--simulation] [--remplacer]
+    venv/bin/python import_ancien_contenu.py --contenu-seul [--source DOSSIER] [--simulation]
     venv/bin/python import_ancien_contenu.py --fichiers [--simulation]
     venv/bin/python import_ancien_contenu.py --logins [--simulation]
+
+--contenu-seul réinitialise uniquement les pages (révisions, fichiers rattachés)
+et les brèves : ils sont vidés puis réimportés depuis les fichiers, sans
+--remplacer et même si la base en contient déjà. Les menus (principal,
+applications par défaut, applications personnelles) et les capsules ne sont ni
+lus ni modifiés (menu.json est ignoré).
 
 --fichiers ne fait que rattacher aux pages déjà en base les fichiers présents
 sur le disque et pas encore enregistrés (après une nouvelle copie de
@@ -308,18 +315,19 @@ def renseigne_logins(rapport):
             "n'apparaissent pas dans « Mes brèves »" % nom)
 
 
-def base_non_vide():
+def base_non_vide(avec_menu=True):
     return any(
         db.session.scalar(select(func.count()).select_from(modele))
         for modele in (Page, Breve)
-    ) or db.session.scalar(
-        select(func.count()).select_from(Menu).where(Menu.code == MENU_CODE))
+    ) or (avec_menu and db.session.scalar(
+        select(func.count()).select_from(Menu).where(Menu.code == MENU_CODE)))
 
 
-def vide_tables():
+def vide_tables(avec_menu=True):
     db.session.execute(text(
         "TRUNCATE page, page_revision, page_fichier, breve RESTART IDENTITY"))
-    db.session.execute(Menu.__table__.delete().where(Menu.code == MENU_CODE))
+    if avec_menu:
+        db.session.execute(Menu.__table__.delete().where(Menu.code == MENU_CODE))
 
 
 def main():
@@ -337,6 +345,10 @@ def main():
     parser.add_argument(
         "--remplacer", action="store_true",
         help="vide les pages, révisions, fichiers, brèves et le menu avant d'importer")
+    parser.add_argument(
+        "--contenu-seul", action="store_true",
+        help="vide et réimporte seulement les pages et les brèves ; menus, "
+             "applications par défaut et personnelles, capsules intacts")
     parser.add_argument(
         "--fichiers", action="store_true",
         help="rattache seulement aux pages en base les fichiers de static/upload/ du back")
@@ -384,16 +396,18 @@ def main():
     }
 
     with get_app().app_context():
-        if base_non_vide():
-            if not args.remplacer:
+        avec_menu = not args.contenu_seul
+        if base_non_vide(avec_menu):
+            if not (args.remplacer or args.contenu_seul):
                 sys.exit(
                     "La base contient déjà des pages, des brèves ou un menu.\n"
                     "Relancer avec --remplacer pour les SUPPRIMER et réimporter.")
-            vide_tables()
+            vide_tables(avec_menu)
 
         importe_pages(args.source, rapport)
         importe_breves(args.source, rapport)
-        importe_menu(args.source, rapport)
+        if avec_menu:
+            importe_menu(args.source, rapport)
         db.session.flush()
         importe_fichiers(rapport)
         renseigne_logins(rapport)
@@ -408,8 +422,11 @@ def main():
         print("Fichiers   : %d" % rapport["fichiers"])
         print("Logins     : %d auteurs de pages, de révisions et de brèves" % rapport["logins"])
         print("Brèves     : %d" % rapport["breves"])
-        print("Menu       : %d entrées de premier niveau" % rapport["menu"])
-        print("Par défaut : %d applications" % rapport["defauts"])
+        if avec_menu:
+            print("Menu       : %d entrées de premier niveau" % rapport["menu"])
+            print("Par défaut : %d applications" % rapport["defauts"])
+        else:
+            print("Menus et capsules : non touchés.")
 
         if args.simulation:
             db.session.rollback()
