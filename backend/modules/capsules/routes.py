@@ -115,7 +115,8 @@ def get_capsule_du_jour():
     Capsule à montrer aujourd'hui à l'utilisateur connecté. L'appel vaut
     lecture : il fait avancer l'utilisateur dans les capsules.
 
-    Retour : {"capsule": capsule ou null}
+    Retour : {"capsule": capsule ou null, "niveau": str, "cycle": int} (niveau et
+    passage en cours de l'utilisateur)
     """
     groupes = _groupes(g.user)
     db.session.execute(
@@ -153,7 +154,67 @@ def get_capsule_du_jour():
             suivi.date_vue = aujourdhui
             suivi.vu_le = db.func.now()
     db.session.commit()
-    return {"capsule": CapsuleSchema().dump(capsule) if capsule is not None else None}
+    return {
+        "capsule": CapsuleSchema().dump(capsule) if capsule is not None else None,
+        "niveau": suivi.niveau,
+        "cycle": suivi.cycle,
+    }
+
+
+@routes.route("/visibles", methods=["GET"])
+@check_auth()
+def get_capsules_visibles():
+    """
+    Toutes les capsules que l'utilisateur peut voir, dans l'ordre des niveaux
+    puis des positions, pour feuilleter avec les flèches de l'encart. Lecture
+    seule : n'avance pas la séquence de l'utilisateur.
+
+    Retour : {"capsules": list, "cycles": {niveau: nombre de passages}}
+    """
+    groupes = _groupes(g.user)
+    capsules = [c for niveau in NIVEAUX for c in _capsules(niveau, groupes)]
+    return {"capsules": CapsuleSchema(many=True).dump(capsules), "cycles": CapsuleNiveau.cycles()}
+
+
+@routes.route("/<int:id_capsule>/vue", methods=["POST"])
+@check_auth()
+def marque_vue(id_capsule):
+    """
+    Note qu'en feuilletant, l'utilisateur est arrivé à cette capsule, au
+    passage `cycle` de son niveau : son suivi avance jusqu'à elle si elle est
+    plus loin que sa position, sinon il ne bouge pas (on garde toujours la
+    position la plus élevée). Pour atteindre le niveau suivant, il faut donc
+    avoir feuilleté tous les passages du niveau précédent.
+
+    Données attendues : {"cycle": int >= 1}
+    Retour : {"avance": bool} ; 404 si la capsule n'existe pas ou n'est pas visible
+    """
+    capsule = db.get_or_404(Capsule, id_capsule, description="not found")
+    if not capsule.visible_par(_groupes(g.user)):
+        abort(404, "not found")
+    cycle = (request.get_json(silent=True) or {}).get("cycle")
+    maximum = CapsuleNiveau.cycles()[capsule.niveau]
+    if not _entier(cycle) or cycle < 1 or (maximum != -1 and cycle > max(maximum, 1)):
+        abort(400, "invalid data")
+    db.session.execute(
+        insert(CapsuleSuivi)
+        .values(login=g.user.login, niveau=NIVEAUX[0], cycle=1)
+        .on_conflict_do_nothing())
+    suivi = db.session.scalars(
+        db.select(CapsuleSuivi)
+        .where(CapsuleSuivi.login == g.user.login)
+        .with_for_update()).one()
+    # rang d'une capsule dans le parcours : (niveau, cycle, position, id)
+    actuel = (NIVEAUX.index(suivi.niveau), suivi.cycle,
+              suivi.position if suivi.capsule_id is not None else float("-inf"),
+              suivi.capsule_id or 0)
+    niveau = NIVEAUX.index(capsule.niveau)
+    avance = (niveau, cycle, capsule.position, capsule.id) > actuel
+    if avance:
+        suivi.niveau, suivi.cycle = capsule.niveau, cycle
+        suivi.capsule_id, suivi.position = capsule.id, capsule.position
+    db.session.commit()
+    return {"avance": avance}
 
 
 def _saisie():
