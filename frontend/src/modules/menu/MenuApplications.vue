@@ -11,13 +11,24 @@ import ChampsBandeLien from './ChampsBandeLien.vue'
 // Éditeur des liens d'une bande de l'accueil (« Applications personnelles ») ou des applications par défaut.
 // v-model = la liste des liens, modifiée sur place ; `nouveau` : champs en plus d'un
 // lien ajouté ; `desactivable` : interrupteur « active » par lien (un lien désactivé,
-// `desactive: true`, reste enregistré mais n'est plus affiché dans la bande). Le slot
+// `desactive: true`, reste enregistré mais n'est plus affiché dans la bande) ;
+// `supprimable` : faux, seuls les liens ajoutés depuis l'ouverture de l'éditeur (pas
+// encore enregistrés) peuvent être supprimés, les autres seulement désactivés. Le slot
 // `supplement` (reçoit `lien`) ajoute des champs à chaque lien.
 const liens = defineModel({ type: Array, required: true })
 const props = defineProps({
   nouveau: { type: Object, default: () => ({}) },
-  desactivable: { type: Boolean, default: true }
+  desactivable: { type: Boolean, default: true },
+  supprimable: { type: Boolean, default: true }
 })
+
+// liens ajoutés ici, toujours supprimables (le parent en refait des copies à
+// l'enregistrement : ils sortent alors de la liste)
+const ajoutes = new WeakSet()
+
+function supprimable (lien) {
+  return props.supprimable || ajoutes.has(lien)
+}
 
 function active (lien, valeur) {
   lien.desactive = !valeur
@@ -25,6 +36,7 @@ function active (lien, valeur) {
 
 function ajoute () {
   liens.value.push(nouveauLien({ open_ext: true, ...JSON.parse(JSON.stringify(props.nouveau)) }))
+  ajoutes.add(liens.value[liens.value.length - 1])
 }
 </script>
 
@@ -39,13 +51,14 @@ function ajoute () {
         <ChampsBandeLien v-model:icone="lien.icone" v-model:description="lien.description" v-model:notice="lien.notice" />
         <slot name="supplement" :lien="lien" />
       </div>
-      <label v-if="desactivable" class="active" v-tooltip.top="lien.desactive ? 'Désactivée : enregistrée mais masquée de la bande' : 'Affichée dans la bande'">
+      <label v-if="desactivable" class="active" v-tooltip.top="lien.desactive ? 'Invisible : enregistrée mais masquée de la bande' : 'Affichée dans la bande'">
         <ToggleSwitch :model-value="!lien.desactive" @update:model-value="active(lien, $event)" />
-        {{ lien.desactive ? 'désactivée' : 'active' }}
+        {{ lien.desactive ? 'invisible' : 'visible' }}
       </label>
       <BoutonsOrdre
         :premier="index === 0" :dernier="index === liens.length - 1"
-        @monter="deplaceDans(liens, index, -1)" @descendre="deplaceDans(liens, index, 1)" @supprimer="liens.splice(index, 1)"
+        :on-supprimer="supprimable(lien) ? () => liens.splice(index, 1) : undefined"
+        @monter="deplaceDans(liens, index, -1)" @descendre="deplaceDans(liens, index, 1)"
       />
     </li>
   </ul>

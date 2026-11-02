@@ -157,7 +157,7 @@ async function enregistre () {
             </p>
             <div class="encart-contenu">
               <div class="encart-edition">
-                <MenuApplications v-model="personnel" />
+                <MenuApplications v-model="personnel" :supprimable="false" />
               </div>
               <div class="encart-apercu">
                 <h3>Aperçu</h3>
