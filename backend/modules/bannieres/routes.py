@@ -16,15 +16,12 @@ from server import db
 from core.auth.utils import check_auth
 from core.saisie import SaisieInvalide, corps_json, est_entier
 from core.utils import aujourdhui, register_module, supprime_upload, televerse_image
-from .models import Banniere
+from .models import DOSSIER, Banniere
 from .schemas import BanniereSchema
 
 routes = Blueprint("bannieres", __name__)
 
 register_module("/bannieres", routes)
-
-# dossier des images, dans <UPLOAD_DIR> (nom réservé aux pages, voir SLUGS_RESERVES)
-DOSSIER = "bannieres"
 
 
 def _du_jour():

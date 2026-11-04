@@ -51,3 +51,11 @@ class PageResumeSchema(SQLAlchemyAutoSchema):
         fields = (
             "id", "slug", "titre", "date_creation", "date_modification",
             "date_signalement")
+
+
+class PageOrphelineSchema(PageResumeSchema):
+    """
+    Résumé d'une page avec le nom de ses auteurs (liste des pages orphelines).
+    """
+    class Meta(PageResumeSchema.Meta):
+        fields = PageResumeSchema.Meta.fields + ("auteur_creation", "auteur_modification")

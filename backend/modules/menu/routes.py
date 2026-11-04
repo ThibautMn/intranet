@@ -71,8 +71,22 @@ def _nettoie(elements, profondeur=0):
     return propre
 
 
-def _get_menu_personnel(login):
-    return db.session.get(MenuPersonnel, login)
+def _liens_saisis(donnees, maximum):
+    """
+    Liens validés de `donnees` (voir _nettoie) ; SaisieInvalide s'il y a autre
+    chose que des liens ou plus de `maximum` éléments.
+    """
+    liens = _nettoie(donnees)
+    if len(liens) > maximum or any(lien["type"] != "link" for lien in liens):
+        raise SaisieInvalide()
+    return liens
+
+
+def _defauts_ordonnes():
+    """
+    Applications par défaut (MenuDefaut), dans l'ordre
+    """
+    return db.session.scalars(db.select(MenuDefaut).order_by(MenuDefaut.position, MenuDefaut.id))
 
 
 @routes.route("/personnel", methods=["GET"])
@@ -94,11 +108,10 @@ def _distribue_defauts(login, groupes):
     déjà dans ses raccourcis est comptée comme reçue sans être ajoutée.
     Renvoie son MenuPersonnel (None s'il n'en a pas et n'a rien reçu).
     """
-    menu = _get_menu_personnel(login)
+    menu = db.session.get(MenuPersonnel, login)
     recus = set(menu.defauts_recus) if menu else set()
     defauts = [
-        defaut for defaut in db.session.scalars(
-            db.select(MenuDefaut).order_by(MenuDefaut.position, MenuDefaut.id))
+        defaut for defaut in _defauts_ordonnes()
         if defaut.id not in recus and defaut.pour_groupes(groupes)]
     if not defauts:
         return menu
@@ -125,7 +138,7 @@ def _distribue_defauts(login, groupes):
 def _defauts():
     return [
         {**defaut.lien, "id": defaut.id, "groupes": defaut.groupes}
-        for defaut in db.session.scalars(db.select(MenuDefaut).order_by(MenuDefaut.position, MenuDefaut.id))]
+        for defaut in _defauts_ordonnes()]
 
 
 @routes.route("/defauts", methods=["GET"])
@@ -155,11 +168,7 @@ def save_defauts():
     Retour : 200 la liste enregistrée (comme GET) ; 400 {"err": "invalid data"}
     """
     data = corps_json(list)
-    if len(data) > MAX_DEFAUTS:
-        raise SaisieInvalide()
-    liens = _nettoie(data)
-    if any(lien["type"] != "link" for lien in liens):
-        raise SaisieInvalide()
+    liens = _liens_saisis(data, MAX_DEFAUTS)
     # une application par défaut est toujours distribuée active
     for lien in liens:
         lien.pop("desactive", None)
@@ -211,10 +220,8 @@ def save_menu_personnel():
 
     Retour : 200 le contenu enregistré ; 400 {"err": "invalid data"}
     """
-    contenu = _nettoie(corps_json(list))
-    if len(contenu) > MAX_LIENS_PERSONNELS or any(e["type"] != "link" for e in contenu):
-        raise SaisieInvalide()
-    menu = _get_menu_personnel(g.user.login)
+    contenu = _liens_saisis(corps_json(list), MAX_LIENS_PERSONNELS)
+    menu = db.session.get(MenuPersonnel, g.user.login)
     if menu is None:
         menu = MenuPersonnel(login=g.user.login)
         db.session.add(menu)

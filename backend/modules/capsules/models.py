@@ -87,3 +87,18 @@ class CapsuleSuivi(db.Model):
     nouvelle_id = db.Column(db.Integer)
     # instant de la dernière attribution ; une capsule créée après est « nouvelle »
     vu_le = db.Column(db.DateTime(timezone=True))
+
+    def recommence(self, niveau=None):
+        """
+        Repart du début du cycle en cours ; avec `niveau`, passe à ce niveau,
+        au cycle 1.
+        """
+        self.capsule_id = self.position = None
+        if niveau is not None:
+            self.niveau, self.cycle = niveau, 1
+
+    def place(self, capsule):
+        """
+        Note `capsule` comme dernière capsule montrée du cycle
+        """
+        self.capsule_id, self.position = capsule.id, capsule.position

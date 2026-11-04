@@ -63,11 +63,15 @@ def _annuaire_actif():
         abort(404, "annuaire non configuré")
 
 
-def _type_entite():
+def _type_entite(defaut):
     """
-    (classe, schéma) du type demandé par le paramètre GET `type`, ou None s'il est inconnu
+    Nom du type demandé par le paramètre GET `type` (`defaut` s'il est absent) ;
+    400 s'il est inconnu
     """
-    return TYPES_E.get(request.args.get("type", "entite"))
+    type_nom = request.args.get("type", defaut)
+    if type_nom not in TYPES_E:
+        abort(400, "type inconnu")
+    return type_nom
 
 
 def _vcard_texte(valeur):
@@ -198,10 +202,7 @@ def get_entites_nom(nom):
 
     Retour : [{id, label, fonction}]
     """
-    type_e = _type_entite()
-    if type_e is None:
-        abort(400, "type inconnu")
-    classe = type_e[0]
+    classe = TYPES_E[_type_entite("entite")][0]
     motif = "%%%s%%" % "%".join(nom.split())
     # le tri par ressemblance se fait après la requête : on lit tous les
     # candidats (le limit ne doit pas écarter les plus proches)
@@ -250,9 +251,7 @@ def get_entites():
         .options(*CHARGEMENT_COMPLET)).all()
 
     if format_ in ("csv", "vcard"):
-        type_nom = request.args.get("type", "correspondant")
-        if type_nom not in TYPES_E:
-            abort(400, "type inconnu")
+        type_nom = _type_entite("correspondant")
         entites = _membres(TYPES_E[type_nom][0], parents)
         if format_ == "vcard":
             return _fichier(

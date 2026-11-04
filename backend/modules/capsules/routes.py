@@ -76,16 +76,31 @@ def _suivante(suivi, groupes, cycles):
                 return capsule
             # fin du cycle : on recommence au début du niveau
             suivi.cycle += 1
-            suivi.capsule_id = suivi.position = None
+            suivi.recommence()
             continue
         # niveau terminé, désactivé ou sans capsule pour cet utilisateur. Le
         # dernier niveau ne se quitte pas : s'il est rouvert (nombre de cycles
         # augmenté, nouvelle capsule), l'utilisateur y reprend.
         if suivi.niveau == NIVEAUX[-1]:
             return None
-        suivi.niveau = NIVEAUX[NIVEAUX.index(suivi.niveau) + 1]
-        suivi.cycle = 1
-        suivi.capsule_id = suivi.position = None
+        suivi.recommence(NIVEAUX[NIVEAUX.index(suivi.niveau) + 1])
+
+
+def _capsule_du_jour_deja_vue(suivi, groupes, aujourdhui):
+    """
+    Capsule déjà attribuée aujourd'hui à l'utilisateur, tant qu'il peut encore
+    la voir ; None sinon (rien d'attribué aujourd'hui, ou capsule supprimée,
+    désactivée, réservée à d'autres groupes ou d'un autre niveau).
+    """
+    if suivi.date_vue != aujourdhui or (suivi.nouvelle_id or suivi.capsule_id) is None:
+        return None
+    if suivi.nouvelle_id is not None:
+        capsule = db.session.get(Capsule, suivi.nouvelle_id)
+        return capsule if capsule is not None and capsule.visible_par(groupes) else None
+    capsule = db.session.get(Capsule, suivi.capsule_id)
+    if capsule is not None and capsule.niveau == suivi.niveau and capsule.visible_par(groupes):
+        return capsule
+    return None
 
 
 @routes.route("/du-jour", methods=["GET"])
@@ -103,17 +118,7 @@ def get_capsule_du_jour():
     suivi = ligne_verrouillee(CapsuleSuivi, {"login": g.user.login}, niveau=NIVEAUX[0], cycle=1)
     jour = aujourdhui()
 
-    capsule = None
-    if suivi.date_vue == jour and (suivi.nouvelle_id or suivi.capsule_id) is not None:
-        if suivi.nouvelle_id is not None:
-            capsule = db.session.get(Capsule, suivi.nouvelle_id)
-            if capsule is not None and not capsule.visible_par(groupes):
-                capsule = None
-        else:
-            capsule = db.session.get(Capsule, suivi.capsule_id)
-            if capsule is not None and not (
-                    capsule.niveau == suivi.niveau and capsule.visible_par(groupes)):
-                capsule = None
+    capsule = _capsule_du_jour_deja_vue(suivi, groupes, jour)
     if capsule is None:
         capsule = _nouvelle(suivi, groupes, jour)
         if capsule is not None:
@@ -122,7 +127,7 @@ def get_capsule_du_jour():
             suivi.nouvelle_id = None
             capsule = _suivante(suivi, groupes, CapsuleNiveau.cycles())
             if capsule is not None:
-                suivi.capsule_id, suivi.position = capsule.id, capsule.position
+                suivi.place(capsule)
         if capsule is not None:
             suivi.date_vue = jour
             suivi.vu_le = db.func.now()
@@ -178,7 +183,7 @@ def marque_vue(id_capsule):
     avance = (niveau, cycle, capsule.position, capsule.id) > actuel
     if avance:
         suivi.niveau, suivi.cycle = capsule.niveau, cycle
-        suivi.capsule_id, suivi.position = capsule.id, capsule.position
+        suivi.place(capsule)
     db.session.commit()
     return {"avance": avance}
 

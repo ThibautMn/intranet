@@ -80,3 +80,17 @@ def liens_du_groupe(elements, label):
             if liens:
                 return liens
     return []
+
+
+def parcourt_liens(elements):
+    """
+    Produit les liens (dicts de type "link") d'une liste d'éléments de menu, ou
+    d'un lien seul, à toute profondeur (groupes, colonnes)
+    """
+    if isinstance(elements, list):
+        for element in elements:
+            yield from parcourt_liens(element)
+    elif isinstance(elements, dict):
+        if elements.get("type") == "link":
+            yield elements
+        yield from parcourt_liens(elements.get("columns"))

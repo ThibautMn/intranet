@@ -15,20 +15,22 @@ from core.saisie import contenu_saisi, corps_json
 from core.utils import (
     dossier_upload, maintenant, nom_televerse, register_module, supprime_upload, televerse_image)
 from modules.breves.models import Breve
-from modules.menu.models import Menu, MenuDefaut
+from modules.menu.models import Menu, MenuDefaut, parcourt_liens
 from .models import Page, PageFichier, PageRevision
 from .schemas import (
-    PageFichierSchema, PageResumeSchema, PageRevisionSchema, PageSchema)
+    PageFichierSchema, PageOrphelineSchema, PageResumeSchema, PageRevisionSchema, PageSchema)
 
 routes = Blueprint("pages", __name__)
 
 register_module("/pages", routes)
 
 RE_SLUG = re.compile(r"^[A-Za-z0-9_-]{1,100}$")
+# dossier des images insérées dans les pages, dans <UPLOAD_DIR>
+DOSSIER_IMAGES = "pages"
 # adresses utilisées par le front, qu'une page ne peut pas prendre (« breves »
 # et « pages » sont aussi les dossiers des images insérées dans les brèves et
-# les pages, voir add_image, et « bannieres » celui des images du bandeau ; « mes-pages » et « orphelines » sont aussi des
-# routes de ce module)
+# les pages, voir DOSSIER_IMAGES, et « bannieres » celui des images du bandeau ;
+# « mes-pages » et « orphelines » sont aussi des routes de ce module)
 SLUGS_RESERVES = {
     "login", "auth", "recherche", "breves", "edition", "static", "api", "assets",
     "annuaire", "fichier", "mes-pages", "pages", "pages-orphelines",
@@ -58,26 +60,14 @@ def _slugs_lies():
             db.select(Breve.contenu).where(Breve.archivee.is_(False))):
         slugs |= slugs_lies(contenu)
 
-    def parcourt(element):
-        if isinstance(element, list):
-            for sous_element in element:
-                parcourt(sous_element)
-        elif isinstance(element, dict):
+    for contenu in (*db.session.scalars(db.select(Menu.contenu)),
+                    *db.session.scalars(db.select(MenuDefaut.lien))):
+        for lien in parcourt_liens(contenu):
             for cle in ("target", "notice"):
-                if isinstance(element.get(cle), str):
-                    slugs.add(slug_cible(element[cle]))
-            parcourt(element.get("columns"))
-
-    for contenu in db.session.scalars(db.select(Menu.contenu)):
-        parcourt(contenu)
-    for lien in db.session.scalars(db.select(MenuDefaut.lien)):
-        parcourt(lien)
+                if isinstance(lien.get(cle), str):
+                    slugs.add(slug_cible(lien[cle]))
     slugs.discard(None)
     return slugs
-
-
-def _dossier_fichiers(slug):
-    return dossier_upload(slug)
 
 
 @routes.route("/", methods=["GET"])
@@ -165,13 +155,7 @@ def get_orphelines():
         db.select(Page)
         .where(Page.slug.not_in(_slugs_lies()))
         .order_by(Page.date_modification.desc())).all()
-    resultat = []
-    for page in pages:
-        data = PageResumeSchema().dump(page)
-        data["auteur_creation"] = page.auteur_creation
-        data["auteur_modification"] = page.auteur_modification
-        resultat.append(data)
-    return resultat
+    return PageOrphelineSchema(many=True).dump(pages)
 
 
 @routes.route("/images", methods=["POST"])
@@ -189,7 +173,7 @@ def add_image():
         200 {"nom": str, "url": str}
         400 {"err": "invalid file"} si ce n'est pas une image ou si le nom est inutilisable
     """
-    return televerse_image("pages")
+    return televerse_image(DOSSIER_IMAGES)
 
 
 @routes.route("/<slug>", methods=["GET"])
@@ -270,7 +254,7 @@ def delete_page(slug):
         abort(403, "invalid groups")
     db.session.delete(page)
     db.session.commit()
-    shutil.rmtree(_dossier_fichiers(slug), ignore_errors=True)
+    shutil.rmtree(dossier_upload(slug), ignore_errors=True)
     return {"slug": slug}
 
 
@@ -326,7 +310,7 @@ def add_fichier(slug):
     if not nom:
         abort(400, "invalid file")
 
-    dossier = _dossier_fichiers(slug)
+    dossier = dossier_upload(slug)
     os.makedirs(dossier, exist_ok=True)
     envoi.save(os.path.join(dossier, nom))
 

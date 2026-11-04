@@ -4,6 +4,9 @@ mapping bannières
 
 from server import db
 
+# dossier des images, dans <UPLOAD_DIR> (nom réservé aux pages, voir SLUGS_RESERVES)
+DOSSIER = "bannieres"
+
 
 class Banniere(db.Model):
     """

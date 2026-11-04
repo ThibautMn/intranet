@@ -15,6 +15,11 @@ routes = Blueprint("breves", __name__)
 
 register_module("/breves", routes)
 
+# dossier des images, dans <UPLOAD_DIR> (nom réservé aux pages, voir SLUGS_RESERVES)
+DOSSIER_IMAGES = "breves"
+# de la plus récente à la plus ancienne
+ORDRE = (Breve.date_publication.desc(), Breve.id.desc())
+
 
 def _get_breve_or_404(id_breve, archivee=False):
     """
@@ -24,6 +29,28 @@ def _get_breve_or_404(id_breve, archivee=False):
     if breve is None or (breve.archivee and not archivee):
         abort(404, "not found")
     return breve
+
+
+def _breve_modifiable(id_breve, archivee=False):
+    """
+    Brève (voir _get_breve_or_404) ; 403 si l'utilisateur connecté n'est ni son
+    auteur ni administrateur.
+    """
+    breve = _get_breve_or_404(id_breve, archivee)
+    if not breve.modifiable_par(g.user):
+        abort(403, "forbidden")
+    return breve
+
+
+def _archive(id_breve, archivee):
+    """
+    Archive (`archivee` vrai) ou désarchive une brève ; {"id": id_breve}
+    """
+    # une brève archivée ne se lit qu'avec `archivee` : on ne peut que la désarchiver
+    breve = _breve_modifiable(id_breve, archivee=not archivee)
+    breve.archivee = archivee
+    db.session.commit()
+    return {"id": id_breve}
 
 
 def _saisie():
@@ -48,7 +75,7 @@ def get_mes_breves():
 
     Retour : list de {"id", "titre", "auteur", "date_publication", "archivee"}
     """
-    requete = db.select(Breve).order_by(Breve.date_publication.desc(), Breve.id.desc())
+    requete = db.select(Breve).order_by(*ORDRE)
     if not g.user.is_admin:
         requete = requete.where(Breve.login == g.user.login)
     breves = db.session.scalars(requete).all()
@@ -78,7 +105,7 @@ def get_breves():
     breves = db.session.scalars(
         db.select(Breve)
         .where(filtre)
-        .order_by(Breve.date_publication.desc(), Breve.id.desc())
+        .order_by(*ORDRE)
         .limit(limite)
         .offset(debut)).all()
     return {"total": total, "breves": BreveSchema(many=True).dump(breves)}
@@ -116,9 +143,7 @@ def update_breve(id_breve):
     date de publication passe à maintenant : la brève remonte en tête de liste.
     Réservé à son auteur et aux administrateurs (403 sinon).
     """
-    breve = _get_breve_or_404(id_breve)
-    if not breve.modifiable_par(g.user):
-        abort(403, "forbidden")
+    breve = _breve_modifiable(id_breve)
     breve.titre, breve.contenu = _saisie()
     breve.date_publication = db.func.now()
     db.session.commit()
@@ -139,7 +164,7 @@ def add_image():
         200 {"nom": str, "url": str}
         400 {"err": "invalid file"} si ce n'est pas une image ou si le nom est inutilisable
     """
-    return televerse_image("breves")
+    return televerse_image(DOSSIER_IMAGES)
 
 
 @routes.route("/<int:id_breve>/archive", methods=["POST"])
@@ -150,12 +175,7 @@ def archive_breve(id_breve):
     recherche) mais reste en base. Réservé à son auteur et aux administrateurs
     (403 sinon).
     """
-    breve = _get_breve_or_404(id_breve)
-    if not breve.modifiable_par(g.user):
-        abort(403, "forbidden")
-    breve.archivee = True
-    db.session.commit()
-    return {"id": id_breve}
+    return _archive(id_breve, True)
 
 
 @routes.route("/<int:id_breve>/archive", methods=["DELETE"])
@@ -165,12 +185,7 @@ def desarchive_breve(id_breve):
     Désarchive une brève, qui est de nouveau affichée (son auteur ou un
     administrateur ; 403 sinon).
     """
-    breve = _get_breve_or_404(id_breve, archivee=True)
-    if not breve.modifiable_par(g.user):
-        abort(403, "forbidden")
-    breve.archivee = False
-    db.session.commit()
-    return {"id": id_breve}
+    return _archive(id_breve, False)
 
 
 @routes.route("/<int:id_breve>", methods=["DELETE"])
