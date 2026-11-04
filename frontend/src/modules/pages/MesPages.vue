@@ -161,6 +161,7 @@ async function changeArchivage (breve) {
             <DataTable
               v-else :value="pages[liste.cle]" data-key="id"
               :sort-field="liste.dates[0].champ" :sort-order="-1" striped-rows
+              paginator :rows="30"
             >
               <Column field="titre" header="Page" sortable>
                 <template #body="{ data }">
