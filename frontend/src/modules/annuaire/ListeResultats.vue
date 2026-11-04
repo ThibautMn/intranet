@@ -1,6 +1,6 @@
 <script setup>
 import { computed, reactive } from 'vue'
-import { useToast } from 'primevue/usetoast'
+import { useNotification } from '@/core/notification'
 
 import { parametres, telecharge } from './annuaire'
 import FicheEntite from './FicheEntite.vue'
@@ -16,7 +16,7 @@ const props = defineProps({
   outils: { type: Boolean, default: false }
 })
 
-const toast = useToast()
+const { succes, erreur } = useNotification()
 
 const SECTIONS = [
   { type: 'correspondant', titre: 'Correspondants', icone: 'pi pi-user' },
@@ -38,9 +38,9 @@ function adresses (section) {
 async function copie (section) {
   try {
     await navigator.clipboard.writeText(adresses(section))
-    toast.add({ severity: 'success', summary: 'Adresses copiées', life: 2500 })
+    succes('Adresses copiées', { life: 2500 })
   } catch (err) {
-    toast.add({ severity: 'error', summary: 'La copie a échoué', life: 4000 })
+    erreur('La copie a échoué', { life: 4000 })
   }
 }
 
@@ -49,7 +49,7 @@ async function exporte (section, format) {
     await telecharge('/annuaire/entites', parametres(props.criteres, { type: section.type, format }),
       `annuaire.${format === 'vcard' ? 'vcf' : 'csv'}`)
   } catch (err) {
-    toast.add({ severity: 'error', summary: "L'export a échoué", life: 4000 })
+    erreur("L'export a échoué", { life: 4000 })
   }
 }
 </script>

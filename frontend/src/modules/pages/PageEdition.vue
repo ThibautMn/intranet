@@ -1,7 +1,7 @@
 <script setup>
 import { ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { useToast } from 'primevue/usetoast'
+import { useNotification } from '@/core/notification'
 
 import api, { envoieFichier } from '@/core/api'
 import { useChargement } from '@/core/chargement'
@@ -22,7 +22,7 @@ const RE_SLUG = /^[A-Za-z0-9_-]{1,100}$/
 
 const router = useRouter()
 const confirmeSuppression = useConfirmeSuppression()
-const toast = useToast()
+const { succes } = useNotification()
 
 // 'absent' : la page n'existe pas encore, le formulaire sert à la créer
 const { etat, charge } = useChargement()
@@ -113,12 +113,9 @@ async function chargeRevision (revision) {
     const { data } = await api.get(adressePage(props.slug, '/revisions/' + revision.id))
     contenu.value = data.contenu
     revisionChargee.value = revision
-    toast.add({
-      severity: 'success',
-      summary: 'Version chargée',
+    succes('Version chargée', {
       detail: `Version du ${formatJourHeure(revision.date)} chargée dans l'éditeur`,
-      styleClass: 'notification-grande',
-      life: 3000
+      styleClass: 'notification-grande'
     })
   } catch (err) {
     message.value = "Cette version n'a pas pu être chargée."
@@ -132,7 +129,7 @@ function supprimePage () {
     async () => {
       try {
         await api.delete(adressePage(props.slug))
-        toast.add({ severity: 'success', summary: 'Page supprimée', life: 3000 })
+        succes('Page supprimée')
         router.push({ name: 'accueil' })
       } catch (err) {
         message.value = 'La suppression a échoué.'

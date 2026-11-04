@@ -2,7 +2,7 @@
 import { ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useConfirm } from 'primevue/useconfirm'
-import { useToast } from 'primevue/usetoast'
+import { useNotification } from '@/core/notification'
 
 import api, { envoieFichier } from '@/core/api'
 import { useChargement } from '@/core/chargement'
@@ -17,7 +17,7 @@ const props = defineProps({
 
 const router = useRouter()
 const confirm = useConfirm()
-const toast = useToast()
+const { succes } = useNotification()
 
 const { etat, charge } = useChargement()
 const titre = ref('')
@@ -81,7 +81,7 @@ function archive () {
       message.value = ''
       try {
         await api.post(adresse() + '/archive')
-        toast.add({ severity: 'success', summary: 'Brève archivée', life: 3000 })
+        succes('Brève archivée')
         router.push(retour())
       } catch {
         message.value = "L'archivage a échoué."

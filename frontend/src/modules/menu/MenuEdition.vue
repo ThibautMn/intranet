@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { useToast } from 'primevue/usetoast'
+import { useNotification } from '@/core/notification'
 
 import api from '@/core/api'
 import { useChargement } from '@/core/chargement'
@@ -20,7 +20,7 @@ import MenuColonne from './MenuColonne.vue'
 // de l'eau, sans le bouton « Enregistrer »).
 const auth = useAuthStore()
 const menuStore = useMenuStore()
-const toast = useToast()
+const { succes } = useNotification()
 
 // un onglet pour les liens personnels, un pour les applications par défaut et un pour
 // le menu complet (administrateurs), un pour les bannières
@@ -134,7 +134,7 @@ async function enregistre () {
       }
     }
     enregistreA.value = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
-    toast.add({ severity: 'success', summary: 'Menu enregistré', detail: 'Les modifications sont en ligne.', life: 5000 })
+    succes('Menu enregistré', { detail: 'Les modifications sont en ligne.', life: 5000 })
   } catch (err) {
     message.value = "Le menu n'a pas pu être enregistré. Vos modifications sont conservées ici : réessayez."
   } finally {

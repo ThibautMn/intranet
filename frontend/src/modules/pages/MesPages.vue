@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { useToast } from 'primevue/usetoast'
+import { useNotification } from '@/core/notification'
 
 import api from '@/core/api'
 import { useChargement } from '@/core/chargement'
@@ -55,7 +55,7 @@ const onglets = computed(() => [
 // onglet ouvert : le bouton de création en haut de l'encart en dépend
 const ouvert = ref(LISTES[0].cle)
 const { etat, charge } = useChargement()
-const toast = useToast()
+const { erreur } = useNotification()
 // brèves dont l'archivage est en cours d'enregistrement
 const enCours = ref(new Set())
 
@@ -75,9 +75,7 @@ async function changeArchivage (breve) {
     await (breve.archivee ? api.post(adresse) : api.delete(adresse))
   } catch {
     breve.archivee = !breve.archivee
-    toast.add({
-      severity: 'error',
-      summary: breve.archivee ? 'Désarchivage impossible' : 'Archivage impossible',
+    erreur(breve.archivee ? 'Désarchivage impossible' : 'Archivage impossible', {
       detail: 'La brève n\'a pas pu être modifiée. Réessayez dans un instant.',
       life: 5000
     })

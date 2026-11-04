@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { useToast } from 'primevue/usetoast'
+import { useNotification } from '@/core/notification'
 
 import api from '@/core/api'
 import { useConfirmeSuppression } from '@/core/confirmation'
@@ -11,7 +11,7 @@ import ContenuMd from '@/components/ContenuMd.vue'
 
 const auth = useAuthStore()
 const confirmeSuppression = useConfirmeSuppression()
-const toast = useToast()
+const { succes, erreur: notifieErreur } = useNotification()
 
 const PAR_PAGE = 10
 
@@ -49,9 +49,9 @@ function supprime (breve) {
         await api.delete('/breves/' + breve.id)
         breves.value = breves.value.filter((b) => b.id !== breve.id)
         total.value -= 1
-        toast.add({ severity: 'success', summary: 'Brève supprimée', life: 3000 })
+        succes('Brève supprimée')
       } catch (err) {
-        toast.add({ severity: 'error', summary: "La brève n'a pas pu être supprimée.", life: 6000 })
+        notifieErreur("La brève n'a pas pu être supprimée.")
       }
     }
   )

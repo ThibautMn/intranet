@@ -1,6 +1,6 @@
 <script setup>
 import { onMounted, ref } from 'vue'
-import { useToast } from 'primevue/usetoast'
+import { useNotification } from '@/core/notification'
 import Slider from 'primevue/slider'
 import ToggleSwitch from 'primevue/toggleswitch'
 
@@ -11,7 +11,7 @@ import EtatChargement from '@/components/EtatChargement.vue'
 import { chargeBanniereDuJour } from './bannieres'
 
 const confirmeSuppression = useConfirmeSuppression()
-const toast = useToast()
+const { succes, erreur } = useNotification()
 
 // de la plus ancienne à la plus récente
 const bannieres = ref([])
@@ -51,17 +51,13 @@ async function televerse (event) {
     await envoieFichier('/bannieres', fichier, {
       onUploadProgress: (e) => { progression.value = e.total ? Math.round(e.loaded / e.total * 100) : null }
     })
-    toast.add({ severity: 'success', summary: 'Bannière ajoutée', life: 3000 })
+    succes('Bannière ajoutée')
     await rafraichit()
   } catch (err) {
     const status = err.response?.status
-    toast.add({
-      severity: 'error',
-      summary: status === 413
-        ? 'Cette image est trop volumineuse.'
-        : status === 400 ? "Ce fichier n'est pas une image (png, jpg, gif, webp ou svg)." : "L'image n'a pas pu être envoyée.",
-      life: 6000
-    })
+    erreur(status === 413
+      ? 'Cette image est trop volumineuse.'
+      : status === 400 ? "Ce fichier n'est pas une image (png, jpg, gif, webp ou svg)." : "L'image n'a pas pu être envoyée.")
   } finally {
     progression.value = null
     televerseur.value?.clear()
@@ -75,7 +71,7 @@ async function modifie (banniere, champs) {
   try {
     await api.put('/bannieres/' + banniere.id, champs)
   } catch (err) {
-    toast.add({ severity: 'error', summary: "La modification n'a pas pu être enregistrée.", life: 6000 })
+    erreur("La modification n'a pas pu être enregistrée.")
   }
   await rafraichit()
 }
@@ -97,10 +93,10 @@ function supprime (banniere) {
     async () => {
       try {
         await api.delete('/bannieres/' + banniere.id)
-        toast.add({ severity: 'success', summary: 'Bannière supprimée', life: 3000 })
+        succes('Bannière supprimée')
         await rafraichit()
       } catch (err) {
-        toast.add({ severity: 'error', summary: "La bannière n'a pas pu être supprimée.", life: 6000 })
+        erreur("La bannière n'a pas pu être supprimée.")
       }
     }
   )

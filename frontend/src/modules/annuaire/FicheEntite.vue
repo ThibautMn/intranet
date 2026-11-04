@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { useToast } from 'primevue/usetoast'
+import { useNotification } from '@/core/notification'
 
 import { telecharge } from './annuaire'
 
@@ -10,7 +10,7 @@ const props = defineProps({
   entite: { type: Object, required: true }
 })
 
-const toast = useToast()
+const { erreur } = useNotification()
 const deplie = ref(false)
 
 const e = computed(() => props.entite)
@@ -23,7 +23,7 @@ async function exporteVcard () {
   try {
     await telecharge(`/annuaire/entite/${e.value.id}`, { format: 'vcard' }, `${e.value.label}.vcf`)
   } catch (err) {
-    toast.add({ severity: 'error', summary: "L'export VCard a échoué", life: 4000 })
+    erreur("L'export VCard a échoué", { life: 4000 })
   }
 }
 </script>

@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { useToast } from 'primevue/usetoast'
+import { useNotification } from '@/core/notification'
 import InputNumber from 'primevue/inputnumber'
 import SelectButton from 'primevue/selectbutton'
 import ToggleSwitch from 'primevue/toggleswitch'
@@ -17,7 +17,7 @@ import EtatChargement from '@/components/EtatChargement.vue'
 import Onglets from '@/components/Onglets.vue'
 
 const confirmeSuppression = useConfirmeSuppression()
-const toast = useToast()
+const { succes, erreur } = useNotification()
 
 // niveaux, dans l'ordre où les agents les parcourent ; un onglet par niveau
 const NIVEAUX = [
@@ -79,7 +79,7 @@ async function enregistreCycles (niveau, nb, avant = cycles.value[niveau]) {
     cycles.value = (await api.put('/capsules/cycles', { [niveau]: nb })).data.cycles
   } catch (err) {
     cycles.value = { ...cycles.value, [niveau]: avant }
-    toast.add({ severity: 'error', summary: "Le nombre de passages n'a pas pu être enregistré.", life: 6000 })
+    erreur("Le nombre de passages n'a pas pu être enregistré.")
   }
 }
 
@@ -134,7 +134,7 @@ async function deplace (niveau, index, sens) {
     const { data } = await api.post('/capsules/ordre', { niveau, ids })
     capsules.value = capsules.value.filter((capsule) => capsule.niveau !== niveau).concat(data.capsules)
   } catch (err) {
-    toast.add({ severity: 'error', summary: "L'ordre n'a pas pu être enregistré.", life: 6000 })
+    erreur("L'ordre n'a pas pu être enregistré.")
   }
 }
 
@@ -146,9 +146,9 @@ function supprime (capsule) {
       try {
         await api.delete('/capsules/' + capsule.id)
         capsules.value = capsules.value.filter((c) => c.id !== capsule.id)
-        toast.add({ severity: 'success', summary: 'Capsule supprimée', life: 3000 })
+        succes('Capsule supprimée')
       } catch (err) {
-        toast.add({ severity: 'error', summary: "La capsule n'a pas pu être supprimée.", life: 6000 })
+        erreur("La capsule n'a pas pu être supprimée.")
       }
     }
   )
@@ -181,7 +181,7 @@ async function enregistre () {
     // la capsule a pu changer de niveau : on montre l'onglet où elle se trouve
     onglet.value = data.niveau
     ouvert.value = false
-    toast.add({ severity: 'success', summary: id ? 'Capsule modifiée' : 'Capsule créée', life: 3000 })
+    succes(id ? 'Capsule modifiée' : 'Capsule créée')
   } catch (err) {
     message.value = err.response?.status === 400
       ? 'Saisie refusée : vérifiez le titre (255 caractères au plus) et les groupes.'
