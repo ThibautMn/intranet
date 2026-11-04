@@ -21,7 +21,7 @@ function attributs (element) {
 // bloc non modifiable affiché dans un cadre, qui permet de le sélectionner
 // (pour le déplacer ou le supprimer)
 function vueBloc (balise, { fige = false } = {}) {
-  return ({ node }) => {
+  return ({ node, editor, getPos }) => {
     const dom = document.createElement('div')
     dom.className = 'bloc-integre'
     const element = document.createElement(balise)
@@ -34,9 +34,51 @@ function vueBloc (balise, { fige = false } = {}) {
     // un cadre capterait les clics, qui ne sélectionneraient plus le bloc
     if (fige) element.style.pointerEvents = 'none'
     dom.append(element)
+
+    // poignée d'angle : glisser la souris change la largeur, la hauteur suit
+    // les proportions ; la taille est enregistrée au relâchement
+    if (editor.isEditable) {
+      const poignee = document.createElement('span')
+      poignee.className = 'poignee-bloc'
+      poignee.title = 'Glisser pour redimensionner'
+      poignee.addEventListener('pointerdown', (event) => {
+        event.preventDefault()
+        event.stopPropagation()
+        poignee.setPointerCapture(event.pointerId)
+        const depart = element.getBoundingClientRect()
+        const x0 = event.clientX
+        let largeur = Math.round(depart.width)
+        let hauteur = Math.round(depart.height)
+        const surMouvement = (e) => {
+          largeur = Math.max(MIN_BLOC, Math.round(depart.width + e.clientX - x0))
+          hauteur = Math.round(largeur * depart.height / depart.width)
+          element.style.width = largeur + 'px'
+          element.style.height = hauteur + 'px'
+        }
+        const surRelache = () => {
+          poignee.removeEventListener('pointermove', surMouvement)
+          poignee.removeEventListener('pointerup', surRelache)
+          poignee.removeEventListener('pointercancel', surRelache)
+          const position = getPos()
+          if (position == null) return
+          const { style, ...autres } = node.attrs.attributs
+          // un style en ligne reprenait peut-être l'ancienne taille
+          const reste = (style || '').split(';').filter((r) => r.trim() && !/^\s*(width|height)\s*:/.test(r)).join(';')
+          const attributs = { ...autres, width: String(largeur), height: String(hauteur) }
+          if (reste) attributs.style = reste
+          editor.view.dispatch(editor.state.tr.setNodeMarkup(position, undefined, { ...node.attrs, attributs }))
+        }
+        poignee.addEventListener('pointermove', surMouvement)
+        poignee.addEventListener('pointerup', surRelache)
+        poignee.addEventListener('pointercancel', surRelache)
+      })
+      dom.append(poignee)
+    }
     return { dom }
   }
 }
+
+const MIN_BLOC = 100
 
 const attributsBruts = {
   default: {},
@@ -142,7 +184,11 @@ export const ImageTexte = Image.extend({
       src: { default: null, parseHTML: (element) => adresseAbsolue(element.getAttribute('src')) }
     }
   }
-}).configure({ inline: true })
+}).configure({
+  inline: true,
+  // poignées aux angles ; largeur et hauteur enregistrées dans l'<img>
+  resize: { enabled: true, directions: ['top-left', 'top-right', 'bottom-left', 'bottom-right'], minWidth: 40, minHeight: 40, alwaysPreserveAspectRatio: true }
+})
 
 // icône PrimeIcons ou Tabler dans le texte : <i class="pi pi-…"> ou
 // <i class="ti ti-…">, vide (le glyphe vient de la police), qui prend la

@@ -44,7 +44,7 @@ const editeur = useEditor({
     TextAlign.configure({ types: ['heading', 'paragraph'] }),
     TextStyle,
     FontSize,
-    TableKit
+    TableKit.configure({ table: { resizable: true } })
   ],
   editorProps: {
     attributes: {
@@ -600,6 +600,69 @@ const outilsTableau = [
   border-radius: 6px;
   line-height: 0;
   cursor: pointer;
+}
+
+.zone :deep(.bloc-integre) {
+  position: relative;
+}
+
+.zone :deep(.poignee-bloc) {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  width: 14px;
+  height: 14px;
+  background-color: var(--p-primary-color);
+  border: 2px solid #fff;
+  border-radius: 3px;
+  cursor: nwse-resize;
+  touch-action: none;
+}
+
+/* image : poignées d'angle, visibles au survol et quand elle est sélectionnée */
+.zone :deep([data-resize-handle]) {
+  display: none;
+  width: 12px;
+  height: 12px;
+  background-color: var(--p-primary-color);
+  border: 2px solid #fff;
+  border-radius: 3px;
+  z-index: 2;
+}
+
+.zone :deep([data-resize-container]:hover [data-resize-handle]),
+.zone :deep([data-resize-container].ProseMirror-selectednode [data-resize-handle]),
+.zone :deep([data-resize-state='true'] [data-resize-handle]) {
+  display: block;
+}
+
+.zone :deep([data-resize-handle='top-left']) { cursor: nwse-resize; transform: translate(-50%, -50%); }
+.zone :deep([data-resize-handle='bottom-right']) { cursor: nwse-resize; transform: translate(50%, 50%); }
+.zone :deep([data-resize-handle='top-right']) { cursor: nesw-resize; transform: translate(50%, -50%); }
+.zone :deep([data-resize-handle='bottom-left']) { cursor: nesw-resize; transform: translate(-50%, 50%); }
+
+/* tableau : bord des colonnes à tirer */
+.zone :deep(.tiptap .tableWrapper) {
+  overflow-x: auto;
+}
+
+.zone :deep(.tiptap td),
+.zone :deep(.tiptap th) {
+  position: relative;
+}
+
+.zone :deep(.column-resize-handle) {
+  position: absolute;
+  top: 0;
+  right: -2px;
+  bottom: -2px;
+  width: 4px;
+  background-color: var(--p-primary-color);
+  pointer-events: none;
+}
+
+.zone :deep(.tiptap.resize-cursor) {
+  cursor: col-resize;
 }
 
 .zone :deep(.bloc-integre.ProseMirror-selectednode),

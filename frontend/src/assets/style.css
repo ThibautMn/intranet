@@ -158,6 +158,12 @@ h4 {
   max-width: 100%;
 }
 
+/* taille réglée dans l'éditeur (attribut width) : les proportions restent */
+.contenu-md img[width],
+.contenu-md video[width] {
+  height: auto;
+}
+
 .contenu-md li::marker {
   color: var(--orange-pnc);
 }
