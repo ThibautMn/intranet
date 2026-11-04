@@ -8,6 +8,7 @@ import ToggleSwitch from 'primevue/toggleswitch'
 import api from '@/core/api'
 import { useChargement } from '@/core/chargement'
 import { useConfirmeSuppression } from '@/core/confirmation'
+import { useDiffere } from '@/core/differe'
 import { useGroupes, MESSAGE_LDAP } from '@/core/groupes'
 import { deplaceDans } from '@/core/listes'
 import BoutonsOrdre from '@/components/BoutonsOrdre.vue'
@@ -62,7 +63,7 @@ function texteCycles (niveau) {
 
 // dernier nombre fini choisi, repris quand on quitte le mode « en boucle »
 const derniersNb = ref({})
-const minuteries = {}
+const { planifie, annule } = useDiffere()
 
 function nbAffiche (niveau) {
   const nb = cycles.value[niveau]
@@ -90,16 +91,15 @@ function changeNb (niveau, nb) {
   if (!(niveau in enregistres)) enregistres[niveau] = cycles.value[niveau]
   derniersNb.value[niveau] = nb
   cycles.value = { ...cycles.value, [niveau]: nb }
-  clearTimeout(minuteries[niveau])
-  minuteries[niveau] = setTimeout(() => {
+  planifie(niveau, () => {
     const avant = enregistres[niveau]
     delete enregistres[niveau]
     enregistreCycles(niveau, nb, avant)
-  }, 500)
+  })
 }
 
 function changeBoucle (niveau, boucle) {
-  clearTimeout(minuteries[niveau])
+  annule(niveau)
   const avant = enregistres[niveau] ?? cycles.value[niveau]
   delete enregistres[niveau]
   enregistreCycles(niveau, boucle ? -1 : nbAffiche(niveau), avant)

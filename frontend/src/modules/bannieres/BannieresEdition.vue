@@ -7,6 +7,7 @@ import ToggleSwitch from 'primevue/toggleswitch'
 import api, { messageEnvoi } from '@/core/api'
 import { useChargement } from '@/core/chargement'
 import { useConfirmeSuppression } from '@/core/confirmation'
+import { useDiffere } from '@/core/differe'
 import EtatChargement from '@/components/EtatChargement.vue'
 import TeleversementFichier from '@/components/TeleversementFichier.vue'
 import { chargeBanniereDuJour } from './bannieres'
@@ -60,12 +61,11 @@ async function modifie (banniere, champs) {
 
 // cadrage, au curseur ou au clavier : affiché tout de suite, enregistré une
 // fois la valeur stabilisée
-const minuteries = {}
+const { planifie } = useDiffere()
 
 function cadre (banniere, valeur) {
   banniere.cadrage = valeur
-  clearTimeout(minuteries[banniere.id])
-  minuteries[banniere.id] = setTimeout(() => modifie(banniere, { cadrage: valeur }), 500)
+  planifie(banniere.id, () => modifie(banniere, { cadrage: valeur }))
 }
 
 function supprime (banniere) {
