@@ -6,8 +6,8 @@ from flask import Blueprint, abort, g, request
 
 from server import db
 from core.auth.utils import check_auth
-from core.contenu import normalise
-from core.utils import enregistre_image, register_module
+from core.saisie import SaisieInvalide, contenu_saisi, corps_json
+from core.utils import register_module, televerse_image
 from .models import Breve
 from .schemas import BreveSchema
 
@@ -28,17 +28,14 @@ def _get_breve_or_404(id_breve, archivee=False):
 
 def _saisie():
     """
-    (titre, contenu) saisis, ou None s'ils sont invalides ; le titre est
-    facultatif (chaîne vide)
+    (titre, contenu) saisis ; SaisieInvalide s'ils sont invalides. Le titre est
+    une chaîne de 255 caractères au plus, éventuellement vide.
     """
-    data = request.get_json(silent=True) or {}
-    titre, contenu = data.get("titre"), data.get("contenu")
-    if not isinstance(titre, str) or not isinstance(contenu, str):
-        return None
-    titre = titre.strip()
-    if len(titre) > 255:
-        return None
-    return titre, normalise(contenu)
+    data = corps_json()
+    titre = data.get("titre")
+    if not isinstance(titre, str) or len(titre.strip()) > 255:
+        raise SaisieInvalide()
+    return titre.strip(), contenu_saisi(data.get("contenu"))
 
 
 @routes.route("/mes-breves", methods=["GET"])
@@ -103,11 +100,9 @@ def add_breve():
     Données attendues : {"titre": str (vide si pas de titre), "contenu": str (HTML)}
     Retour : 201 la brève ; 400 {"err": "invalid data"}
     """
-    saisie = _saisie()
-    if saisie is None:
-        abort(400, "invalid data")
+    titre, contenu = _saisie()
     breve = Breve(
-        titre=saisie[0], contenu=saisie[1], auteur=g.user.name, login=g.user.login)
+        titre=titre, contenu=contenu, auteur=g.user.name, login=g.user.login)
     db.session.add(breve)
     db.session.commit()
     return BreveSchema().dump(breve), 201
@@ -124,10 +119,7 @@ def update_breve(id_breve):
     breve = _get_breve_or_404(id_breve)
     if not breve.modifiable_par(g.user):
         abort(403, "forbidden")
-    saisie = _saisie()
-    if saisie is None:
-        abort(400, "invalid data")
-    breve.titre, breve.contenu = saisie
+    breve.titre, breve.contenu = _saisie()
     breve.date_publication = db.func.now()
     db.session.commit()
     return BreveSchema().dump(breve)
@@ -147,10 +139,7 @@ def add_image():
         200 {"nom": str, "url": str}
         400 {"err": "invalid file"} si ce n'est pas une image ou si le nom est inutilisable
     """
-    image = enregistre_image(request.files.get("fichier"), "breves")
-    if image is None:
-        abort(400, "invalid file")
-    return image
+    return televerse_image("breves")
 
 
 @routes.route("/<int:id_breve>/archive", methods=["POST"])

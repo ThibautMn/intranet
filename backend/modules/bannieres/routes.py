@@ -8,16 +8,14 @@ dépend que de la date et de la liste : tout le monde voit la même image dans
 la journée. Sans bannière active, le front garde son image par défaut.
 """
 
-import datetime
-import os
 import random
-from zoneinfo import ZoneInfo
 
-from flask import Blueprint, abort, g, request
+from flask import Blueprint, g
 
 from server import db
 from core.auth.utils import check_auth
-from core.utils import dossier_upload, enregistre_image, register_module
+from core.saisie import SaisieInvalide, corps_json, est_entier
+from core.utils import aujourdhui, register_module, supprime_upload, televerse_image
 from .models import Banniere
 from .schemas import BanniereSchema
 
@@ -25,15 +23,8 @@ routes = Blueprint("bannieres", __name__)
 
 register_module("/bannieres", routes)
 
-# le changement d'image se fait à minuit, heure française
-FUSEAU = ZoneInfo("Europe/Paris")
 # dossier des images, dans <UPLOAD_DIR> (nom réservé aux pages, voir SLUGS_RESERVES)
 DOSSIER = "bannieres"
-
-
-def _entier(valeur):
-    """un int JSON (bool est une sous-classe d'int en Python)"""
-    return isinstance(valeur, int) and not isinstance(valeur, bool)
 
 
 def _du_jour():
@@ -44,7 +35,7 @@ def _du_jour():
         db.select(Banniere).where(Banniere.active.is_(True)).order_by(Banniere.id)).all()
     if not actives:
         return None
-    jour = datetime.datetime.now(FUSEAU).date().toordinal()
+    jour = aujourdhui().toordinal()
     cycle, rang = divmod(jour, len(actives))
     random.Random(cycle).shuffle(actives)
     return actives[rang]
@@ -88,9 +79,7 @@ def add_banniere():
 
     Retour : 201 la bannière ; 400 {"err": "invalid file"} si ce n'est pas une image
     """
-    image = enregistre_image(request.files.get("fichier"), DOSSIER)
-    if image is None:
-        abort(400, "invalid file")
+    image = televerse_image(DOSSIER)
     derniere = db.session.scalar(db.select(db.func.max(Banniere.position))) or 0
     banniere = Banniere(fichier=image["nom"], position=derniere + 1, auteur=g.user.name)
     db.session.add(banniere)
@@ -108,13 +97,11 @@ def update_banniere(id_banniere):
     Retour : la bannière ; 400 {"err": "invalid data"}
     """
     banniere = db.get_or_404(Banniere, id_banniere, description="not found")
-    data = request.get_json(silent=True)
-    if not isinstance(data, dict):
-        abort(400, "invalid data")
+    data = corps_json()
     active = data.get("active", banniere.active)
     cadrage = data.get("cadrage", banniere.cadrage)
-    if not isinstance(active, bool) or not _entier(cadrage) or not 0 <= cadrage <= 100:
-        abort(400, "invalid data")
+    if not isinstance(active, bool) or not est_entier(cadrage) or not 0 <= cadrage <= 100:
+        raise SaisieInvalide()
     banniere.active, banniere.cadrage = active, cadrage
     db.session.commit()
     return BanniereSchema().dump(banniere)
@@ -127,9 +114,8 @@ def delete_banniere(id_banniere):
     Supprime une bannière et son image.
     """
     banniere = db.get_or_404(Banniere, id_banniere, description="not found")
-    chemin = dossier_upload(DOSSIER, banniere.fichier)
+    fichier = banniere.fichier
     db.session.delete(banniere)
     db.session.commit()
-    if os.path.isfile(chemin):
-        os.remove(chemin)
+    supprime_upload(DOSSIER, fichier)
     return {"id": id_banniere}

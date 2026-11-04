@@ -2,11 +2,10 @@
 mapping menu
 """
 
-import unicodedata
-
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 
 from server import db
+from core.utils import sans_accents
 
 
 class Menu(db.Model):
@@ -70,8 +69,7 @@ class MenuDefaut(db.Model):
 
 
 def _normalise(texte):
-    texte = unicodedata.normalize("NFD", texte)
-    return "".join(c for c in texte if not unicodedata.combining(c)).strip().lower()
+    return sans_accents(texte).strip().lower()
 
 
 def liens_du_groupe(elements, label):

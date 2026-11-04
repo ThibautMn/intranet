@@ -51,7 +51,6 @@ import json
 import os
 import re
 import sys
-from zoneinfo import ZoneInfo
 
 from ldap3.core.exceptions import LDAPException
 from sqlalchemy import func, select, text, update
@@ -60,12 +59,11 @@ from server import db, get_app
 from core.auth.ldap import logins_par_nom
 from core.contenu import titre_depuis_html
 from core.markdown import markdown_vers_html
-from core.utils import dossier_upload
+from core.utils import FUSEAU, dossier_upload
 from modules.breves.models import Breve
 from modules.menu.models import Menu, MenuDefaut, liens_du_groupe
 from modules.pages.models import MAX_REVISIONS, Page, PageFichier, PageRevision
 
-TZ = ZoneInfo("Europe/Paris")
 MENU_CODE = "principal"
 # groupe du menu dont les liens deviennent des applications par défaut
 GROUPE_DEFAUTS = "Applications internes"
@@ -80,7 +78,7 @@ RE_REV = re.compile(r"^rev_(\d{4})_(\d\d)_(\d\d)\.md$")
 
 
 def parse_date(chaine):
-    return datetime.datetime.strptime(chaine, "%d/%m/%Y à %H:%M:%S").replace(tzinfo=TZ)
+    return datetime.datetime.strptime(chaine, "%d/%m/%Y à %H:%M:%S").replace(tzinfo=FUSEAU)
 
 
 def nettoie_auteur(auteur):
@@ -158,7 +156,7 @@ def importe_pages(source, rapport):
             rev_contenu, rev_date, rev_auteur = lit_md(os.path.join(rep, fichier))
             if rev_date is None:
                 rev_date = datetime.datetime(
-                    int(nom.group(1)), int(nom.group(2)), int(nom.group(3)), tzinfo=TZ)
+                    int(nom.group(1)), int(nom.group(2)), int(nom.group(3)), tzinfo=FUSEAU)
                 rapport["revisions_sans_date"] += 1
             if rev_date == date_modif and rev_contenu == contenu:
                 continue
@@ -169,7 +167,7 @@ def importe_pages(source, rapport):
             key=lambda rev: rev[0])
         if date_modif is None:
             date_modif = revisions[-1][0] if revisions else datetime.datetime.fromtimestamp(
-                os.path.getmtime(courant), TZ)
+                os.path.getmtime(courant), FUSEAU)
             rapport["avertissements"].append(
                 "page %s : date de modification absente, %s retenue"
                 % (slug, date_modif.strftime("%d/%m/%Y")))
@@ -224,7 +222,7 @@ def importe_breves(source, rapport):
         # l'ordre entre brèves du même jour. Les fils de service n'existent
         # plus (seul « index », l'accueil, reste) : leurs brèves sont archivées.
         for rang, item in enumerate(reversed(items)):
-            jour = datetime.datetime.strptime(item["date"], "%d/%m/%Y").replace(tzinfo=TZ)
+            jour = datetime.datetime.strptime(item["date"], "%d/%m/%Y").replace(tzinfo=FUSEAU)
             db.session.add(Breve(
                 archivee=depot != "index",
                 titre=item["title"].strip()[:255],
@@ -275,7 +273,7 @@ def importe_fichiers(rapport):
                 continue
             page.fichiers.append(PageFichier(
                 nom=nom,
-                date_ajout=datetime.datetime.fromtimestamp(os.path.getmtime(chemin), TZ)))
+                date_ajout=datetime.datetime.fromtimestamp(os.path.getmtime(chemin), FUSEAU)))
             rapport["fichiers"] += 1
 
 

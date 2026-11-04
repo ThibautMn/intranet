@@ -14,36 +14,20 @@ Chaque utilisateur connecté voit une capsule par jour au-dessus des brèves :
 - une capsule réservée à des groupes n'est vue que de leurs membres.
 """
 
-import datetime
-from zoneinfo import ZoneInfo
-
-from flask import Blueprint, abort, g, request
-from sqlalchemy.dialects.postgresql import insert
+from flask import Blueprint, abort, g
 
 from server import db
+from core.bdd import ligne_verrouillee
 from core.auth.ldap import groupes_proposes
 from core.auth.utils import check_auth
-from core.contenu import normalise
-from core.utils import register_module
+from core.saisie import SaisieInvalide, contenu_saisi, corps_json, est_entier, groupes_saisis
+from core.utils import FUSEAU, aujourdhui, register_module
 from .models import NIVEAUX, Capsule, CapsuleNiveau, CapsuleSuivi
 from .schemas import CapsuleSchema
 
 routes = Blueprint("capsules", __name__)
 
 register_module("/capsules", routes)
-
-# le changement de capsule se fait à minuit, heure française
-FUSEAU = ZoneInfo("Europe/Paris")
-
-
-def _aujourdhui():
-    return datetime.datetime.now(FUSEAU).date()
-
-
-def _entier(valeur):
-    """un int JSON (bool est une sous-classe d'int en Python)"""
-    return isinstance(valeur, int) and not isinstance(valeur, bool)
-
 
 def _groupes(user):
     return {groupe.lower() for groupe in user.groups}
@@ -60,7 +44,7 @@ def _capsules(niveau, groupes):
     return [capsule for capsule in capsules if capsule.visible_par(groupes)]
 
 
-def _nouvelle(suivi, groupes, aujourdhui):
+def _nouvelle(suivi, groupes, jour):
     """
     Plus ancienne capsule visible créée depuis la dernière attribution de
     l'utilisateur, avant aujourd'hui : une capsule ajoutée apparaît pour tout
@@ -73,7 +57,7 @@ def _nouvelle(suivi, groupes, aujourdhui):
         .where(Capsule.date_creation > suivi.vu_le, Capsule.active.is_(True))
         .order_by(Capsule.date_creation, Capsule.id)).all()
     return next((c for c in capsules
-                 if c.date_creation.astimezone(FUSEAU).date() < aujourdhui
+                 if c.date_creation.astimezone(FUSEAU).date() < jour
                  and c.visible_par(groupes)), None)
 
 
@@ -119,19 +103,12 @@ def get_capsule_du_jour():
     passage en cours de l'utilisateur)
     """
     groupes = _groupes(g.user)
-    db.session.execute(
-        insert(CapsuleSuivi)
-        .values(login=g.user.login, niveau=NIVEAUX[0], cycle=1)
-        .on_conflict_do_nothing())
     # verrou : deux onglets ouverts en même temps ne font pas avancer deux fois
-    suivi = db.session.scalars(
-        db.select(CapsuleSuivi)
-        .where(CapsuleSuivi.login == g.user.login)
-        .with_for_update()).one()
-    aujourdhui = _aujourdhui()
+    suivi = ligne_verrouillee(CapsuleSuivi, {"login": g.user.login}, niveau=NIVEAUX[0], cycle=1)
+    jour = aujourdhui()
 
     capsule = None
-    if suivi.date_vue == aujourdhui and (suivi.nouvelle_id or suivi.capsule_id) is not None:
+    if suivi.date_vue == jour and (suivi.nouvelle_id or suivi.capsule_id) is not None:
         if suivi.nouvelle_id is not None:
             capsule = db.session.get(Capsule, suivi.nouvelle_id)
             if capsule is not None and not capsule.visible_par(groupes):
@@ -142,7 +119,7 @@ def get_capsule_du_jour():
                     capsule.niveau == suivi.niveau and capsule.visible_par(groupes)):
                 capsule = None
     if capsule is None:
-        capsule = _nouvelle(suivi, groupes, aujourdhui)
+        capsule = _nouvelle(suivi, groupes, jour)
         if capsule is not None:
             suivi.nouvelle_id = capsule.id
         else:
@@ -151,7 +128,7 @@ def get_capsule_du_jour():
             if capsule is not None:
                 suivi.capsule_id, suivi.position = capsule.id, capsule.position
         if capsule is not None:
-            suivi.date_vue = aujourdhui
+            suivi.date_vue = jour
             suivi.vu_le = db.func.now()
     db.session.commit()
     return {
@@ -192,18 +169,11 @@ def marque_vue(id_capsule):
     capsule = db.get_or_404(Capsule, id_capsule, description="not found")
     if not capsule.visible_par(_groupes(g.user)):
         abort(404, "not found")
-    cycle = (request.get_json(silent=True) or {}).get("cycle")
+    cycle = corps_json().get("cycle")
     maximum = CapsuleNiveau.cycles()[capsule.niveau]
-    if not _entier(cycle) or cycle < 1 or (maximum != -1 and cycle > max(maximum, 1)):
-        abort(400, "invalid data")
-    db.session.execute(
-        insert(CapsuleSuivi)
-        .values(login=g.user.login, niveau=NIVEAUX[0], cycle=1)
-        .on_conflict_do_nothing())
-    suivi = db.session.scalars(
-        db.select(CapsuleSuivi)
-        .where(CapsuleSuivi.login == g.user.login)
-        .with_for_update()).one()
+    if not est_entier(cycle) or cycle < 1 or (maximum != -1 and cycle > max(maximum, 1)):
+        raise SaisieInvalide()
+    suivi = ligne_verrouillee(CapsuleSuivi, {"login": g.user.login}, niveau=NIVEAUX[0], cycle=1)
     # rang d'une capsule dans le parcours : (niveau, cycle, position, id)
     actuel = (NIVEAUX.index(suivi.niveau), suivi.cycle,
               suivi.position if suivi.capsule_id is not None else float("-inf"),
@@ -219,28 +189,24 @@ def marque_vue(id_capsule):
 
 def _saisie():
     """
-    Champs d'une capsule saisis (dict), ou None s'ils sont invalides
+    Champs d'une capsule saisis (dict) ; SaisieInvalide s'ils sont invalides.
+    Le titre est facultatif : vide ou absent, il vaut None.
     """
-    data = request.get_json(silent=True) or {}
+    data = corps_json()
     titre = data.get("titre") or None
-    contenu = data.get("contenu")
-    groupes = data.get("groupes") or []
     position = data.get("position", 0)
     active = data.get("active", True)
     if (data.get("niveau") not in NIVEAUX
-            or not isinstance(contenu, str)
             or (titre is not None and (not isinstance(titre, str) or len(titre.strip()) > 255))
-            or not isinstance(groupes, list)
-            or not all(isinstance(groupe, str) and len(groupe.strip()) <= 100 for groupe in groupes)
-            or not _entier(position)
+            or not est_entier(position)
             or not isinstance(active, bool)):
-        return None
+        raise SaisieInvalide()
     return {
         "niveau": data["niveau"],
         "position": position,
         "titre": (titre.strip() or None) if titre else None,
-        "contenu": normalise(contenu),
-        "groupes": sorted({groupe.strip().lower() for groupe in groupes if groupe.strip()}),
+        "contenu": contenu_saisi(data.get("contenu")),
+        "groupes": groupes_saisis(data.get("groupes")),
         "active": active,
     }
 
@@ -271,11 +237,11 @@ def update_cycles():
     Données attendues : {niveau: int} (ex. {"agent": -1})
     Retour : {"cycles": {niveau: int}} ; 400 {"err": "invalid data"}
     """
-    data = request.get_json(silent=True)
-    if (not isinstance(data, dict) or not data
+    data = corps_json()
+    if (not data
             or not all(niveau in NIVEAUX for niveau in data)
-            or not all(_entier(nb) and -1 <= nb <= 1000 for nb in data.values())):
-        abort(400, "invalid data")
+            or not all(est_entier(nb) and -1 <= nb <= 1000 for nb in data.values())):
+        raise SaisieInvalide()
     for niveau, nb_cycles in data.items():
         db.session.merge(CapsuleNiveau(niveau=niveau, nb_cycles=nb_cycles))
     db.session.commit()
@@ -302,10 +268,7 @@ def add_capsule():
     "titre": str?, "position": int?, "groupes": [str]?, "active": bool?}
     Retour : 201 la capsule ; 400 {"err": "invalid data"}
     """
-    saisie = _saisie()
-    if saisie is None:
-        abort(400, "invalid data")
-    capsule = Capsule(auteur=g.user.name, **saisie)
+    capsule = Capsule(auteur=g.user.name, **_saisie())
     db.session.add(capsule)
     db.session.commit()
     return CapsuleSchema().dump(capsule), 201
@@ -322,16 +285,16 @@ def ordonne_capsules():
     Données attendues : {"niveau": str, "ids": [int]}
     Retour : {"capsules": les capsules du niveau} ; 400 {"err": "invalid data"}
     """
-    data = request.get_json(silent=True) or {}
+    data = corps_json()
     niveau, ids = data.get("niveau"), data.get("ids")
-    if (niveau not in NIVEAUX or not isinstance(ids, list) or len(set(ids)) != len(ids)
-            or not all(_entier(i) for i in ids)):
-        abort(400, "invalid data")
+    if (niveau not in NIVEAUX or not isinstance(ids, list)
+            or not all(est_entier(i) for i in ids) or len(set(ids)) != len(ids)):
+        raise SaisieInvalide()
     capsules = {
         capsule.id: capsule
         for capsule in db.session.scalars(db.select(Capsule).where(Capsule.niveau == niveau))}
     if not set(ids) <= set(capsules):
-        abort(400, "invalid data")
+        raise SaisieInvalide()
     for position, id_capsule in enumerate(ids, 1):
         capsules[id_capsule].position = position
     db.session.commit()
@@ -346,10 +309,7 @@ def update_capsule(id_capsule):
     Modifie une capsule (administrateurs) ; mêmes données que la création.
     """
     capsule = db.get_or_404(Capsule, id_capsule, description="not found")
-    saisie = _saisie()
-    if saisie is None:
-        abort(400, "invalid data")
-    for champ, valeur in saisie.items():
+    for champ, valeur in _saisie().items():
         setattr(capsule, champ, valeur)
     capsule.auteur = g.user.name
     db.session.commit()

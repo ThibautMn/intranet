@@ -7,13 +7,13 @@ import re
 import shutil
 
 from flask import Blueprint, abort, g, request
-from werkzeug.utils import secure_filename
 
 from server import db
 from core.auth.utils import check_auth
-from core.contenu import normalise, slug_cible, slugs_lies, titre_depuis_html
+from core.contenu import slug_cible, slugs_lies, titre_depuis_html
+from core.saisie import contenu_saisi, corps_json
 from core.utils import (
-    dossier_upload, enregistre_image, maintenant, register_module)
+    dossier_upload, maintenant, nom_televerse, register_module, supprime_upload, televerse_image)
 from modules.breves.models import Breve
 from modules.menu.models import Menu, MenuDefaut
 from .models import Page, PageFichier, PageRevision
@@ -189,10 +189,7 @@ def add_image():
         200 {"nom": str, "url": str}
         400 {"err": "invalid file"} si ce n'est pas une image ou si le nom est inutilisable
     """
-    image = enregistre_image(request.files.get("fichier"), "pages")
-    if image is None:
-        abort(400, "invalid file")
-    return image
+    return televerse_image("pages")
 
 
 @routes.route("/<slug>", methods=["GET"])
@@ -225,11 +222,8 @@ def save_page(slug):
         200 / 201 la page (201 si elle vient d'être créée)
         400 {"err": "invalid slug"} ou {"err": "invalid data"}
     """
-    data = request.get_json(silent=True) or {}
-    contenu = data.get("contenu")
-    if not isinstance(contenu, str):
-        abort(400, "invalid data")
-    contenu = normalise(contenu)
+    data = corps_json()
+    contenu = contenu_saisi(data.get("contenu"))
     now = maintenant()
 
     page = _get_page(slug)
@@ -328,7 +322,7 @@ def add_fichier(slug):
     """
     page = _get_page_or_404(slug)
     envoi = request.files.get("fichier")
-    nom = secure_filename(envoi.filename) if envoi and envoi.filename else ""
+    nom = nom_televerse(envoi)
     if not nom:
         abort(400, "invalid file")
 
@@ -356,9 +350,8 @@ def delete_fichier(slug, id_fichier):
     fichier = db.session.get(PageFichier, id_fichier)
     if fichier is None or fichier.page.slug != slug:
         abort(404, "not found")
-    chemin = os.path.join(_dossier_fichiers(slug), fichier.nom)
+    nom = fichier.nom
     db.session.delete(fichier)
     db.session.commit()
-    if os.path.isfile(chemin):
-        os.remove(chemin)
+    supprime_upload(slug, nom)
     return {"id": id_fichier}

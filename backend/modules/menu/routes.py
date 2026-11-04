@@ -2,12 +2,13 @@
 routes menu
 """
 
-from flask import Blueprint, abort, g, request
-from sqlalchemy.dialects.postgresql import insert
+from flask import Blueprint, g
 
 from server import db
 from core.auth.ldap import groupes_proposes
 from core.auth.utils import check_auth
+from core.bdd import ligne_verrouillee
+from core.saisie import SaisieInvalide, corps_json, est_entier, groupes_saisis
 from core.utils import maintenant, register_module
 from .models import Menu, MenuDefaut, MenuPersonnel
 
@@ -29,18 +30,18 @@ def _get_menu(code):
 def _nettoie(elements, profondeur=0):
     """
     Copie validée d'une liste d'éléments de menu (liens et groupes), réduite
-    aux champs connus. ValueError si la structure est incorrecte.
+    aux champs connus. SaisieInvalide si la structure est incorrecte.
     """
     if not isinstance(elements, list) or profondeur > PROFONDEUR_MAX:
-        raise ValueError
+        raise SaisieInvalide()
     propre = []
     for element in elements:
         if not isinstance(element, dict) or not isinstance(element.get("label"), str):
-            raise ValueError
+            raise SaisieInvalide()
         label = element["label"].strip()[:200]
         if element.get("type") == "link":
             if not isinstance(element.get("target"), str):
-                raise ValueError
+                raise SaisieInvalide()
             lien = {
                 "type": "link",
                 "label": label,
@@ -59,14 +60,14 @@ def _nettoie(elements, profondeur=0):
         elif element.get("type") == "group":
             colonnes = element.get("columns")
             if not isinstance(colonnes, list):
-                raise ValueError
+                raise SaisieInvalide()
             propre.append({
                 "type": "group",
                 "label": label,
                 "columns": [_nettoie(colonne, profondeur + 1) for colonne in colonnes],
             })
         else:
-            raise ValueError
+            raise SaisieInvalide()
     return propre
 
 
@@ -101,13 +102,8 @@ def _distribue_defauts(login, groupes):
         if defaut.id not in recus and defaut.visible_par(groupes)]
     if not defauts:
         return menu
-    if menu is None:
-        db.session.execute(
-            insert(MenuPersonnel).values(login=login, contenu=[]).on_conflict_do_nothing())
     # verrou : deux visites simultanées ne distribuent pas deux fois
-    menu = db.session.scalar(
-        db.select(MenuPersonnel).where(MenuPersonnel.login == login)
-        .with_for_update().execution_options(populate_existing=True))
+    menu = ligne_verrouillee(MenuPersonnel, {"login": login}, contenu=[])
     recus = set(menu.defauts_recus)
     contenu = list(menu.contenu)
     adresses = {lien.get("target") for lien in contenu}
@@ -158,27 +154,21 @@ def save_defauts():
 
     Retour : 200 la liste enregistrée (comme GET) ; 400 {"err": "invalid data"}
     """
-    data = request.get_json(silent=True)
-    try:
-        if not isinstance(data, list) or len(data) > MAX_DEFAUTS:
-            raise ValueError
-        liens = _nettoie(data)
-        if any(lien["type"] != "link" for lien in liens):
-            raise ValueError
-        # une application par défaut est toujours distribuée active
-        for lien in liens:
-            lien.pop("desactive", None)
-        saisies = []
-        for element, lien in zip(data, liens):
-            id_defaut = element.get("id")
-            groupes = element.get("groupes") or []
-            if (id_defaut is not None and (not isinstance(id_defaut, int) or isinstance(id_defaut, bool))
-                    or not isinstance(groupes, list)
-                    or not all(isinstance(groupe, str) and len(groupe.strip()) <= 100 for groupe in groupes)):
-                raise ValueError
-            saisies.append((id_defaut, lien, sorted({groupe.strip().lower() for groupe in groupes if groupe.strip()})))
-    except ValueError:
-        abort(400, "invalid data")
+    data = corps_json(list)
+    if len(data) > MAX_DEFAUTS:
+        raise SaisieInvalide()
+    liens = _nettoie(data)
+    if any(lien["type"] != "link" for lien in liens):
+        raise SaisieInvalide()
+    # une application par défaut est toujours distribuée active
+    for lien in liens:
+        lien.pop("desactive", None)
+    saisies = []
+    for element, lien in zip(data, liens):
+        id_defaut = element.get("id")
+        if id_defaut is not None and not est_entier(id_defaut):
+            raise SaisieInvalide()
+        saisies.append((id_defaut, lien, groupes_saisis(element.get("groupes"))))
     existants = {defaut.id: defaut for defaut in db.session.scalars(db.select(MenuDefaut))}
     gardes = set()
     for position, (id_defaut, lien, groupes) in enumerate(saisies, start=1):
@@ -189,7 +179,7 @@ def save_defauts():
             defaut = existants[id_defaut]
             gardes.add(id_defaut)
         else:
-            abort(400, "invalid data")
+            raise SaisieInvalide()
         defaut.position = position
         defaut.lien = lien
         defaut.groupes = groupes
@@ -221,12 +211,9 @@ def save_menu_personnel():
 
     Retour : 200 le contenu enregistré ; 400 {"err": "invalid data"}
     """
-    try:
-        contenu = _nettoie(request.get_json(silent=True))
-    except ValueError:
-        abort(400, "invalid data")
+    contenu = _nettoie(corps_json(list))
     if len(contenu) > MAX_LIENS_PERSONNELS or any(e["type"] != "link" for e in contenu):
-        abort(400, "invalid data")
+        raise SaisieInvalide()
     menu = _get_menu_personnel(g.user.login)
     if menu is None:
         menu = MenuPersonnel(login=g.user.login)
@@ -258,14 +245,11 @@ def save_menu(code):
 
     Retour : 200 le contenu enregistré ; 400 {"err": "invalid data"}
     """
-    try:
-        contenu = _nettoie(request.get_json(silent=True))
-    except ValueError:
-        abort(400, "invalid data")
+    contenu = _nettoie(corps_json(list))
     menu = _get_menu(code)
     if menu is None:
         if len(code) > 50:
-            abort(400, "invalid data")
+            raise SaisieInvalide()
         menu = Menu(code=code)
         db.session.add(menu)
     menu.contenu = contenu

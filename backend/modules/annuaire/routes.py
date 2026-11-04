@@ -9,7 +9,6 @@ import csv
 import difflib
 import io
 import re
-import unicodedata
 
 from flask import Blueprint, Response, abort, request
 from sqlalchemy.orm import selectin_polymorphic, selectinload
@@ -17,7 +16,7 @@ from sqlalchemy.orm import selectin_polymorphic, selectinload
 import config
 from server import db
 from core.auth.utils import check_auth
-from core.utils import maintenant, register_module
+from core.utils import maintenant, register_module, sans_accents
 from .models import Entite, Commune, Correspondant, Entreprise
 from .schemas import EntiteSchema, CommuneSchema, CorrespondantSchema, EntrepriseSchema
 
@@ -162,8 +161,7 @@ def annuaire_config():
 
 def _normalise(texte):
     """minuscules sans accents"""
-    texte = unicodedata.normalize("NFKD", texte or "")
-    return "".join(c for c in texte if not unicodedata.combining(c)).lower()
+    return sans_accents(texte).lower()
 
 
 def _score_ressemblance(libelle, saisie):
@@ -285,7 +283,6 @@ def get_entite(id_entite):
     entite = db.get_or_404(Entite, id_entite, description="entité inexistante")
     if request.args.get("format") == "vcard":
         # nom de fichier en ASCII (accents retirés) : sûr dans un en-tête HTTP
-        nom = unicodedata.normalize("NFKD", entite.label or "")
-        nom = nom.encode("ascii", "ignore").decode().replace('"', "") or "contact"
+        nom = sans_accents(entite.label).encode("ascii", "ignore").decode().replace('"', "") or "contact"
         return _fichier(_vcard(entite), "text/vcard", "%s.vcf" % nom)
     return TYPES_E[entite.type_entite][1]().dump(entite)
