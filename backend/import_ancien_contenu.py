@@ -328,6 +328,20 @@ def vide_tables(avec_menu=True):
         db.session.execute(Menu.__table__.delete().where(Menu.code == MENU_CODE))
 
 
+def _termine(simulation, message_ok=None):
+    """
+    Fin d'un import : annule tout en simulation (et le dit), sinon enregistre
+    et affiche `message_ok` s'il est donné.
+    """
+    if simulation:
+        db.session.rollback()
+        print("Simulation : rien n'a été enregistré.")
+    else:
+        db.session.commit()
+        if message_ok:
+            print(message_ok)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0].strip())
     parser.add_argument(
@@ -362,11 +376,7 @@ def main():
             for message in rapport["avertissements"]:
                 print("ATTENTION :", message)
             print("Logins renseignés : %d" % rapport["logins"])
-            if args.simulation:
-                db.session.rollback()
-                print("Simulation : rien n'a été enregistré.")
-            else:
-                db.session.commit()
+            _termine(args.simulation)
         return
 
     if args.fichiers:
@@ -376,11 +386,7 @@ def main():
             for message in rapport["avertissements"]:
                 print("ATTENTION :", message)
             print("Fichiers rattachés : %d" % rapport["fichiers"])
-            if args.simulation:
-                db.session.rollback()
-                print("Simulation : rien n'a été enregistré.")
-            else:
-                db.session.commit()
+            _termine(args.simulation)
         return
 
     for attendu in ("pages", "breves"):
@@ -426,12 +432,7 @@ def main():
         else:
             print("Menus et capsules : non touchés.")
 
-        if args.simulation:
-            db.session.rollback()
-            print("Simulation : rien n'a été enregistré.")
-        else:
-            db.session.commit()
-            print("Import enregistré.")
+        _termine(args.simulation, "Import enregistré.")
 
 
 if __name__ == "__main__":
