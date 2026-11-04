@@ -4,7 +4,7 @@ import { useEditor, EditorContent } from '@tiptap/vue-3'
 import StarterKit from '@tiptap/starter-kit'
 import Popover from 'primevue/popover'
 import TextAlign from '@tiptap/extension-text-align'
-import { FontSize, TextStyle } from '@tiptap/extension-text-style'
+import { Color, FontSize, TextStyle } from '@tiptap/extension-text-style'
 import { TableKit } from '@tiptap/extension-table'
 import { TextSelection } from '@tiptap/pm/state'
 
@@ -44,6 +44,7 @@ const editeur = useEditor({
     TextAlign.configure({ types: ['heading', 'paragraph'] }),
     TextStyle,
     FontSize,
+    Color,
     TableKit.configure({ table: { resizable: true } })
   ],
   editorProps: {
@@ -113,6 +114,23 @@ const taille = computed({
     else commande().unsetFontSize().run()
   }
 })
+
+// --- couleur du texte ---
+const COULEURS = [
+  '#000000', '#4d4d4d', '#808080', '#b3b3b3',
+  '#c0392b', '#e74c3c', '#e67e22', '#f39c12',
+  '#f1c40f', '#27ae60', '#16a085', '#2ecc71',
+  '#2980b9', '#3498db', '#8e44ad', '#d81b60'
+]
+
+const choixCouleur = ref(null)
+
+const couleurActuelle = computed(() => editeur.value?.getAttributes('textStyle').color || null)
+
+function appliqueCouleur (couleur) {
+  if (couleur) commande().setColor(couleur).run()
+  else commande().unsetColor().run()
+}
 
 // --- lien ---
 const lienOuvert = ref(false)
@@ -300,6 +318,7 @@ const groupes = [
     { titre: 'Italique', texte: 'I', classe: 'italique', actif: () => actif('italic'), action: () => commande().toggleItalic().run() },
     { titre: 'Souligné', texte: 'S', classe: 'souligne', actif: () => actif('underline'), action: () => commande().toggleUnderline().run() },
     { titre: 'Barré', texte: 'ab', classe: 'barre', actif: () => actif('strike'), action: () => commande().toggleStrike().run() },
+    { titre: 'Couleur du texte', icone: 'pi pi-palette', actif: () => !!couleurActuelle.value, action: (event) => choixCouleur.value.toggle(event) },
     { titre: 'Effacer la mise en forme', icone: 'pi pi-eraser', action: () => commande().unsetAllMarks().run() }
   ],
   [
@@ -414,6 +433,27 @@ const outilsTableau = [
         <Button type="button" label="Appliquer" icon="pi pi-check" size="large" @click="appliqueLien" />
       </template>
     </Dialog>
+
+    <Popover ref="choixCouleur" @hide="editeur.commands.focus()">
+      <div class="couleurs">
+        <div class="grille">
+          <button
+            v-for="couleur in COULEURS"
+            :key="couleur"
+            type="button"
+            :style="{ backgroundColor: couleur }"
+            :class="{ choisie: couleur === couleurActuelle }"
+            :aria-label="'Couleur ' + couleur"
+            @click="appliqueCouleur(couleur)"
+          />
+        </div>
+        <label class="libre">
+          Autre couleur
+          <input type="color" :value="couleurActuelle || '#000000'" @input="appliqueCouleur($event.target.value)">
+        </label>
+        <Button type="button" severity="secondary" text size="small" label="Couleur par défaut" @click="appliqueCouleur(null); choixCouleur.hide()" />
+      </div>
+    </Popover>
 
     <Popover ref="choixEmoji">
       <div class="emojis">
@@ -689,6 +729,41 @@ const outilsTableau = [
 .apercu-icone {
   margin: 0;
   font-size: 1.2rem;
+}
+
+/* choix de la couleur du texte */
+.couleurs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 12rem;
+}
+
+.couleurs .grille {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.3rem;
+}
+
+.couleurs .grille button {
+  aspect-ratio: 1;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.couleurs .grille button.choisie,
+.couleurs .grille button:hover,
+.couleurs .grille button:focus-visible {
+  outline: 2px solid var(--p-primary-color);
+  outline-offset: 1px;
+}
+
+.couleurs .libre {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.9rem;
 }
 
 /* choix d'un smiley */
