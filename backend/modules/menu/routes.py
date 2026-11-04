@@ -81,7 +81,7 @@ def get_menu_personnel():
     """
     Raccourcis personnels de l'utilisateur connecté (liste vide s'il n'en a pas)
     """
-    menu = _distribue_defauts(g.user.login, {groupe.lower() for groupe in g.user.groups})
+    menu = _distribue_defauts(g.user.login, g.user.groupes_minuscules)
     return menu.contenu if menu else []
 
 
@@ -99,7 +99,7 @@ def _distribue_defauts(login, groupes):
     defauts = [
         defaut for defaut in db.session.scalars(
             db.select(MenuDefaut).order_by(MenuDefaut.position, MenuDefaut.id))
-        if defaut.id not in recus and defaut.visible_par(groupes)]
+        if defaut.id not in recus and defaut.pour_groupes(groupes)]
     if not defauts:
         return menu
     # verrou : deux visites simultanées ne distribuent pas deux fois
@@ -197,7 +197,7 @@ def get_groupes():
     Groupes proposés pour réserver une application par défaut (administrateurs),
     voir core.auth.ldap.groupes_proposes
     """
-    return groupes_proposes(db.session.scalars(db.select(db.func.unnest(MenuDefaut.groupes)).distinct()))
+    return groupes_proposes(MenuDefaut.groupes_utilises())
 
 
 @routes.route("/personnel", methods=["PUT"])

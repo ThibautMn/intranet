@@ -60,6 +60,10 @@ class AuthUser:
     def is_admin(self):
         return any(group in self.groups for group in admin_groups())
 
+    @property
+    def groupes_minuscules(self):
+        return {groupe.lower() for groupe in self.groups}
+
     def as_dict(self):
         return {
             "login": self.login,

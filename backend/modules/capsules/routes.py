@@ -29,10 +29,6 @@ routes = Blueprint("capsules", __name__)
 
 register_module("/capsules", routes)
 
-def _groupes(user):
-    return {groupe.lower() for groupe in user.groups}
-
-
 def _capsules(niveau, groupes):
     """
     Capsules du niveau visibles par un membre de `groupes`, dans l'ordre d'affichage
@@ -102,7 +98,7 @@ def get_capsule_du_jour():
     Retour : {"capsule": capsule ou null, "niveau": str, "cycle": int} (niveau et
     passage en cours de l'utilisateur)
     """
-    groupes = _groupes(g.user)
+    groupes = g.user.groupes_minuscules
     # verrou : deux onglets ouverts en même temps ne font pas avancer deux fois
     suivi = ligne_verrouillee(CapsuleSuivi, {"login": g.user.login}, niveau=NIVEAUX[0], cycle=1)
     jour = aujourdhui()
@@ -148,7 +144,7 @@ def get_capsules_visibles():
 
     Retour : {"capsules": list, "cycles": {niveau: nombre de passages}}
     """
-    groupes = _groupes(g.user)
+    groupes = g.user.groupes_minuscules
     capsules = [c for niveau in NIVEAUX for c in _capsules(niveau, groupes)]
     return {"capsules": CapsuleSchema(many=True).dump(capsules), "cycles": CapsuleNiveau.cycles()}
 
@@ -167,7 +163,7 @@ def marque_vue(id_capsule):
     Retour : {"avance": bool} ; 404 si la capsule n'existe pas ou n'est pas visible
     """
     capsule = db.get_or_404(Capsule, id_capsule, description="not found")
-    if not capsule.visible_par(_groupes(g.user)):
+    if not capsule.visible_par(g.user.groupes_minuscules):
         abort(404, "not found")
     cycle = corps_json().get("cycle")
     maximum = CapsuleNiveau.cycles()[capsule.niveau]
@@ -255,7 +251,7 @@ def get_groupes():
     Groupes proposés pour réserver une capsule (administrateurs), voir
     core.auth.ldap.groupes_proposes
     """
-    return groupes_proposes(db.session.scalars(db.select(db.func.unnest(Capsule.groupes)).distinct()))
+    return groupes_proposes(Capsule.groupes_utilises())
 
 
 @routes.route("", methods=["POST"])

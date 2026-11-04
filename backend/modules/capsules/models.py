@@ -2,9 +2,8 @@
 mapping capsules
 """
 
-from sqlalchemy.dialects.postgresql import ARRAY
-
 from server import db
+from core.groupes import ReserveAuxGroupes
 
 # niveaux de capsules, dans l'ordre où un utilisateur les parcourt
 NIVEAUX = ("nouvel_arrivant", "agent")
@@ -12,7 +11,7 @@ NIVEAUX = ("nouvel_arrivant", "agent")
 NB_CYCLES_DEFAUT = 2
 
 
-class Capsule(db.Model):
+class Capsule(ReserveAuxGroupes, db.Model):
     """
     Capsule informative : texte court affiché au-dessus des brèves de
     l'accueil (bons usages, fonctionnement interne, nouveautés…). Chaque
@@ -28,9 +27,6 @@ class Capsule(db.Model):
     titre = db.Column(db.Unicode(255))
     # HTML produit par l'éditeur visuel
     contenu = db.Column(db.UnicodeText, nullable=False, server_default="")
-    # groupes LDAP (en minuscules) auxquels la capsule est réservée ; vide :
-    # visible de tous
-    groupes = db.Column(ARRAY(db.Unicode(100)), nullable=False, server_default="{}")
     # une capsule inactive n'est montrée à personne
     active = db.Column(db.Boolean, nullable=False, default=True, server_default=db.true())
     auteur = db.Column(db.Unicode(150))
@@ -46,7 +42,7 @@ class Capsule(db.Model):
         """
         Vrai si un utilisateur membre de `groupes` (en minuscules) peut voir la capsule
         """
-        return self.active and (not self.groupes or bool(set(self.groupes) & groupes))
+        return self.active and self.pour_groupes(groupes)
 
 
 class CapsuleNiveau(db.Model):
