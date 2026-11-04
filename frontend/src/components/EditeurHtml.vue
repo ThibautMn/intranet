@@ -8,6 +8,7 @@ import { Color, FontSize, TextStyle } from '@tiptap/extension-text-style'
 import { TableKit } from '@tiptap/extension-table'
 import { TextSelection } from '@tiptap/pm/state'
 
+import { envoieFichier, messageEnvoi } from '@/core/api'
 import ChoixIcone from '@/components/ChoixIcone.vue'
 import { Ancre, Cadre, Icone, ImageTexte, Lien, Video } from '@/core/editeurExtensions'
 import { genreFichier } from '@/core/fichiers'
@@ -24,7 +25,8 @@ const props = defineProps({
   niveaux: { type: Array, default: () => [1, 2, 3] },
   // envoi d'une image choisie sur l'ordinateur : fonction (File) => Promise de
   // son adresse ; sans elle, une image ne s'insère que par son adresse
-  televerseImage: { type: Function, default: null }
+  // adresse de l'API qui reçoit les images choisies sur l'ordinateur (absente : pas de bouton)
+  adresseImages: { type: String, default: null }
 })
 
 // sans les paragraphes vides de fin (l'éditeur en garde toujours un après un
@@ -209,13 +211,9 @@ async function envoieImage (event) {
   envoiEnCours.value = true
   erreurEnvoi.value = ''
   try {
-    saisie.value = await props.televerseImage(fichier)
+    saisie.value = (await envoieFichier(props.adresseImages, fichier)).url
   } catch (err) {
-    erreurEnvoi.value = err.response?.status === 413
-      ? 'Cette image est trop volumineuse.'
-      : err.response?.status === 400
-        ? 'Seules les images (png, jpg, gif, webp, svg) sont acceptées.'
-        : "L'image n'a pas pu être envoyée."
+    erreurEnvoi.value = messageEnvoi(err, { image: true })
   } finally {
     envoiEnCours.value = false
   }
@@ -505,7 +503,7 @@ const outilsTableau = [
           fluid
         />
         <template v-if="insertion === 'image'">
-          <div v-if="televerseImage" class="envoi">
+          <div v-if="adresseImages" class="envoi">
             <Button
               type="button"
               severity="secondary"

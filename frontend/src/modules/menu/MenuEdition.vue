@@ -4,6 +4,7 @@ import { useNotification } from '@/core/notification'
 
 import api from '@/core/api'
 import { useChargement } from '@/core/chargement'
+import { useGroupes, MESSAGE_LDAP } from '@/core/groupes'
 import { useAuthStore } from '@/store/auth'
 import { BANDE_PERSONNELLE, useMenuStore } from '@/store/menu'
 import BandeApplications from '@/components/BandeApplications.vue'
@@ -47,10 +48,8 @@ const ongletOuvert = ref()
 const elements = ref([])
 const personnel = ref([])
 const defauts = ref([])
-// groupes proposés pour les applications par défaut ([{nom (en minuscules), libelle, membres}])
-const groupes = ref([])
-// faux si l'annuaire n'a pas pu être lu
-const groupesLdap = ref(true)
+// groupes proposés pour les applications par défaut
+const { groupes, ldap: groupesLdap, charge: chargeGroupes } = useGroupes('/menu/groupes')
 const { etat, charge } = useChargement()
 const message = ref('')
 const enCours = ref(false)
@@ -83,16 +82,6 @@ function prendPersonnel (liens) {
 function prendDefauts (liste) {
   defauts.value = copie(liste)
   referenceDefauts.value = JSON.stringify(defauts.value)
-}
-
-async function chargeGroupes () {
-  try {
-    const { data } = await api.get('/menu/groupes')
-    groupes.value = data.groupes
-    groupesLdap.value = data.ldap
-  } catch (err) {
-    groupesLdap.value = false
-  }
 }
 
 onMounted(() => charge(async () => {
@@ -177,7 +166,7 @@ async function enregistre () {
               menu principal.
             </p>
             <Message v-if="!groupesLdap" severity="warn" :closable="false" size="small">
-              L'annuaire LDAP n'a pas pu être lu : seuls les groupes déjà utilisés sont proposés.
+              {{ MESSAGE_LDAP }}
             </Message>
             <MenuApplications v-model="defauts" :nouveau="{ groupes: [] }" :desactivable="false">
               <template #supplement="{ lien }">

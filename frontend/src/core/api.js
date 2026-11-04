@@ -31,4 +31,12 @@ export async function envoieFichier (url, fichier, options) {
   return data
 }
 
+// message d'un envoi de fichier refusé ; image : le fichier devait être une image
+export function messageEnvoi (err, { image = false } = {}) {
+  const status = err.response?.status
+  if (status === 413) return image ? 'Cette image est trop volumineuse.' : 'Ce fichier est trop volumineux.'
+  if (status === 400 && image) return 'Seules les images (png, jpg, gif, webp, svg) sont acceptées.'
+  return image ? "L'image n'a pas pu être envoyée." : "Le fichier n'a pas pu être envoyé."
+}
+
 export default api

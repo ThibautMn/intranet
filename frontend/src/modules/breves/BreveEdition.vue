@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import { useConfirm } from 'primevue/useconfirm'
 import { useNotification } from '@/core/notification'
 
-import api, { envoieFichier } from '@/core/api'
+import api from '@/core/api'
 import { useChargement } from '@/core/chargement'
 import { titreOnglet } from '@/core/onglet'
 import EditeurHtml from '@/components/EditeurHtml.vue'
@@ -46,12 +46,6 @@ watch(() => props.id, () => {
     modifiable.value = data.modifiable
   }, { absent: true })
 }, { immediate: true })
-
-// image insérée dans le texte : envoyée dans le dossier d'images des brèves
-async function televerseImage (fichier) {
-  const data = await envoieFichier('/breves/images', fichier)
-  return data.url
-}
 
 async function enregistre () {
   enCours.value = true
@@ -105,7 +99,7 @@ function archive () {
 
       <div class="champ">
         <label id="libelle-contenu">Contenu</label>
-        <EditeurHtml id="contenu" v-model="contenu" libelle-par="libelle-contenu" :televerse-image="televerseImage" />
+        <EditeurHtml id="contenu" v-model="contenu" libelle-par="libelle-contenu" adresse-images="/breves/images" />
       </div>
 
       <Message v-if="!modifiable" severity="warn" :closable="false">Seul l'auteur de cette brève ou un administrateur peut la modifier.</Message>

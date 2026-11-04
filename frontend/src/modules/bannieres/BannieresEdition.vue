@@ -4,10 +4,11 @@ import { useNotification } from '@/core/notification'
 import Slider from 'primevue/slider'
 import ToggleSwitch from 'primevue/toggleswitch'
 
-import api, { envoieFichier } from '@/core/api'
+import api, { messageEnvoi } from '@/core/api'
 import { useChargement } from '@/core/chargement'
 import { useConfirmeSuppression } from '@/core/confirmation'
 import EtatChargement from '@/components/EtatChargement.vue'
+import TeleversementFichier from '@/components/TeleversementFichier.vue'
 import { chargeBanniereDuJour } from './bannieres'
 
 const confirmeSuppression = useConfirmeSuppression()
@@ -39,29 +40,10 @@ async function rafraichit () {
 
 // --- ajout
 
-const televerseur = ref()
-const progression = ref(null)
-
-// appelé par le composant FileUpload dès qu'une image est choisie
-async function televerse (event) {
-  const fichier = event.files[0]
-  if (!fichier) return
-  progression.value = 0
-  try {
-    await envoieFichier('/bannieres', fichier, {
-      onUploadProgress: (e) => { progression.value = e.total ? Math.round(e.loaded / e.total * 100) : null }
-    })
-    succes('Bannière ajoutée')
-    await rafraichit()
-  } catch (err) {
-    const status = err.response?.status
-    erreur(status === 413
-      ? 'Cette image est trop volumineuse.'
-      : status === 400 ? "Ce fichier n'est pas une image (png, jpg, gif, webp ou svg)." : "L'image n'a pas pu être envoyée.")
-  } finally {
-    progression.value = null
-    televerseur.value?.clear()
-  }
+// appelé par TeleversementFichier une fois l'image envoyée
+async function ajoutee () {
+  succes('Bannière ajoutée')
+  await rafraichit()
 }
 
 // --- modification
@@ -121,19 +103,13 @@ function apercu (banniere) {
     </ul>
 
     <div class="ajout">
-      <FileUpload
-        ref="televerseur"
-        mode="basic"
-        name="fichier"
+      <TeleversementFichier
+        adresse="/bannieres"
         accept="image/*"
-        choose-label="Ajouter une bannière"
-        choose-icon="pi pi-upload"
-        custom-upload
-        auto
-        :disabled="progression !== null"
-        @uploader="televerse"
+        libelle="Ajouter une bannière"
+        @envoye="ajoutee"
+        @echec="(err) => erreur(messageEnvoi(err, { image: true }))"
       />
-      <ProgressBar v-if="progression !== null" :value="progression" />
     </div>
 
     <EtatChargement :etat="etat" erreur="Les bannières n'ont pas pu être chargées. Réessayez dans un instant.">
@@ -195,17 +171,8 @@ function apercu (banniere) {
 }
 
 .ajout {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-  align-items: center;
   padding-bottom: 1rem;
   border-bottom: 1px solid var(--p-content-border-color);
-}
-
-.ajout .p-progressbar {
-  flex: 1;
-  min-width: 10rem;
 }
 
 .liste {

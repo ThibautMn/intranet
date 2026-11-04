@@ -3,7 +3,7 @@ import { ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useNotification } from '@/core/notification'
 
-import api, { envoieFichier } from '@/core/api'
+import api, { messageEnvoi } from '@/core/api'
 import { useChargement } from '@/core/chargement'
 import { useConfirmeSuppression } from '@/core/confirmation'
 import { formatJourHeure } from '@/core/dates'
@@ -11,6 +11,7 @@ import { titreOnglet } from '@/core/onglet'
 import { adressePage } from './pages'
 import EditeurHtml from '@/components/EditeurHtml.vue'
 import EtatChargement from '@/components/EtatChargement.vue'
+import TeleversementFichier from '@/components/TeleversementFichier.vue'
 
 const props = defineProps({
   // absent : création d'une page dont le nom est saisi dans le formulaire
@@ -34,10 +35,7 @@ const revisions = ref([])
 const revisionChargee = ref(null)
 const message = ref('')
 const enCours = ref(false)
-// progression du téléversement en cours (null : aucun)
-const progression = ref(null)
 const editeur = ref(null)
-const televerseur = ref(null)
 const nouveauSlug = ref('')
 // droit de suppression, décidé par le back (Page.supprimable_par)
 const supprimable = ref(false)
@@ -138,34 +136,15 @@ function supprimePage () {
   )
 }
 
-// image insérée dans le texte depuis l'éditeur : envoyée dans le dossier
-// d'images des pages (possible avant la création de la page, contrairement
-// aux fichiers joints)
-async function televerseImage (fichier) {
-  const data = await envoieFichier('/pages/images', fichier)
-  return data.url
+// appelés par TeleversementFichier
+function fichierEnvoye (data) {
+  message.value = ''
+  fichiers.value = [...fichiers.value.filter((f) => f.id !== data.id), data]
+    .sort((a, b) => a.nom.localeCompare(b.nom))
 }
 
-// appelé par le composant FileUpload dès qu'un fichier est choisi
-async function televerse (event) {
-  const fichier = event.files[0]
-  if (!fichier) return
-  progression.value = 0
-  message.value = ''
-  try {
-    const data = await envoieFichier(adressePage(props.slug, '/fichiers'), fichier, {
-      onUploadProgress: (e) => { progression.value = e.total ? Math.round(e.loaded / e.total * 100) : null }
-    })
-    fichiers.value = [...fichiers.value.filter((f) => f.id !== data.id), data]
-      .sort((a, b) => a.nom.localeCompare(b.nom))
-  } catch (err) {
-    message.value = err.response?.status === 413
-      ? 'Ce fichier est trop volumineux.'
-      : "Le fichier n'a pas pu être envoyé."
-  } finally {
-    progression.value = null
-    televerseur.value?.clear()
-  }
+function echecEnvoi (err) {
+  message.value = messageEnvoi(err)
 }
 
 function supprimeFichier (fichier) {
@@ -211,7 +190,7 @@ function supprimeFichier (fichier) {
           ref="editeur"
           v-model="contenu"
           libelle-par="libelle-contenu"
-          :televerse-image="televerseImage"
+          adresse-images="/pages/images"
         />
         <small class="discret">Le premier titre du texte donne son titre à la page.</small>
       </div>
@@ -279,20 +258,12 @@ function supprimeFichier (fichier) {
             </Column>
           </DataTable>
           <p v-else class="discret">Aucun fichier joint.</p>
-          <div class="televersement">
-            <FileUpload
-              ref="televerseur"
-              mode="basic"
-              name="fichier"
-              choose-label="Ajouter un fichier"
-              choose-icon="pi pi-upload"
-              custom-upload
-              auto
-              :disabled="progression !== null"
-              @uploader="televerse"
-            />
-            <ProgressBar v-if="progression !== null" :value="progression" />
-          </div>
+          <TeleversementFichier
+            class="televersement"
+            :adresse="adressePage(slug, '/fichiers')"
+            @envoye="fichierEnvoye"
+            @echec="echecEnvoi"
+          />
         </template>
       </section>
 
@@ -329,9 +300,6 @@ section {
 }
 
 .televersement {
-  display: flex;
-  gap: 1rem;
-  align-items: center;
   margin-top: 1rem;
 }
 

@@ -8,6 +8,7 @@ import ToggleSwitch from 'primevue/toggleswitch'
 import api from '@/core/api'
 import { useChargement } from '@/core/chargement'
 import { useConfirmeSuppression } from '@/core/confirmation'
+import { useGroupes, MESSAGE_LDAP } from '@/core/groupes'
 import { deplaceDans } from '@/core/listes'
 import BoutonsOrdre from '@/components/BoutonsOrdre.vue'
 import ChoixGroupes from '@/components/ChoixGroupes.vue'
@@ -44,11 +45,7 @@ const onglets = computed(() => NIVEAUX.map(({ valeur, onglet }) => ({
 })))
 
 // groupes proposés : ceux de l'annuaire LDAP et ceux déjà utilisés
-// ([{nom (en minuscules), libelle, membres}])
-const groupes = ref([])
-// faux si l'annuaire n'a pas pu être lu
-const groupesLdap = ref(true)
-const libelles = computed(() => Object.fromEntries(groupes.value.map((groupe) => [groupe.nom, groupe.libelle])))
+const { groupes, ldap: groupesLdap, libelles, charge: chargeGroupes } = useGroupes('/capsules/groupes')
 
 function texteCycles (niveau) {
   const nb = cycles.value[niveau]
@@ -112,16 +109,6 @@ async function chargeCapsules () {
   const { data } = await api.get('/capsules')
   capsules.value = data.capsules
   cycles.value = data.cycles
-}
-
-async function chargeGroupes () {
-  try {
-    const { data } = await api.get('/capsules/groupes')
-    groupes.value = data.groupes
-    groupesLdap.value = data.ldap
-  } catch (err) {
-    groupesLdap.value = false
-  }
 }
 
 onMounted(() => Promise.all([charge(chargeCapsules), chargeGroupes()]))
@@ -290,7 +277,7 @@ async function enregistre () {
         <label for="capsule-groupes">Groupes <span class="discret">(vide : visible de tous)</span></label>
         <ChoixGroupes v-model="saisie.groupes" :groupes="groupes" input-id="capsule-groupes" placeholder="Visible de tous" />
         <Message v-if="!groupesLdap" severity="warn" :closable="false" size="small">
-          L'annuaire LDAP n'a pas pu être lu : seuls les groupes déjà utilisés sont proposés.
+          {{ MESSAGE_LDAP }}
         </Message>
       </div>
 
