@@ -4,13 +4,14 @@ import { ref, watch } from 'vue'
 import api from '@/core/api'
 import { useAuthStore } from '@/store/auth'
 import ContenuMd from '@/components/ContenuMd.vue'
+import { NIVEAUX as LISTE_NIVEAUX, TITRE_DEFAUT } from './capsules'
 
 const auth = useAuthStore()
 
 // capsule du jour de l'utilisateur connecté (null : aucune à montrer)
 const capsule = ref(null)
 
-const NIVEAUX = ['nouvel_arrivant', 'agent']
+const NIVEAUX = LISTE_NIVEAUX.map(({ valeur }) => valeur)
 
 // toutes les capsules visibles et le nombre de passages de chaque niveau,
 // chargés au premier clic sur une flèche
@@ -21,14 +22,14 @@ const courante = ref(null)
 const cycle = ref(1)
 
 // niveaux parcourus (ni désactivés ni vides)
-function niveauxActifs() {
+function niveauxActifs () {
   return NIVEAUX.filter((n) => cycles.value[n] !== 0 && toutes.value.some((c) => c.niveau === n))
 }
 
 // capsule voisine dans le parcours de l'utilisateur : les capsules d'un
 // niveau se parcourent autant de fois que le niveau le prévoit avant de passer
 // au niveau suivant. null : pas de voisine (début du parcours)
-function voisine(sens) {
+function voisine (sens) {
   const niveau = courante.value.niveau
   const liste = toutes.value.filter((c) => c.niveau === niveau)
   const rang = liste.findIndex((c) => c.id === courante.value.id)
@@ -50,7 +51,7 @@ function voisine(sens) {
   return { capsule: celles[celles.length - 1], cycle: passages === -1 ? 1 : passages }
 }
 
-async function feuillete(sens) {
+async function feuillete (sens) {
   try {
     if (toutes.value === null) {
       const { data } = await api.get('/capsules/visibles')
@@ -90,7 +91,7 @@ watch(() => auth.estConnecte, async (connecte) => {
             v-tooltip.top="'Capsule précédente'" @click="feuillete(-1)" />
     <div class="capsule-corps">
       <div class="capsule-entete">
-        <h1><i class="pi pi-lightbulb" aria-hidden="true" /> {{ courante.titre || 'Le saviez-vous ?' }}</h1>
+        <h1><i class="pi pi-lightbulb" aria-hidden="true" /> {{ courante.titre || TITRE_DEFAUT }}</h1>
         <Tag v-if="courante.niveau === 'nouvel_arrivant'" value="Bienvenue !" rounded />
       </div>
       <ContenuMd class="capsule-texte" :html="courante.html" />

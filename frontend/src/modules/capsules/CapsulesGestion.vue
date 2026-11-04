@@ -17,15 +17,10 @@ import ContenuMd from '@/components/ContenuMd.vue'
 import EditeurHtml from '@/components/EditeurHtml.vue'
 import EtatChargement from '@/components/EtatChargement.vue'
 import Onglets from '@/components/Onglets.vue'
+import { NIVEAUX, TITRE_DEFAUT } from './capsules'
 
 const confirmeSuppression = useConfirmeSuppression()
 const { succes, erreur } = useNotification()
-
-// niveaux, dans l'ordre où les agents les parcourent ; un onglet par niveau
-const NIVEAUX = [
-  { valeur: 'nouvel_arrivant', libelle: 'Nouvel arrivant', onglet: 'Capsules nouveaux arrivants' },
-  { valeur: 'agent', libelle: 'Agent', onglet: 'Capsules agents' }
-]
 
 const onglet = ref(NIVEAUX[0].valeur)
 
@@ -223,7 +218,7 @@ async function enregistre () {
                 <span class="position" :title="'Position ' + capsule.position">{{ index + 1 }}</span>
               </BoutonsOrdre>
               <div class="corps">
-                <h3>{{ capsule.titre || 'Le saviez-vous ?' }}<span v-if="!capsule.titre" class="discret"> (sans titre)</span></h3>
+                <h3>{{ capsule.titre || TITRE_DEFAUT }}<span v-if="!capsule.titre" class="discret"> (sans titre)</span></h3>
                 <p class="etiquettes">
                   <Tag v-if="!capsule.active" severity="secondary" value="Inactive" />
                   <Tag v-for="groupe in capsule.groupes" :key="groupe" icon="pi pi-users" :value="libelles[groupe] || groupe" />
@@ -269,7 +264,7 @@ async function enregistre () {
       </div>
 
       <div class="champ">
-        <label for="capsule-titre">Titre <span class="discret">(facultatif : « Le saviez-vous ? » par défaut)</span></label>
+        <label for="capsule-titre">Titre <span class="discret">(facultatif : « {{ TITRE_DEFAUT }} » par défaut)</span></label>
         <InputText id="capsule-titre" v-model="saisie.titre" maxlength="255" fluid />
       </div>
 
