@@ -70,7 +70,8 @@ async function connecteOidc () {
         fluid
         :label="'Se connecter avec ' + oidc.provider"
         icon="pi pi-cloud"
-        outlined
+        size="large"
+        class="bouton-oidc"
         @click="connecteOidc"
       />
       <Divider v-if="!oidc.only" align="center">ou</Divider>
@@ -101,6 +102,12 @@ async function connecteOidc () {
 .login {
   max-width: 24rem;
   margin: 3rem auto;
+}
+
+.bouton-oidc {
+  font-weight: 700;
+  padding-block: 0.9rem;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 25%);
 }
 
 .login h1 {
