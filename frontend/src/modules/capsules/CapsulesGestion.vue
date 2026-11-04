@@ -11,6 +11,7 @@ import { useConfirmeSuppression } from '@/core/confirmation'
 import { useDiffere } from '@/core/differe'
 import { useGroupes, MESSAGE_LDAP } from '@/core/groupes'
 import { deplaceDans } from '@/core/listes'
+import { pluriel, ECHEC_ENREGISTREMENT } from '@/core/texte'
 import BoutonsOrdre from '@/components/BoutonsOrdre.vue'
 import ChoixGroupes from '@/components/ChoixGroupes.vue'
 import ContenuMd from '@/components/ContenuMd.vue'
@@ -167,7 +168,7 @@ async function enregistre () {
   } catch (err) {
     message.value = err.response?.status === 400
       ? 'Saisie refusée : vérifiez le titre (255 caractères au plus) et les groupes.'
-      : "L'enregistrement a échoué. Votre texte est conservé ici : réessayez."
+      : ECHEC_ENREGISTREMENT
   } finally {
     enCours.value = false
   }
@@ -188,7 +189,7 @@ async function enregistre () {
         <template #default="{ onglet: { valeur } }">
           <header class="entete-niveau">
             <div>
-              <p class="discret">{{ parNiveau[valeur].length }} capsule{{ parNiveau[valeur].length > 1 ? 's' : '' }}. {{ texteCycles(valeur) }}</p>
+              <p class="discret">{{ pluriel(parNiveau[valeur].length, 'capsule') }}. {{ texteCycles(valeur) }}</p>
             </div>
             <div class="cycles">
               <label :for="'cycles-' + valeur">Nombre de passages</label>

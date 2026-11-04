@@ -54,6 +54,11 @@ export default defineConfig({
     }
   },
   build: {
-    outDir: 'dist'
+    outDir: 'dist',
+    // les deux seuls blocs au-dessus de 500 ko sont connus : le socle (Vue, PrimeVue
+    // et son thème, ~830 ko) et la liste des icônes Tabler (~780 ko de données, chargée
+    // à la demande avec les éditeurs) ; on relève le seuil pour que tout nouvel
+    // alourdissement reste signalé
+    chunkSizeWarningLimit: 900
   }
 })

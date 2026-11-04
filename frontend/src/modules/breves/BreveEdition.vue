@@ -7,6 +7,7 @@ import { useNotification } from '@/core/notification'
 import api from '@/core/api'
 import { useChargement } from '@/core/chargement'
 import { titreOnglet } from '@/core/onglet'
+import { ECHEC_ENREGISTREMENT } from '@/core/texte'
 import EditeurHtml from '@/components/EditeurHtml.vue'
 import EtatChargement from '@/components/EtatChargement.vue'
 
@@ -57,7 +58,7 @@ async function enregistre () {
   } catch (err) {
     message.value = err.response?.status === 400
       ? 'Le titre ne doit pas dépasser 255 caractères.'
-      : "L'enregistrement a échoué. Votre texte est conservé ici : réessayez."
+      : ECHEC_ENREGISTREMENT
   } finally {
     enCours.value = false
   }

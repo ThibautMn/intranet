@@ -4,6 +4,7 @@ import { onMounted, ref } from 'vue'
 import api from '@/core/api'
 import { useChargement } from '@/core/chargement'
 import { formatJour } from '@/core/dates'
+import { pluriel } from '@/core/texte'
 import EtatChargement from '@/components/EtatChargement.vue'
 import BoutonModifierPage from './BoutonModifierPage.vue'
 
@@ -29,7 +30,7 @@ onMounted(() => charge(async () => {
         Aucune page orpheline.
       </Message>
       <DataTable v-else :value="pages" data-key="id" sort-field="date_modification" :sort-order="-1" striped-rows>
-        <template #header>{{ pages.length }} page{{ pages.length > 1 ? 's' : '' }}</template>
+        <template #header>{{ pluriel(pages.length, 'page') }}</template>
         <Column field="titre" header="Page" sortable>
           <template #body="{ data }">
             <router-link :to="{ name: 'page', params: { slug: data.slug } }">{{ data.titre }}</router-link>

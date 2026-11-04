@@ -8,6 +8,7 @@ import { useChargement } from '@/core/chargement'
 import { useConfirmeSuppression } from '@/core/confirmation'
 import { formatJourHeure } from '@/core/dates'
 import { titreOnglet } from '@/core/onglet'
+import { ECHEC_ENREGISTREMENT } from '@/core/texte'
 import { adressePage } from './pages'
 import EditeurHtml from '@/components/EditeurHtml.vue'
 import EtatChargement from '@/components/EtatChargement.vue'
@@ -100,7 +101,7 @@ async function enregistre () {
   } catch (err) {
     message.value = err.response?.data?.err === 'invalid slug'
       ? "Ce nom de page n'est pas utilisable (lettres, chiffres, tirets et tirets bas uniquement)."
-      : "L'enregistrement a échoué. Votre texte est conservé ici : réessayez."
+      : ECHEC_ENREGISTREMENT
   } finally {
     enCours.value = false
   }

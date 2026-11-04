@@ -1,5 +1,6 @@
 <script setup>
 import MultiSelect from 'primevue/multiselect'
+import { pluriel } from '@/core/texte'
 
 // Choix de groupes LDAP auxquels réserver un contenu (capsules, applications par défaut).
 // `groupes` : les groupes proposés [{nom (en minuscules), libelle, membres}] ;
@@ -23,7 +24,7 @@ const choisis = defineModel({ type: Array, default: () => [] })
   >
     <template #option="{ option }">
       <span>{{ option.libelle }}</span>
-      <span v-if="option.membres !== null" class="discret membres">{{ option.membres }} membre{{ option.membres > 1 ? 's' : '' }}</span>
+      <span v-if="option.membres !== null" class="discret membres">{{ pluriel(option.membres, 'membre') }}</span>
     </template>
   </MultiSelect>
 </template>
