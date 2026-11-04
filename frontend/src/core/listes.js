@@ -7,3 +7,9 @@ export function deplaceDans (liste, index, sens) {
   liste.splice(cible, 0, element)
   return true
 }
+
+// Copie indépendante de `valeur` (clone JSON). Marche sur les proxys réactifs de Vue,
+// contrairement à `structuredClone`.
+export function copieProfonde (valeur) {
+  return JSON.parse(JSON.stringify(valeur))
+}

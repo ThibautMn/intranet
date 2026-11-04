@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useNotification } from '@/core/notification'
 
 import api from '@/core/api'
+import { useBrouillon } from '@/core/brouillon'
 import { useChargement } from '@/core/chargement'
 import { useGroupes, MESSAGE_LDAP } from '@/core/groupes'
 import { useAuthStore } from '@/store/auth'
@@ -45,44 +46,18 @@ const ongletOuvert = ref()
 
 // copies de travail : le menu principal, les liens personnels et les applications par
 // défaut (liens avec id et groupes) ; ce qui est affiché ne change qu'à l'enregistrement
-const elements = ref([])
-const personnel = ref([])
-const defauts = ref([])
+const { valeur: elements, modifie: principalModifie, prend } = useBrouillon()
+const { valeur: personnel, modifie: personnelModifie, prend: prendPersonnel } = useBrouillon()
+const { valeur: defauts, modifie: defautsModifies, prend: prendDefauts } = useBrouillon()
 // groupes proposés pour les applications par défaut
 const { groupes, ldap: groupesLdap, charge: chargeGroupes } = useGroupes('/menu/groupes')
 const { etat, charge } = useChargement()
 const message = ref('')
 const enCours = ref(false)
-// états enregistrés, pour signaler les modifications en attente
-const reference = ref('[]')
-const referencePersonnel = ref('[]')
-const referenceDefauts = ref('[]')
-const principalModifie = computed(() => JSON.stringify(elements.value) !== reference.value)
-const personnelModifie = computed(() => JSON.stringify(personnel.value) !== referencePersonnel.value)
-const defautsModifies = computed(() => JSON.stringify(defauts.value) !== referenceDefauts.value)
 const modifie = computed(() =>
   principalModifie.value || personnelModifie.value || defautsModifies.value)
 // heure du dernier enregistrement réussi
 const enregistreA = ref(null)
-
-function copie (valeur) {
-  return JSON.parse(JSON.stringify(valeur))
-}
-
-function prend (contenu) {
-  elements.value = contenu
-  reference.value = JSON.stringify(contenu)
-}
-
-function prendPersonnel (liens) {
-  personnel.value = copie(liens)
-  referencePersonnel.value = JSON.stringify(personnel.value)
-}
-
-function prendDefauts (liste) {
-  defauts.value = copie(liste)
-  referenceDefauts.value = JSON.stringify(defauts.value)
-}
 
 onMounted(() => charge(async () => {
   if (auth.estAdmin) {
@@ -105,7 +80,7 @@ async function enregistre () {
     if (auth.estAdmin && principalModifie.value) {
       await menuStore.enregistre(elements.value)
       // on reprend ce que le serveur a réellement enregistré
-      prend(copie(menuStore.elements))
+      prend(menuStore.elements)
     }
     if (personnelModifie.value) {
       await menuStore.enregistrePersonnel(personnel.value)
@@ -115,9 +90,8 @@ async function enregistre () {
       prendDefauts((await api.put('/menu/defauts', defauts.value)).data)
       // une application ajoutée concerne peut-être l'administrateur lui-même
       try {
-        const { data } = await api.get('/menu/personnel')
-        menuStore.personnel = data
-        prendPersonnel(data)
+        await menuStore.relitPersonnel()
+        prendPersonnel(menuStore.personnel)
       } catch (err) {
         // ses liens seront relus à sa prochaine visite
       }

@@ -1,7 +1,7 @@
 <script setup>
 import ToggleSwitch from 'primevue/toggleswitch'
 
-import { deplaceDans } from '@/core/listes'
+import { copieProfonde, deplaceDans } from '@/core/listes'
 import { nouveauLien } from '@/store/menu'
 import BoutonsOrdre from '@/components/BoutonsOrdre.vue'
 import VignetteApplication from '@/components/VignetteApplication.vue'
@@ -35,7 +35,7 @@ function active (lien, valeur) {
 }
 
 function ajoute () {
-  liens.value.push(nouveauLien({ open_ext: true, ...JSON.parse(JSON.stringify(props.nouveau)) }))
+  liens.value.push(nouveauLien({ open_ext: true, ...copieProfonde(props.nouveau) }))
   ajoutes.add(liens.value[liens.value.length - 1])
 }
 </script>

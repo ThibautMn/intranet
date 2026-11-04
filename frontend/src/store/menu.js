@@ -35,10 +35,15 @@ export const useMenuStore = defineStore('menu', {
     async enregistre (elements) {
       this.elements = (await api.put('/menu/principal', elements)).data
     },
+    // relit les liens personnels de l'utilisateur connecté ; l'erreur est propagée
+    async relitPersonnel () {
+      this.personnel = (await api.get('/menu/personnel')).data
+    },
     // liens personnels de l'utilisateur connecté ; aucun sans connexion
     async chargePersonnel (connecte) {
       try {
-        this.personnel = connecte ? (await api.get('/menu/personnel')).data : []
+        if (connecte) await this.relitPersonnel()
+        else this.personnel = []
       } catch (err) {
         this.personnel = []
       }
