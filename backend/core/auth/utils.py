@@ -105,3 +105,10 @@ def check_auth(groups=None):
         return __check_auth
 
     return _check_auth
+
+
+def check_admin():
+    """
+    Décorateur des routes réservées aux administrateurs (check_auth(groups=[]))
+    """
+    return check_auth(groups=[])

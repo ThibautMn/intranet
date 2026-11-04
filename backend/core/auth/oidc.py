@@ -29,17 +29,16 @@ _discovery = {}
 
 
 def only_oidc():
-    return bool(getattr(config, "ONLY_OIDC_CONNEXION", False)) and is_enabled()
+    return config.ONLY_OIDC_CONNEXION and is_enabled()
 
 
 def is_enabled():
     return bool(
-        getattr(config, "OIDC_DISCOVERY_URL", None)
-        and getattr(config, "OIDC_CLIENT_ID", None))
+        config.OIDC_DISCOVERY_URL and config.OIDC_CLIENT_ID)
 
 
 def provider_name():
-    return getattr(config, "OIDC_PROVIDER_NAME", "Échange")
+    return config.OIDC_PROVIDER_NAME
 
 
 def _http_json(req):
@@ -74,7 +73,7 @@ def authorize_url(state, code_challenge, silencieux=False):
         "response_type": "code",
         "client_id": config.OIDC_CLIENT_ID,
         "redirect_uri": config.OIDC_REDIRECT_URI,
-        "scope": getattr(config, "OIDC_SCOPE", "openid profile email"),
+        "scope": config.OIDC_SCOPE,
         "state": state,
         "code_challenge": code_challenge,
         "code_challenge_method": "S256",

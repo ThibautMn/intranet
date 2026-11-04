@@ -19,7 +19,7 @@ from flask import Blueprint, abort, g
 from server import db
 from core.bdd import ligne_verrouillee
 from core.auth.ldap import groupes_proposes
-from core.auth.utils import check_auth
+from core.auth.utils import check_admin, check_auth
 from core.saisie import SaisieInvalide, contenu_saisi, corps_json, est_entier, groupes_saisis
 from core.utils import FUSEAU, aujourdhui, register_module
 from .models import NIVEAUX, Capsule, CapsuleNiveau, CapsuleSuivi
@@ -208,7 +208,7 @@ def _saisie():
 
 
 @routes.route("", methods=["GET"])
-@check_auth(groups=[])
+@check_admin()
 def get_capsules():
     """
     Toutes les capsules, actives ou non, par niveau puis position (administrateurs).
@@ -224,7 +224,7 @@ def get_capsules():
 
 
 @routes.route("/cycles", methods=["PUT"])
-@check_auth(groups=[])
+@check_admin()
 def update_cycles():
     """
     Règle le nombre de passages dans les capsules d'un ou plusieurs niveaux
@@ -245,7 +245,7 @@ def update_cycles():
 
 
 @routes.route("/groupes", methods=["GET"])
-@check_auth(groups=[])
+@check_admin()
 def get_groupes():
     """
     Groupes proposés pour réserver une capsule (administrateurs), voir
@@ -255,7 +255,7 @@ def get_groupes():
 
 
 @routes.route("", methods=["POST"])
-@check_auth(groups=[])
+@check_admin()
 def add_capsule():
     """
     Crée une capsule (administrateurs).
@@ -271,7 +271,7 @@ def add_capsule():
 
 
 @routes.route("/ordre", methods=["POST"])
-@check_auth(groups=[])
+@check_admin()
 def ordonne_capsules():
     """
     Renumérote les capsules d'un niveau (administrateurs) : la capsule
@@ -299,7 +299,7 @@ def ordonne_capsules():
 
 
 @routes.route("/<int:id_capsule>", methods=["PUT"])
-@check_auth(groups=[])
+@check_admin()
 def update_capsule(id_capsule):
     """
     Modifie une capsule (administrateurs) ; mêmes données que la création.
@@ -313,7 +313,7 @@ def update_capsule(id_capsule):
 
 
 @routes.route("/<int:id_capsule>", methods=["DELETE"])
-@check_auth(groups=[])
+@check_admin()
 def delete_capsule(id_capsule):
     """
     Supprime une capsule (administrateurs). Les utilisateurs qui l'avaient

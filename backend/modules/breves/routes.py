@@ -5,7 +5,7 @@ routes brèves
 from flask import Blueprint, abort, g, request
 
 from server import db
-from core.auth.utils import check_auth
+from core.auth.utils import check_admin, check_auth
 from core.saisie import SaisieInvalide, contenu_saisi, corps_json
 from core.utils import register_module, televerse_image
 from .models import Breve
@@ -174,7 +174,7 @@ def desarchive_breve(id_breve):
 
 
 @routes.route("/<int:id_breve>", methods=["DELETE"])
-@check_auth(groups=[])
+@check_admin()
 def delete_breve(id_breve):
     """
     Supprime une brève (administrateurs).

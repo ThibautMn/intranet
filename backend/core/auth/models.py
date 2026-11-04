@@ -12,7 +12,7 @@ def admin_groups():
     """
     Groupes LDAP dont les membres ont tous les droits (config.ADMIN_GROUPS)
     """
-    return tuple(getattr(config, "ADMIN_GROUPS", ("admin-intranet",)))
+    return tuple(config.ADMIN_GROUPS)
 
 
 class AuthSession(db.Model):

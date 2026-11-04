@@ -6,7 +6,7 @@ from flask import Blueprint, g
 
 from server import db
 from core.auth.ldap import groupes_proposes
-from core.auth.utils import check_auth
+from core.auth.utils import check_admin, check_auth
 from core.bdd import ligne_verrouillee
 from core.saisie import SaisieInvalide, corps_json, est_entier, groupes_saisis
 from core.utils import maintenant, register_module
@@ -129,7 +129,7 @@ def _defauts():
 
 
 @routes.route("/defauts", methods=["GET"])
-@check_auth(groups=[])
+@check_admin()
 def get_defauts():
     """
     Applications par défaut (administrateurs), dans l'ordre :
@@ -139,7 +139,7 @@ def get_defauts():
 
 
 @routes.route("/defauts", methods=["PUT"])
-@check_auth(groups=[])
+@check_admin()
 def save_defauts():
     """
     Enregistre la liste complète des applications par défaut (administrateurs),
@@ -191,7 +191,7 @@ def save_defauts():
 
 
 @routes.route("/groupes", methods=["GET"])
-@check_auth(groups=[])
+@check_admin()
 def get_groupes():
     """
     Groupes proposés pour réserver une application par défaut (administrateurs),
@@ -235,7 +235,7 @@ def get_menu(code):
 
 
 @routes.route("/<code>", methods=["PUT"])
-@check_auth(groups=[])
+@check_admin()
 def save_menu(code):
     """
     Enregistre le contenu complet d'un menu (administrateurs).

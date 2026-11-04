@@ -9,7 +9,7 @@ import shutil
 from flask import Blueprint, abort, g, request
 
 from server import db
-from core.auth.utils import check_auth
+from core.auth.utils import check_admin, check_auth
 from core.contenu import slug_cible, slugs_lies, titre_depuis_html
 from core.saisie import contenu_saisi, corps_json
 from core.utils import (
@@ -154,7 +154,7 @@ def get_mes_pages():
 
 
 @routes.route("/orphelines", methods=["GET"])
-@check_auth(groups=[])
+@check_admin()
 def get_orphelines():
     """
     Pages orphelines (aucun lien de l'intranet n'y mène, voir _slugs_lies),
