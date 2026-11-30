@@ -142,7 +142,7 @@ onMounted(chargeSuite)
 }
 
 .breve {
-  margin: 0 0 1.5rem;
+  margin: 0 0 1.25rem;
   border-top: 3px solid var(--orange-pnc);
 }
 
