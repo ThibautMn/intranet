@@ -59,7 +59,13 @@ const routes = [
     component: CapsulesGestion,
     meta: { admin: true, titre: 'Capsules informatives' }
   },
-  { path: '/edition/page/:slug?', name: 'edition-page', component: PageEdition, props: true },
+  {
+    path: '/edition/page/:slug?',
+    name: 'edition-page',
+    component: PageEdition,
+    props: true,
+    meta: { pleineLargeur: true }
+  },
   {
     path: '/edition/breve/:id(\\d+)?',
     name: 'edition-breve',

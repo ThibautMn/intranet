@@ -166,132 +166,208 @@ function supprimeFichier (fichier) {
 
 <template>
   <EtatChargement :etat="etat" erreur="La page n'a pas pu être chargée. Réessayez dans un instant.">
-    <form class="edition carte" @submit.prevent="enregistre">
-      <h1 v-if="slug">{{ existe ? 'Modifier' : 'Créer' }} la page « {{ slug }} »</h1>
-      <h1 v-else>Créer une page</h1>
+    <form class="edition page-edition" @submit.prevent="enregistre">
+      <div class="saisie carte">
+        <h1 v-if="slug">{{ existe ? 'Modifier' : 'Créer' }} la page « {{ slug }} »</h1>
+        <h1 v-else>Créer une page</h1>
 
-      <Message v-if="revisionChargee" severity="info" :closable="false">
-        Le texte ci-dessous est la version du {{ formatJourHeure(revisionChargee.date) }}.
-        Enregistrez pour la rétablir ; la version actuelle sera conservée dans l'historique.
-      </Message>
+        <Message v-if="revisionChargee" severity="info" :closable="false">
+          Le texte ci-dessous est la version du {{ formatJourHeure(revisionChargee.date) }}.
+          Enregistrez pour la rétablir ; la version actuelle sera conservée dans l'historique.
+        </Message>
 
-      <div v-if="!slug" class="champ">
-        <label for="nouveau-slug">Nom de la page</label>
-        <InputText id="nouveau-slug" v-model="nouveauSlug" placeholder="ex. : ma_page_super_interessante" required autofocus />
-        <small class="discret">
-          Il forme l'adresse de la page (/<strong>{{ nouveauSlug.trim() || 'nom' }}</strong>) :
-          lettres sans accent, chiffres, tirets et tirets bas uniquement.
-        </small>
-      </div>
+        <div v-if="!slug" class="champ">
+          <label for="nouveau-slug">Nom de la page</label>
+          <InputText id="nouveau-slug" v-model="nouveauSlug" placeholder="ex. : ma_page_super_interessante" required autofocus />
+          <small class="discret">
+            Il forme l'adresse de la page (/<strong>{{ nouveauSlug.trim() || 'nom' }}</strong>) :
+            lettres sans accent, chiffres, tirets et tirets bas uniquement.
+          </small>
+        </div>
 
-      <div class="champ">
-        <label id="libelle-contenu">Contenu</label>
-        <EditeurHtml
-          id="contenu"
-          ref="editeur"
-          v-model="contenu"
-          libelle-par="libelle-contenu"
-          adresse-images="/pages/images"
-        />
-        <small class="discret">Le premier titre du texte donne son titre à la page.</small>
-      </div>
+        <div class="champ">
+          <label id="libelle-contenu">Contenu</label>
+          <EditeurHtml
+            id="contenu"
+            ref="editeur"
+            v-model="contenu"
+            libelle-par="libelle-contenu"
+            adresse-images="/pages/images"
+          />
+          <small class="discret">Le premier titre du texte donne son titre à la page.</small>
+        </div>
 
-      <div class="case">
-        <Checkbox v-model="signaler" input-id="signaler" binary />
-        <label for="signaler">Signaler la modification dans les dernières mises à jour</label>
-      </div>
+        <div class="case">
+          <Checkbox v-model="signaler" input-id="signaler" binary />
+          <label for="signaler">Signaler la modification dans les dernières mises à jour</label>
+        </div>
 
-      <Message v-if="message" severity="error" :closable="false">{{ message }}</Message>
-
-      <div class="actions">
-        <Button type="submit" label="Enregistrer" icon="pi pi-check" size="large" :loading="enCours" />
-        <Button
-          as="router-link"
-          severity="secondary" outlined
-          label="Annuler"
-          size="large"
-          :to="existe ? { name: 'page', params: { slug } } : { name: 'accueil' }"
-        />
-        <Button
-          v-if="existe && supprimable"
-          class="a-droite"
-          label="Supprimer la page"
-          icon="pi pi-trash"
-          severity="danger"
-          outlined
-          size="large"
-          @click="supprimePage"
-        />
-      </div>
-
-      <section>
-        <h2 class="titre-section"><i class="pi pi-paperclip" aria-hidden="true" /> Fichiers</h2>
-        <p v-if="!existe" class="discret">Enregistrez d'abord la page pour pouvoir y joindre des fichiers.</p>
-        <template v-else>
-          <DataTable v-if="fichiers.length" :value="fichiers" data-key="id" size="small" class="fichiers">
-            <Column header="Fichier">
-              <template #body="{ data }">
-                <a :href="data.url" target="_blank" rel="noopener">{{ data.nom }}</a>
-              </template>
+        <section v-if="revisions.length">
+          <h2 class="titre-section"><i class="pi pi-history" aria-hidden="true" /> Versions précédentes ({{ revisions.length }})</h2>
+          <DataTable :value="revisions" data-key="id" size="small" scrollable scroll-height="20rem">
+            <Column header="Date">
+              <template #body="{ data }">{{ formatJourHeure(data.date) }}</template>
             </Column>
+            <Column field="auteur" header="Auteur" />
             <Column class="outils">
               <template #body="{ data }">
+                <Button label="Charger dans l'éditeur" icon="pi pi-replay" severity="secondary" text size="small" @click="chargeRevision(data)" />
+              </template>
+            </Column>
+          </DataTable>
+        </section>
+
+        <div v-if="existe && supprimable" class="actions">
+          <Button
+            class="a-droite"
+            label="Supprimer la page"
+            icon="pi pi-trash"
+            severity="danger"
+            outlined
+            @click="supprimePage"
+          />
+        </div>
+      </div>
+
+      <!-- colonne de droite, qui reste visible au défilement -->
+      <aside class="colonne">
+        <div class="carte encart">
+          <div class="actions boutons">
+            <Button type="submit" label="Enregistrer" icon="pi pi-check" size="large" :loading="enCours" />
+            <Button
+              as="router-link"
+              severity="secondary" outlined
+              label="Annuler"
+              size="large"
+              :to="existe ? { name: 'page', params: { slug } } : { name: 'accueil' }"
+            />
+          </div>
+          <Message v-if="message" severity="error" :closable="false">{{ message }}</Message>
+        </div>
+
+        <section class="carte encart encart-fichiers">
+          <h2><i class="pi pi-paperclip" aria-hidden="true" /> Fichiers</h2>
+          <p v-if="!existe" class="discret">Enregistrez d'abord la page pour pouvoir y joindre des fichiers.</p>
+          <template v-else>
+            <ul v-if="fichiers.length" class="fichiers">
+              <li v-for="fichier in fichiers" :key="fichier.id">
+                <a :href="fichier.url" target="_blank" rel="noopener">{{ fichier.nom }}</a>
                 <Button
-                  v-tooltip.top="'À l\'endroit du curseur : l\'image ou la vidéo, sinon un lien vers le fichier'"
-                  label="Insérer dans le texte"
+                  v-tooltip.left="'Insérer dans le texte, à l\'endroit du curseur : l\'image ou la vidéo, sinon un lien vers le fichier'"
                   icon="pi pi-file-import"
                   severity="secondary"
                   text
+                  rounded
                   size="small"
-                  @click="editeur.insereFichier(data)"
+                  aria-label="Insérer dans le texte"
+                  @click="editeur.insereFichier(fichier)"
                 />
                 <Button
-                  v-tooltip.top="'Supprimer'"
+                  v-tooltip.left="'Supprimer'"
                   icon="pi pi-trash"
                   severity="danger"
                   text
                   rounded
                   size="small"
                   aria-label="Supprimer"
-                  @click="supprimeFichier(data)"
+                  @click="supprimeFichier(fichier)"
                 />
-              </template>
-            </Column>
-          </DataTable>
-          <p v-else class="discret">Aucun fichier joint.</p>
-          <TeleversementFichier
-            class="televersement"
-            :adresse="adressePage(slug, '/fichiers')"
-            @envoye="fichierEnvoye"
-            @echec="echecEnvoi"
-          />
-        </template>
-      </section>
-
-      <section v-if="revisions.length">
-        <h2 class="titre-section"><i class="pi pi-history" aria-hidden="true" /> Versions précédentes ({{ revisions.length }})</h2>
-        <DataTable :value="revisions" data-key="id" size="small" scrollable scroll-height="20rem">
-          <Column header="Date">
-            <template #body="{ data }">{{ formatJourHeure(data.date) }}</template>
-          </Column>
-          <Column field="auteur" header="Auteur" />
-          <Column class="outils">
-            <template #body="{ data }">
-              <Button label="Charger dans l'éditeur" icon="pi pi-replay" severity="secondary" text size="small" @click="chargeRevision(data)" />
-            </template>
-          </Column>
-        </DataTable>
-      </section>
+              </li>
+            </ul>
+            <p v-else class="discret">Aucun fichier joint.</p>
+            <TeleversementFichier
+              class="televersement"
+              :adresse="adressePage(slug, '/fichiers')"
+              @envoye="fichierEnvoye"
+              @echec="echecEnvoi"
+            />
+          </template>
+        </section>
+      </aside>
     </form>
   </EtatChargement>
 </template>
 
 <style scoped>
+.page-edition {
+  display: flex;
+  gap: 1.5rem;
+  align-items: flex-start;
+}
+
+.saisie {
+  flex: 1;
+  min-width: 0;
+}
+
+.colonne {
+  position: sticky;
+  top: calc(var(--hauteur-menu) + 1rem);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 26rem;
+  max-height: calc(100vh - var(--hauteur-menu) - 2rem);
+}
+
+.boutons {
+  margin-top: 0;
+}
+
+.boutons > * {
+  flex: 1;
+}
+
+.encart .p-message {
+  margin-bottom: 0;
+}
+
+/* seule la liste défile quand les fichiers dépassent la hauteur de l'écran */
+.encart-fichiers {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.encart-fichiers h2 {
+  margin: 0 0 0.6rem;
+  font-size: 1.05rem;
+}
+
+.fichiers {
+  min-height: 4rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.fichiers li {
+  display: flex;
+  align-items: center;
+  padding: 0.2rem 0;
+  border-bottom: 1px solid var(--p-content-border-color);
+}
+
+.fichiers a {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* marges latérales réduites : le conteneur (pleine largeur) en laisse 1,5rem
+   à gauche et aucune à droite */
+@media (min-width: 901px) {
+  .page-edition {
+    margin: 0 0.75rem 0 -0.75rem;
+  }
+}
+
 #nouveau-slug {
   max-width: 30rem;
 }
 
-section {
+section:not(.encart) {
   margin-top: 2.5rem;
 }
 
@@ -304,8 +380,20 @@ section {
   margin-top: 1rem;
 }
 
-.televersement :deep(.p-progressbar) {
-  flex: 1;
-  max-width: 20rem;
+/* écran étroit : la colonne passe au-dessus de la saisie et défile avec elle */
+@media (max-width: 900px) {
+  .page-edition {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .colonne {
+    position: static;
+    order: -1;
+    width: auto;
+    max-height: none;
+  }
+  .fichiers {
+    max-height: 15rem;
+  }
 }
 </style>
