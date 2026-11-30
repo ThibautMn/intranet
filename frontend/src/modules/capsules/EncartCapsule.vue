@@ -108,8 +108,9 @@ watch(() => auth.estConnecte, async (connecte) => {
   gap: 0.5rem;
   margin: 0 0 2.5rem;
   padding: 1.2rem 0.75rem;
-  border-left: 5px solid var(--orange-pnc);
+  border: 1px solid var(--p-primary-200);
   background-color: var(--p-primary-50);
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.12);
 }
 
 .capsule-corps {
