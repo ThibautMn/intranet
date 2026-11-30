@@ -9,7 +9,7 @@ from flask import Blueprint, request
 from server import db
 from core.auth.utils import check_auth
 from core.contenu import texte
-from core.recherche import CONFIG
+from core.recherche import requete_recherche
 from core.utils import register_module
 from modules.breves.models import Breve
 from modules.pages.models import Page
@@ -26,9 +26,9 @@ OPTIONS_EXTRAIT = (
     'FragmentDelimiter=" … "' % (DEBUT, FIN))
 
 
-def _recherche(modele, requete, *colonnes, filtre=db.true()):
+def _recherche(modele, requete, config, *colonnes, filtre=db.true()):
     rang = db.func.ts_rank(modele.recherche, requete)
-    extrait = db.func.ts_headline(CONFIG, modele.contenu, requete, OPTIONS_EXTRAIT)
+    extrait = db.func.ts_headline(config, modele.contenu, requete, OPTIONS_EXTRAIT)
     return db.session.execute(
         db.select(*colonnes, extrait.label("extrait"))
         .where(modele.recherche.op("@@")(requete), filtre)
@@ -52,7 +52,8 @@ def recherche():
     Recherche plein texte dans les pages et les brèves.
 
     Paramètres GET :
-        q (str) : mots cherchés ; "expression exacte", -exclu et OR sont compris
+        q (str) : mots ou débuts de mots cherchés ; "expression exacte", -exclu
+            et OR sont compris
 
     Retour : {"pages": list, "breves": list}, par pertinence décroissante,
     chaque résultat portant un `extrait` HTML où les mots trouvés sont en <mark>
@@ -60,10 +61,10 @@ def recherche():
     texte = request.args.get("q", "").strip()[:200]
     if not texte:
         return {"pages": [], "breves": []}
-    requete = db.func.websearch_to_tsquery(CONFIG, texte)
-    pages = _recherche(Page, requete, Page.slug, Page.titre)
+    requete, config = requete_recherche(texte)
+    pages = _recherche(Page, requete, config, Page.slug, Page.titre)
     breves = _recherche(
-        Breve, requete, Breve.id, Breve.titre, Breve.date_publication,
+        Breve, requete, config, Breve.id, Breve.titre, Breve.date_publication,
         filtre=Breve.archivee.is_(False))
     return {
         "pages": [
