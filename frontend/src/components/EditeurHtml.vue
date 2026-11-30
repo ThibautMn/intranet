@@ -164,7 +164,12 @@ function retireLien () {
 }
 
 // --- fichier joint : image ou vidéo affichée dans le texte, ou lien vers le fichier ---
+// Un texte sélectionné est conservé et devient un lien vers le fichier, quel
+// que soit son genre. Retourne false si rien n'a pu être inséré (aucun lien
+// possible dans un bloc de code).
 function insereFichier ({ nom, url }) {
+  const { doc, selection: { from, to } } = editeur.value.state
+  if (doc.textBetween(from, to)) return commande().setLink({ href: url }).run()
   const genre = genreFichier(nom)
   if (genre === 'image') {
     commande().setImage({ src: url, alt: nom }).run()
@@ -173,6 +178,7 @@ function insereFichier ({ nom, url }) {
   } else {
     commande().insertContent({ type: 'text', text: nom, marks: [{ type: 'link', attrs: { href: url } }] }).run()
   }
+  return true
 }
 
 defineExpose({ insereFichier })

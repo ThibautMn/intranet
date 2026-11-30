@@ -1,18 +1,19 @@
 <script setup>
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useNotification } from '@/core/notification'
 
-import api, { messageEnvoi } from '@/core/api'
+import api from '@/core/api'
 import { useChargement } from '@/core/chargement'
 import { useConfirmeSuppression } from '@/core/confirmation'
 import { formatJourHeure } from '@/core/dates'
 import { titreOnglet } from '@/core/onglet'
 import { ECHEC_ENREGISTREMENT } from '@/core/texte'
 import { adressePage } from './pages'
+import FichiersModale from './FichiersModale.vue'
+import BoutonDepliant from '@/components/BoutonDepliant.vue'
 import EditeurHtml from '@/components/EditeurHtml.vue'
 import EtatChargement from '@/components/EtatChargement.vue'
-import TeleversementFichier from '@/components/TeleversementFichier.vue'
 
 const props = defineProps({
   // absent : création d'une page dont le nom est saisi dans le formulaire
@@ -24,7 +25,7 @@ const RE_SLUG = /^[A-Za-z0-9_-]{1,100}$/
 
 const router = useRouter()
 const confirmeSuppression = useConfirmeSuppression()
-const { succes } = useNotification()
+const { succes, erreur } = useNotification()
 
 // 'absent' : la page n'existe pas encore, le formulaire sert à la créer
 const { etat, charge } = useChargement()
@@ -34,15 +35,17 @@ const signaler = ref(true)
 const fichiers = ref([])
 const revisions = ref([])
 const revisionChargee = ref(null)
-const message = ref('')
+const fichiersOuverts = ref(false)
 const enCours = ref(false)
 const editeur = ref(null)
 const nouveauSlug = ref('')
 // droit de suppression, décidé par le back (Page.supprimable_par)
 const supprimable = ref(false)
+// destination des boutons « Annuler »
+const retour = computed(() => existe.value ? { name: 'page', params: { slug: props.slug } } : { name: 'accueil' })
 
 watch(() => props.slug, async (slug) => {
-  message.value = ''
+  fichiersOuverts.value = false
   revisionChargee.value = null
   existe.value = false
   supprimable.value = false
@@ -86,12 +89,11 @@ async function verifieNouveauSlug (slug) {
 
 async function enregistre () {
   enCours.value = true
-  message.value = ''
   const slug = props.slug || nouveauSlug.value.trim()
   try {
     if (!props.slug) {
-      message.value = await verifieNouveauSlug(slug)
-      if (message.value) return
+      const refus = await verifieNouveauSlug(slug)
+      if (refus) return erreur(refus)
     }
     await api.put(adressePage(slug), {
       contenu: contenu.value,
@@ -99,9 +101,9 @@ async function enregistre () {
     })
     router.push({ name: 'page', params: { slug } })
   } catch (err) {
-    message.value = err.response?.data?.err === 'invalid slug'
+    erreur(err.response?.data?.err === 'invalid slug'
       ? "Ce nom de page n'est pas utilisable (lettres, chiffres, tirets et tirets bas uniquement)."
-      : ECHEC_ENREGISTREMENT
+      : ECHEC_ENREGISTREMENT)
   } finally {
     enCours.value = false
   }
@@ -117,7 +119,7 @@ async function chargeRevision (revision) {
       styleClass: 'notification-grande'
     })
   } catch (err) {
-    message.value = "Cette version n'a pas pu être chargée."
+    erreur("Cette version n'a pas pu être chargée.")
   }
 }
 
@@ -131,42 +133,35 @@ function supprimePage () {
         succes('Page supprimée')
         router.push({ name: 'accueil' })
       } catch (err) {
-        message.value = 'La suppression a échoué.'
+        erreur('La suppression a échoué.')
       }
     }
   )
 }
 
-// appelés par TeleversementFichier
-function fichierEnvoye (data) {
-  message.value = ''
-  fichiers.value = [...fichiers.value.filter((f) => f.id !== data.id), data]
-    .sort((a, b) => a.nom.localeCompare(b.nom))
-}
-
-function echecEnvoi (err) {
-  message.value = messageEnvoi(err)
-}
-
-function supprimeFichier (fichier) {
-  confirmeSuppression(
-    'Supprimer le fichier',
-    `Supprimer le fichier « ${fichier.nom} » ? Les liens vers ce fichier ne fonctionneront plus.`,
-    async () => {
-      try {
-        await api.delete(adressePage(props.slug, '/fichiers/' + fichier.id))
-        fichiers.value = fichiers.value.filter((f) => f.id !== fichier.id)
-      } catch (err) {
-        message.value = "Le fichier n'a pas pu être supprimé."
-      }
-    }
-  )
+function insereFichier (fichier) {
+  if (!editeur.value.insereFichier(fichier)) {
+    erreur("Un lien vers un fichier ne peut pas être posé à cet endroit (bloc de code).")
+  }
 }
 </script>
 
 <template>
   <EtatChargement :etat="etat" erreur="La page n'a pas pu être chargée. Réessayez dans un instant.">
     <form class="edition page-edition" @submit.prevent="enregistre">
+      <!-- boutons à droite de la fenêtre, hors de la carte, comme « Modifier la
+           page » ; leur libellé se déplie au survol -->
+      <div class="flottant">
+        <div class="boutons">
+          <BoutonDepliant type="submit" icone="pi pi-check" libelle="Enregistrer" :loading="enCours" />
+          <BoutonDepliant
+            icone="pi pi-times"
+            libelle="Annuler"
+            :to="retour"
+          />
+          <BoutonDepliant icone="pi pi-paperclip" libelle="Insérer un fichier" @click="fichiersOuverts = true" />
+        </div>
+      </div>
       <div class="saisie carte">
         <h1 v-if="slug">{{ existe ? 'Modifier' : 'Créer' }} la page « {{ slug }} »</h1>
         <h1 v-else>Créer une page</h1>
@@ -202,6 +197,18 @@ function supprimeFichier (fichier) {
           <label for="signaler">Signaler la modification dans les dernières mises à jour</label>
         </div>
 
+        <div class="actions">
+          <Button type="submit" label="Enregistrer" icon="pi pi-check" size="large" :loading="enCours" />
+          <Button
+            as="router-link"
+            severity="secondary"
+            outlined
+            label="Annuler"
+            size="large"
+            :to="retour"
+          />
+        </div>
+
         <section v-if="revisions.length">
           <h2 class="titre-section"><i class="pi pi-history" aria-hidden="true" /> Versions précédentes ({{ revisions.length }})</h2>
           <DataTable :value="revisions" data-key="id" size="small" scrollable scroll-height="20rem">
@@ -228,146 +235,50 @@ function supprimeFichier (fichier) {
           />
         </div>
       </div>
-
-      <!-- colonne de droite, qui reste visible au défilement -->
-      <aside class="colonne">
-        <div class="carte encart">
-          <div class="actions boutons">
-            <Button type="submit" label="Enregistrer" icon="pi pi-check" size="large" :loading="enCours" />
-            <Button
-              as="router-link"
-              severity="secondary" outlined
-              label="Annuler"
-              size="large"
-              :to="existe ? { name: 'page', params: { slug } } : { name: 'accueil' }"
-            />
-          </div>
-          <Message v-if="message" severity="error" :closable="false">{{ message }}</Message>
-        </div>
-
-        <section class="carte encart encart-fichiers">
-          <h2><i class="pi pi-paperclip" aria-hidden="true" /> Fichiers</h2>
-          <p v-if="!existe" class="discret">Enregistrez d'abord la page pour pouvoir y joindre des fichiers.</p>
-          <template v-else>
-            <ul v-if="fichiers.length" class="fichiers">
-              <li v-for="fichier in fichiers" :key="fichier.id">
-                <a :href="fichier.url" target="_blank" rel="noopener">{{ fichier.nom }}</a>
-                <Button
-                  v-tooltip.left="'Insérer dans le texte, à l\'endroit du curseur : l\'image ou la vidéo, sinon un lien vers le fichier'"
-                  icon="pi pi-file-import"
-                  severity="secondary"
-                  text
-                  rounded
-                  size="small"
-                  aria-label="Insérer dans le texte"
-                  @click="editeur.insereFichier(fichier)"
-                />
-                <Button
-                  v-tooltip.left="'Supprimer'"
-                  icon="pi pi-trash"
-                  severity="danger"
-                  text
-                  rounded
-                  size="small"
-                  aria-label="Supprimer"
-                  @click="supprimeFichier(fichier)"
-                />
-              </li>
-            </ul>
-            <p v-else class="discret">Aucun fichier joint.</p>
-            <TeleversementFichier
-              class="televersement"
-              :adresse="adressePage(slug, '/fichiers')"
-              @envoye="fichierEnvoye"
-              @echec="echecEnvoi"
-            />
-          </template>
-        </section>
-      </aside>
     </form>
+
+    <FichiersModale
+      v-model:visible="fichiersOuverts"
+      v-model:fichiers="fichiers"
+      :slug="slug"
+      :existe="existe"
+      @inserer="insereFichier"
+    />
   </EtatChargement>
 </template>
 
 <style scoped>
-.page-edition {
-  display: flex;
-  gap: 1.5rem;
-  align-items: flex-start;
-}
-
+/* même largeur que la page affichée (PageVue.vue) : place laissée à droite de
+   la carte pour les boutons */
 .saisie {
-  flex: 1;
-  min-width: 0;
+  margin-right: 4.5rem;
 }
 
-.colonne {
+/* conteneur de hauteur nulle collé sous le menu : les boutons en sortent pour
+   se placer contre le bord droit de la fenêtre (voir PageVue.vue) */
+.flottant {
   position: sticky;
-  top: calc(var(--hauteur-menu) + 1rem);
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  width: 26rem;
-  max-height: calc(100vh - var(--hauteur-menu) - 2rem);
+  top: calc(var(--hauteur-menu) + 0.75rem);
+  z-index: 3;
+  height: 0;
 }
 
+/* alignés à droite : le libellé déplié s'étend vers la gauche */
 .boutons {
-  margin-top: 0;
-}
-
-.boutons > * {
-  flex: 1;
-}
-
-.encart .p-message {
-  margin-bottom: 0;
-}
-
-/* seule la liste défile quand les fichiers dépassent la hauteur de l'écran */
-.encart-fichiers {
+  position: absolute;
+  top: 0;
+  right: calc((100% - 100vw) / 2 + 1rem);
   display: flex;
   flex-direction: column;
-  min-height: 0;
-}
-
-.encart-fichiers h2 {
-  margin: 0 0 0.6rem;
-  font-size: 1.05rem;
-}
-
-.fichiers {
-  min-height: 4rem;
-  margin: 0;
-  padding: 0;
-  overflow-y: auto;
-  list-style: none;
-}
-
-.fichiers li {
-  display: flex;
-  align-items: center;
-  padding: 0.2rem 0;
-  border-bottom: 1px solid var(--p-content-border-color);
-}
-
-.fichiers a {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-/* marges latérales réduites : le conteneur (pleine largeur) en laisse 1,5rem
-   à gauche et aucune à droite */
-@media (min-width: 901px) {
-  .page-edition {
-    margin: 0 0.75rem 0 -0.75rem;
-  }
+  gap: 0.75rem;
+  align-items: flex-end;
 }
 
 #nouveau-slug {
   max-width: 30rem;
 }
 
-section:not(.encart) {
+section {
   margin-top: 2.5rem;
 }
 
@@ -376,24 +287,20 @@ section:not(.encart) {
   white-space: nowrap;
 }
 
-.televersement {
-  margin-top: 1rem;
-}
-
-/* écran étroit : la colonne passe au-dessus de la saisie et défile avec elle */
+/* écran étroit : les boutons flottent en bas à droite, la saisie prend toute
+   la largeur et garde de la place sous elle */
 @media (max-width: 900px) {
   .page-edition {
-    flex-direction: column;
-    align-items: stretch;
+    padding-bottom: 12rem;
   }
-  .colonne {
-    position: static;
-    order: -1;
-    width: auto;
-    max-height: none;
+  .saisie {
+    margin-right: 0;
   }
-  .fichiers {
-    max-height: 15rem;
+  .boutons {
+    position: fixed;
+    top: auto;
+    right: 0.75rem;
+    bottom: 0.75rem;
   }
 }
 </style>

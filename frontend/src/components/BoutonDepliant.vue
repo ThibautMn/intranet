@@ -1,19 +1,20 @@
 <script setup>
 // Bouton rond cerclé d'orange, réduit à son icône, dont le libellé se déplie
-// au survol (« Modifier la page », « Ajouter une brève »). Le placement est
-// laissé à la vue qui l'utilise.
+// au survol (« Modifier la page », « Ajouter une brève »). Avec `to`, c'est un
+// lien ; sans, un bouton ordinaire (type="submit", @click… lui sont transmis).
+// Le placement est laissé à la vue qui l'utilise.
 defineProps({
   icone: { type: String, required: true },
   // version réduite
   petit: Boolean,
   libelle: { type: String, required: true },
-  to: { type: [String, Object], required: true }
+  to: { type: [String, Object], default: undefined }
 })
 </script>
 
 <template>
   <Button
-    as="router-link" class="bouton-depliant" :class="{ petit }"
+    :as="to ? 'router-link' : 'BUTTON'" class="bouton-depliant" :class="{ petit }"
     rounded outlined :size="petit ? undefined : 'large'"
     :icon="icone" :label="libelle" :to="to"
   />
@@ -49,6 +50,12 @@ defineProps({
 
 .bouton-depliant.petit :deep(.p-button-icon) {
   font-size: 1.4rem;
+}
+
+/* roue d'attente (prop `loading`), à la taille de l'icône qu'elle remplace */
+.bouton-depliant :deep(svg.p-button-loading-icon) {
+  width: 1.9rem;
+  height: 1.9rem;
 }
 
 .bouton-depliant :deep(.p-button-label) {

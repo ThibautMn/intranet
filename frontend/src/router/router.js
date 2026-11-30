@@ -63,8 +63,7 @@ const routes = [
     path: '/edition/page/:slug?',
     name: 'edition-page',
     component: PageEdition,
-    props: true,
-    meta: { pleineLargeur: true }
+    props: true
   },
   {
     path: '/edition/breve/:id(\\d+)?',
