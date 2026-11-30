@@ -255,6 +255,18 @@ def nginx(conf):
 {entetes_upload}
     }}
 
+    # Fichiers du front, renommés à chaque build : un fichier disparu doit
+    # répondre 404, et non index.html
+    location /assets/ {{
+        try_files $uri =404;
+    }}
+
+    # index.html désigne les fichiers du build en cours : toujours revalidé
+    location = /index.html {{
+        add_header Cache-Control "no-cache" always;
+{entetes_index}
+    }}
+
     # Front (SPA Vue) : toute URL inconnue retombe sur index.html
     location / {{
         try_files $uri $uri/ /index.html;
@@ -263,6 +275,7 @@ def nginx(conf):
         dist=dist,
         entetes=_entetes(conf, CSP, " " * 4),
         entetes_upload=_entetes(conf, "$intranet_csp_upload", " " * 8),
+        entetes_index=_entetes(conf, CSP, " " * 8),
         upload="%s/backend/static/upload" % conf["install_dir"].rstrip("/"),
         ip_reelle=_ip_reelle(conf),
         relais=_relais(conf),

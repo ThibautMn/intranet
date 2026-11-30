@@ -115,4 +115,27 @@ router.afterEach((to) => {
   titreOnglet(to.meta.titre)
 })
 
+// Une vue chargée à la demande peut ne plus se charger : front reconstruit
+// depuis l'ouverture de l'onglet (les fichiers ont changé de nom) ou coupure
+// réseau passagère. La navigation est alors abandonnée sans rien afficher, et
+// le navigateur retient l'échec : le bouton reste sans effet. On recharge donc
+// la page demandée. Une seule fois par adresse en 10 s, pour ne pas boucler
+// si le fichier reste introuvable.
+const CHARGEMENT_IMPOSSIBLE =
+  /dynamically imported module|Importing a module script failed|not a valid JavaScript MIME type|Unable to preload CSS/i
+const CLE_RECHARGEMENT = 'intranet:rechargement'
+
+router.onError((erreur, to) => {
+  if (!CHARGEMENT_IMPOSSIBLE.test(erreur?.message)) return
+  const adresse = router.resolve(to).href
+  try {
+    const [derniere, date] = JSON.parse(sessionStorage.getItem(CLE_RECHARGEMENT)) || []
+    if (derniere === adresse && Date.now() - date < 10000) return
+    sessionStorage.setItem(CLE_RECHARGEMENT, JSON.stringify([adresse, Date.now()]))
+  } catch (err) {
+    return // stockage refusé : rien ne protégerait d'une boucle
+  }
+  window.location.assign(adresse)
+})
+
 export default router
