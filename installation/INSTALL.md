@@ -4,6 +4,50 @@ Ce document couvre une première installation, la reprise du contenu de l'ancien
 
 L'ancien intranet n'a pas de base de données. Ses pages, ses brèves et son menu sont des fichiers sur le disque. La bascule consiste à créer une base neuve, puis à y importer ces fichiers avec `backend/import_ancien_contenu.py`. Ce script lit une copie du contenu placée dans `installation/ancien_intranet/` ; le code de l'ancienne application n'est pas nécessaire.
 
+[← Sommaire](../readme.md)
+
+## Architecture en production
+
+```mermaid
+flowchart LR
+    nav(["Navigateur"]) -->|HTTPS| proxy["Proxy amont<br/>(facultatif)"]
+    proxy --> nginx
+    subgraph serveur["Serveur"]
+        nginx -->|"/"| dist["frontend/dist"]
+        nginx -->|"/static/upload/"| upload[("backend/static/upload")]
+        nginx -->|"/api/"| gunicorn["gunicorn<br/>service intranet<br/>127.0.0.1:5001"]
+        gunicorn --> upload
+    end
+    gunicorn --> pg[("PostgreSQL<br/>intranet")]
+    gunicorn -.-> tiz[("PostgreSQL<br/>tizoutis")]
+    gunicorn -.-> ldap["LDAP"]
+    gunicorn -.-> ech["Échange"]
+```
+
+Les ports, adresses et chemins viennent de `config_installation.yaml`.
+
+| HTTPS assuré par | Réglages du yaml |
+|---|---|
+| nginx de ce serveur | `ssl_certificate` et `ssl_certificate_key` renseignés, `behind_proxy: false` |
+| un proxy en amont, qui relaie en HTTP sur le port 80 | `behind_proxy: true`, `proxy_ip` renseigné, certificats vides |
+
+En production, `api_url` et `cors_origins` restent vides : le front et l'API partagent le même domaine, et la politique de sécurité bloquerait une autre adresse.
+
+## Les étapes
+
+```mermaid
+flowchart TD
+    A["1. Installer<br/>install.sh --sans-service"] --> B["2. Geler l'ancien intranet<br/>et copier son contenu"]
+    B --> C["Importer<br/>--simulation puis import"]
+    C --> D{"Bilan correct ?"}
+    D -->|non| B
+    D -->|oui| E["3. Mettre en service<br/>install.sh"]
+    E --> F["Charger les capsules,<br/>vérifier le site"]
+    F --> G{"Problème bloquant ?"}
+    G -->|oui| H["4. Retour à l'ancien serveur"]
+    G -->|non| I["Après quelques semaines :<br/>nettoyer"]
+```
+
 ## Prérequis
 
 - Python 3.11+ avec `python3-venv`
@@ -145,7 +189,16 @@ Garder l'ancien serveur, ainsi que le contenu de `installation/ancien_intranet/`
 
 ## Mise à jour
 
+```mermaid
+flowchart LR
+    A["pg_dump<br/>(sauvegarde)"] --> B["git pull"] --> C["install.sh"]
+    C --> D["dépendances, migrations,<br/>build, redémarrage"]
+```
+
+Sauvegarder la base avant la mise à jour (certaines migrations ne se défont pas), ainsi que `backend/static/upload/`, qui n'est ni en base ni dans git.
+
 ```bash
+pg_dump -h localhost -U intranet -Fc intranet > intranet_$(date +%F).dump
 git pull
 ./installation/install.sh   # redémarre aussi le service et recharge nginx
 ```

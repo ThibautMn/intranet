@@ -1,61 +1,67 @@
-# Intranet
+# Intranet du Parc national des Cévennes
 
-Intranet du Parc national des Cévennes : pages de documentation, brèves, outils.
+L'intranet réunit les brèves, les pages de documentation, l'annuaire et les liens vers les applications internes. Il est réservé aux agents connectés (comptes de l'annuaire LDAP).
 
-## Structure
+## Vue d'ensemble
+
+```mermaid
+flowchart LR
+    agent(["Agent<br/>(navigateur)"])
+
+    subgraph serveur["Serveur de l'intranet"]
+        nginx["nginx"]
+        front["frontend/<br/>application Vue 3"]
+        back["backend/<br/>API Flask (gunicorn)"]
+        upload[("Fichiers téléversés<br/>backend/static/upload/")]
+    end
+
+    base[("PostgreSQL<br/>base intranet")]
+    tizoutis[("PostgreSQL<br/>base de tizoutis")]
+    ldap["Annuaire LDAP<br/>(Active Directory)"]
+    echange["Échange<br/>(Nextcloud, OpenID)"]
+
+    agent --> nginx
+    nginx -->|"/"| front
+    nginx -->|"/api/"| back
+    nginx -->|"/static/upload/"| upload
+    back --> base
+    back -->|"lecture seule<br/>(annuaire)"| tizoutis
+    back -->|"comptes et groupes"| ldap
+    back -->|"vérifie la connexion"| echange
+    back --> upload
+    agent -.->|"redirection de connexion"| echange
+```
+
+## Documentation
+
+| Document | Pour qui | Contenu |
+|---|---|---|
+| [Guide d'utilisation](docs/utilisation.md) | agents, rédacteurs, administrateurs | se connecter, lire, chercher, rédiger, administrer |
+| [Règles de fonctionnement](docs/regles.md) | administrateurs, développeurs | droits, capsules, applications par défaut, bannières, historique des pages |
+| [Architecture](docs/architecture.md) | développeurs | organisation du back et du front, trajet d'une requête, contenu, recherche |
+| [Données](docs/donnees.md) | développeurs | tables de la base et leurs liens, migrations |
+| [Authentification](docs/authentification.md) | développeurs, service informatique | LDAP, Échange, sessions |
+| [API](docs/api.md) | développeurs | liste des routes et de leurs droits |
+| [Développement](docs/developpement.md) | développeurs | poste de développement, configuration, conventions |
+| [Installation](installation/INSTALL.md) | service informatique | production, reprise de l'ancien intranet, mises à jour |
+
+## Structure du dépôt
 
 | Dossier | Rôle |
 |---|---|
 | `backend/` | API Flask + SQLAlchemy + alembic + marshmallow, base PostgreSQL |
-| `frontend/` | Application Vue 3 construite avec Vite |
-| `installation/` | Installation sur le serveur de production (`install.sh`, `config_installation.yaml`), et dans `ancien_intranet/` le contenu de l'ancien intranet à importer (non versionné) |
+| `frontend/` | Application Vue 3 construite avec Vite (PrimeVue, Pinia, Tiptap) |
+| `installation/` | Installation en production (`install.sh`), configuration, contenu de l'ancien intranet à importer |
+| `docs/` | Documentation |
 
-## Développement
-
-Toute la configuration (base, secrets, LDAP, URL…) est dans `installation/config_installation.yaml`, lu directement par le back et par le front :
+## Démarrage rapide (développement)
 
 ```bash
 cp installation/config_installation.yaml.sample installation/config_installation.yaml
+# y renseigner db_*, secret_key, api_url, cors_origins, ldap_*
+
+cd backend && make install && make upgrade && make develop   # API sur le port 5001
+cd frontend && npm install && npm run dev                    # http://localhost:5173
 ```
 
-En développement, y renseigner au minimum `db_*`, `secret_key`, `api_url`, `cors_origins` et `oidc_redirect_uri` (valeurs de développement indiquées en commentaire dans le fichier).
-
-### Back
-
-```bash
-cd backend
-make install                  # crée venv/ et installe requirements.txt
-make upgrade                  # applique les migrations alembic
-make develop                  # API sur http://127.0.0.1:5001
-```
-
-Créer une migration après modification des modèles : `make migrate MSG="description"`.
-
-### Front
-
-```bash
-cd frontend
-npm install
-npm run dev                   # http://localhost:5173
-npm run build                 # génère dist/
-```
-
-### Contenu de l'ancien intranet
-
-L'ancien intranet (Flask, sans base de données) a été retiré du dépôt le 2026-10-20 ; son code reste dans l'historique git. Pour remplir une base de développement avec son contenu :
-
-1. copier dans `installation/ancien_intranet/` ses dossiers `pages/` et `breves/` et son fichier `static/menu.json` ;
-2. copier son dossier `static/upload/` dans `backend/static/upload/` ;
-3. lancer l'import :
-
-```bash
-cd backend
-venv/bin/python import_ancien_contenu.py --simulation   # bilan, rien n'est enregistré
-venv/bin/python import_ancien_contenu.py               # ajouter --remplacer si la base contient déjà du contenu
-```
-
-Le contenu de ces deux dossiers est ignoré par git.
-
-## Production
-
-Voir [`installation/INSTALL.md`](installation/INSTALL.md).
+Le détail est dans [Développement](docs/developpement.md).
