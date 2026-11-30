@@ -1,6 +1,6 @@
 <script setup>
 // Fichiers joints à une page, dans une fenêtre modale ouverte depuis
-// l'éditeur : ajout, suppression et insertion dans le texte.
+// l'éditeur : ajout, aperçu, suppression et insertion dans le texte.
 import { ref, watch } from 'vue'
 
 import api, { messageEnvoi } from '@/core/api'
@@ -68,7 +68,9 @@ function supprime (fichier) {
       <Message v-if="message" severity="error" :closable="false">{{ message }}</Message>
       <ul v-if="fichiers.length" class="fichiers">
         <li v-for="fichier in fichiers" :key="fichier.id">
-          <a :href="fichier.url" target="_blank" rel="noopener">{{ fichier.nom }}</a>
+          <button type="button" class="nom" title="Insérer dans le texte" @click="insere(fichier)">
+            {{ fichier.nom }}
+          </button>
           <Button
             v-tooltip.top="{ value: 'Insérer dans le texte', class: 'infobulle-large' }"
             icon="pi pi-file-import"
@@ -77,6 +79,18 @@ function supprime (fichier) {
             rounded
             aria-label="Insérer dans le texte"
             @click="insere(fichier)"
+          />
+          <Button
+            v-tooltip.top="{ value: 'Aperçu', class: 'infobulle-large' }"
+            as="a"
+            :href="fichier.url"
+            target="_blank"
+            rel="noopener"
+            icon="pi pi-eye"
+            severity="secondary"
+            text
+            rounded
+            aria-label="Aperçu"
           />
           <Button
             v-tooltip.top="{ value: 'Supprimer', class: 'infobulle-large' }"
@@ -113,9 +127,21 @@ function supprime (fichier) {
   border-bottom: 1px solid var(--p-content-border-color);
 }
 
-.fichiers a {
+/* le nom du fichier insère celui-ci : un bouton présenté comme un lien */
+.fichiers .nom {
   flex: 1;
   min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--p-primary-700);
+  font: inherit;
+  text-align: left;
   overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.fichiers .nom:hover {
+  text-decoration: underline;
 }
 </style>
