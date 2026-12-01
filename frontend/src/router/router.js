@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
 import { useAuthStore } from '@/store/auth'
+import { cibleAncre } from '@/core/ancres'
 import { titreOnglet } from '@/core/onglet'
 import { tenteOidcSilencieux } from '@/core/oidc'
 import Accueil from '@/modules/accueil/Accueil.vue'
@@ -88,7 +89,12 @@ const router = createRouter({
   routes,
   scrollBehavior (to, from, position) {
     if (position) return position
-    if (to.hash) return { el: to.hash, top: 50 }
+    // ancre de la page déjà affichée ; sur une autre page, son contenu n'est
+    // pas encore là : ContenuMd y descend une fois chargé
+    if (to.hash && to.path === from.path) {
+      const el = cibleAncre(document, to.hash)
+      return el ? { el, top: 50 } : false
+    }
     return { top: 0 }
   }
 })

@@ -152,6 +152,12 @@ h4 {
   margin-top: 1.4em;
 }
 
+/* cible d'un lien « #nom » : ne pas la laisser sous le menu */
+.contenu-md [id],
+.contenu-md a[name] {
+  scroll-margin-top: calc(var(--hauteur-menu) + 0.5rem);
+}
+
 .contenu-md img,
 .contenu-md video,
 .contenu-md iframe {

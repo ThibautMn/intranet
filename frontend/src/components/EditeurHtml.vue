@@ -137,14 +137,36 @@ function appliqueCouleur (couleur) {
 // --- lien ---
 const lienOuvert = ref(false)
 const adresse = ref('')
+// ancres du texte en cours d'édition (enregistré ou non) ; l'une d'elles peut
+// être choisie comme cible, à la place d'une adresse
+const ancres = ref([])
+const ancreChoisie = ref(null)
+
+function ancresDuTexte () {
+  const noms = new Set()
+  editeur.value.state.doc.descendants((noeud) => {
+    if (noeud.type.name === 'ancre' && noeud.attrs.name) noms.add(noeud.attrs.name)
+  })
+  return [...noms]
+}
 
 function ouvreLien () {
-  adresse.value = editeur.value.getAttributes('link').href || ''
+  const href = editeur.value.getAttributes('link').href || ''
+  ancres.value = ancresDuTexte()
+  // le lien repris vise une ancre du texte : elle est présélectionnée
+  ancreChoisie.value = ancres.value.find((nom) => href === '#' + nom) ?? null
+  adresse.value = ancreChoisie.value ? '' : href
   lienOuvert.value = true
 }
 
+function choisitAncre (nom) {
+  ancreChoisie.value = nom
+  if (nom) adresse.value = ''
+}
+
 function appliqueLien () {
-  let href = adresse.value.trim()
+  const cible = ancreChoisie.value ? '#' + ancreChoisie.value : adresse.value.trim()
+  let href = cible
   lienOuvert.value = false
   if (!href) return retireLien()
   // « www.exemple.fr » : adresse externe saisie sans son protocole
@@ -152,7 +174,7 @@ function appliqueLien () {
   const editor = editeur.value
   if (editor.state.selection.empty && !editor.isActive('link')) {
     // rien de sélectionné : l'adresse elle-même sert de texte au lien
-    commande().insertContent({ type: 'text', text: adresse.value.trim(), marks: [{ type: 'link', attrs: { href } }] }).run()
+    commande().insertContent({ type: 'text', text: cible, marks: [{ type: 'link', attrs: { href } }] }).run()
     return
   }
   commande().extendMarkRange('link').setLink({ href }).run()
@@ -430,7 +452,28 @@ const outilsTableau = [
     <Dialog v-model:visible="lienOuvert" modal header="Lien" class="dialogue-large">
       <form class="champ" @submit.prevent="appliqueLien">
         <label :for="id + '-lien'">Adresse</label>
-        <InputText :id="id + '-lien'" v-model="adresse" placeholder="https://… ou /nom_de_page" size="large" autofocus fluid />
+        <InputText
+          :id="id + '-lien'"
+          v-model="adresse"
+          placeholder="https://… ou /nom_de_page"
+          size="large"
+          :disabled="!!ancreChoisie"
+          autofocus
+          fluid
+        />
+        <template v-if="ancres.length">
+          <label :for="id + '-lien-ancre'">Ou une ancre de cette page</label>
+          <Select
+            :model-value="ancreChoisie"
+            :input-id="id + '-lien-ancre'"
+            :options="ancres"
+            placeholder="Choisir une ancre"
+            size="large"
+            show-clear
+            fluid
+            @update:model-value="choisitAncre"
+          />
+        </template>
       </form>
       <template #footer>
         <Button v-if="editeur.isActive('link')" type="button" severity="secondary" text size="large" label="Retirer le lien" @click="retireLien" />
@@ -526,9 +569,25 @@ const outilsTableau = [
           <label :for="id + '-alt'">Description (lue à la place de l'image)</label>
           <InputText :id="id + '-alt'" v-model="texteAlternatif" size="large" fluid />
         </template>
-        <small v-else-if="insertion === 'ancre'">
-          Un lien vers <code>#{{ saisie.trim().replace(/\s+/g, '-') || 'nom' }}</code> mène à cet endroit de la page.
-        </small>
+        <div v-else-if="insertion === 'ancre'" class="explication">
+          <p>
+            Une ancre est un repère invisible sur la page, placé à l'endroit du curseur.
+            Un lien peut y mener directement, par exemple depuis un sommaire en haut de page.
+          </p>
+          <p>Pour créer ce lien :</p>
+          <ol>
+            <li>insérez l'ancre ;</li>
+            <li>sélectionnez le texte qui doit servir de lien ;</li>
+            <li>
+              cliquez sur le bouton <i class="pi pi-link" aria-hidden="true" /> « Lien » et choisissez
+              <code>{{ saisie.trim().replace(/\s+/g, '-') || 'nom' }}</code> dans la liste des ancres.
+            </li>
+          </ol>
+          <p class="ailleurs">
+            Depuis une autre page, l'adresse du lien est
+            <code>/nom_de_page#{{ saisie.trim().replace(/\s+/g, '-') || 'nom' }}</code>.
+          </p>
+        </div>
         <!-- validation par Entrée depuis n'importe quel champ -->
         <button type="submit" hidden />
       </form>
@@ -728,6 +787,25 @@ const outilsTableau = [
 
 .champ .choix-icone-editeur {
   width: 100%;
+}
+
+/* mode d'emploi des ancres */
+.explication {
+  color: var(--p-text-muted-color);
+  font-size: 0.95rem;
+}
+
+.explication p {
+  margin: 0 0 0.5rem;
+}
+
+.explication .ailleurs {
+  margin: 0.5rem 0 0;
+}
+
+.explication ol {
+  margin: 0;
+  padding-left: 1.4rem;
 }
 
 .apercu-icone {

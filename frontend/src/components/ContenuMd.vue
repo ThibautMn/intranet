@@ -1,13 +1,26 @@
 <script setup>
-import { useRouter } from 'vue-router'
+import { onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { cibleAncre } from '@/core/ancres'
 import { cheminUpload } from '@/core/fichiers'
 
 // Affiche le contenu HTML d'une page ou d'une brève, tel que le back le renvoie.
-defineProps({
+const props = defineProps({
   html: { type: String, default: '' }
 })
 
+const route = useRoute()
 const router = useRouter()
+const racine = ref(null)
+
+// Arrivée sur une adresse « /page#ancre » : le contenu est chargé après la
+// navigation, c'est donc à son affichage que l'on descend jusqu'à l'ancre.
+function rejointAncre () {
+  cibleAncre(racine.value, route.hash)?.scrollIntoView()
+}
+
+onMounted(rejointAncre)
+watch(() => props.html, rejointAncre, { flush: 'post' })
 
 // Les liens vers d'autres pages de l'intranet passent par le routeur (pas de
 // rechargement), ceux vers un fichier téléversé l'affichent dans le site
@@ -34,5 +47,5 @@ function suitLien (event) {
 
 <template>
   <!-- eslint-disable-next-line vue/no-v-html -->
-  <div class="contenu-md" @click="suitLien" v-html="html" />
+  <div ref="racine" class="contenu-md" @click="suitLien" v-html="html" />
 </template>
