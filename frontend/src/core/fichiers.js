@@ -15,7 +15,9 @@ const GENRES = {
   video: ['mp4', 'webm', 'ogv', 'mov'],
   son: ['mp3', 'wav', 'oga', 'ogg', 'm4a', 'flac'],
   // affichés par le navigateur dans un cadre
-  document: ['pdf', 'txt', 'htm', 'html']
+  document: ['pdf', 'txt', 'htm', 'html'],
+  // Word : converti en HTML par le front (ApercuDocx.vue)
+  docx: ['docx']
 }
 
 // fichier qui pourrait exécuter du script sous le domaine de l'intranet : il
@@ -24,7 +26,7 @@ const GENRES = {
 // refuse d'afficher dans un cadre isolé.
 export const estIsole = (nom) => /\.(x?html?|xml|svgz?)$/i.test(nom)
 
-// 'image' | 'video' | 'son' | 'document' | 'autre'
+// 'image' | 'video' | 'son' | 'document' | 'docx' | 'autre'
 export function genreFichier (nom) {
   const extension = (nom.match(/\.([^./]+)$/)?.[1] || '').toLowerCase()
   return Object.keys(GENRES).find((genre) => GENRES[genre].includes(extension)) || 'autre'

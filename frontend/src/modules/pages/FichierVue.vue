@@ -4,6 +4,7 @@ import { useChargement } from '@/core/chargement'
 import { estIsole, genreFichier, urlUpload } from '@/core/fichiers'
 import { titreOnglet } from '@/core/onglet'
 import EtatChargement from '@/components/EtatChargement.vue'
+import ApercuDocx from './ApercuDocx.vue'
 
 // Fichier téléversé (static/upload/…) affiché dans le site, sous le menu et le
 // bandeau, au lieu de quitter l'intranet. Les liens du contenu y mènent (ContenuMd).
@@ -33,7 +34,8 @@ watch(url, (adresse) => {
     <header class="entete">
       <h1><i class="pi pi-file" aria-hidden="true" /> {{ nom }}</h1>
       <span v-if="etat === 'ok'" class="outils print-hidden">
-        <Button as="a" :href="url" target="_blank" rel="noopener" outlined size="small" icon="pi pi-external-link" label="Nouvel onglet" />
+        <!-- un docx ouvert à son adresse serait seulement téléchargé -->
+        <Button v-if="genre !== 'docx'" as="a" :href="url" target="_blank" rel="noopener" outlined size="small" icon="pi pi-external-link" label="Nouvel onglet" />
         <Button as="a" :href="url" :download="nom" size="small" icon="pi pi-download" label="Télécharger" />
       </span>
     </header>
@@ -47,6 +49,7 @@ watch(url, (adresse) => {
       <video v-else-if="genre === 'video'" :src="url" controls class="apercu" />
       <audio v-else-if="genre === 'son'" :src="url" controls class="son" />
       <iframe v-else-if="genre === 'document'" :src="url" :title="nom" :sandbox="estIsole(nom) ? '' : null" class="cadre" />
+      <ApercuDocx v-else-if="genre === 'docx'" :key="url" :url="url" :nom="nom" />
       <p v-else class="discret">
         Ce type de fichier ne peut pas être affiché dans le navigateur : téléchargez-le pour l'ouvrir.
       </p>

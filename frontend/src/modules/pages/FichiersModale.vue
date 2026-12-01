@@ -2,9 +2,11 @@
 // Fichiers joints à une page, dans une fenêtre modale ouverte depuis
 // l'éditeur : ajout, aperçu, suppression et insertion dans le texte.
 import { ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 
 import api, { messageEnvoi } from '@/core/api'
 import { useConfirmeSuppression } from '@/core/confirmation'
+import { cheminUpload, genreFichier } from '@/core/fichiers'
 import { adressePage } from './pages'
 import TeleversementFichier from '@/components/TeleversementFichier.vue'
 
@@ -22,6 +24,13 @@ const emit = defineEmits(['inserer'])
 
 const confirmeSuppression = useConfirmeSuppression()
 const message = ref('')
+const router = useRouter()
+
+// un docx n'est pas affiché par le navigateur : son aperçu passe par la route fichier
+function adresseApercu (fichier) {
+  const chemin = genreFichier(fichier.nom) === 'docx' && cheminUpload(fichier.url)
+  return chemin ? router.resolve('/fichier/' + chemin).href : fichier.url
+}
 
 watch(visible, () => { message.value = '' })
 
@@ -83,7 +92,7 @@ function supprime (fichier) {
           <Button
             v-tooltip.top="{ value: 'Aperçu', class: 'infobulle-large' }"
             as="a"
-            :href="fichier.url"
+            :href="adresseApercu(fichier)"
             target="_blank"
             rel="noopener"
             icon="pi pi-eye"
