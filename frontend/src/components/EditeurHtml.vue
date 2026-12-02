@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useEditor, EditorContent } from '@tiptap/vue-3'
 import StarterKit from '@tiptap/starter-kit'
 import Popover from 'primevue/popover'
+import Textarea from 'primevue/textarea'
 import TextAlign from '@tiptap/extension-text-align'
 import { Color, FontSize, TextStyle } from '@tiptap/extension-text-style'
 import { TableKit } from '@tiptap/extension-table'
@@ -10,7 +11,9 @@ import { TextSelection } from '@tiptap/pm/state'
 
 import { envoieFichier, messageEnvoi } from '@/core/api'
 import ChoixIcone from '@/components/ChoixIcone.vue'
-import { Ancre, Cadre, Icone, ImageTexte, Lien, Video } from '@/core/editeurExtensions'
+import { ECHANGE } from '@/config'
+import { lienEchange } from '@/core/echange'
+import { Ancre, BlocHtml, Cadre, htmlNormalise, Icone, ImageTexte, Lien, Video } from '@/core/editeurExtensions'
 import { genreFichier } from '@/core/fichiers'
 
 // Éditeur visuel (Tiptap) : le texte est mis en forme directement, comme dans
@@ -41,6 +44,7 @@ const editeur = useEditor({
     ImageTexte,
     Video,
     Cadre,
+    BlocHtml,
     Ancre,
     Icone,
     TextAlign.configure({ types: ['heading', 'paragraph'] }),
@@ -205,13 +209,14 @@ function insereFichier ({ nom, url }) {
 
 defineExpose({ insereFichier })
 
-// --- image (par son adresse ou téléversée), cadre intégré, ancre ---
+// --- image (par son adresse ou téléversée), cadre intégré, ancre, code HTML ---
 // Si un élément du même type est sélectionné, la boîte de dialogue le reprend
 // et l'insertion le remplace.
 const INSERTIONS = {
   image: { titre: 'Image', libelle: 'Adresse de l\'image', exemple: 'https://… ou /static/upload/…' },
-  cadre: { titre: 'Cadre intégré', libelle: 'Adresse ou code d\'intégration', exemple: 'https://www.youtube.com/watch?v=… ou <iframe …></iframe>' },
-  ancre: { titre: 'Ancre', libelle: 'Nom de l\'ancre', exemple: 'programme' }
+  cadre: { titre: 'Vidéo ou cadre intégré', libelle: 'Adresse ou code d\'intégration', exemple: 'https://www.youtube.com/watch?v=… ou <iframe …></iframe>' },
+  ancre: { titre: 'Ancre', libelle: 'Nom de l\'ancre', exemple: 'programme' },
+  blocHtml: { titre: 'Code HTML', libelle: 'Code HTML', exemple: '<div style="…">…</div>' }
 }
 const insertion = ref(null)
 const saisie = ref('')
@@ -220,7 +225,7 @@ const nomSelectionne = (type) => editeur.value.state.selection.node?.type.name =
 
 function ouvreInsertion (type) {
   const attrs = nomSelectionne(type) ? editeur.value.state.selection.node.attrs : {}
-  saisie.value = { image: attrs.src, cadre: attrs.attributs?.src, ancre: attrs.name }[type] || ''
+  saisie.value = { image: attrs.src, cadre: attrs.attributs?.src, ancre: attrs.name, blocHtml: attrs.contenu }[type] || ''
   texteAlternatif.value = attrs.alt || ''
   erreurEnvoi.value = ''
   insertion.value = type
@@ -271,27 +276,49 @@ function attributsCadre (texte) {
     : { src, width: '560', height: '315', frameborder: '0', allowfullscreen: '' }
 }
 
+// le curseur est placé après le bloc, qui resterait sinon sélectionné (et
+// serait remplacé par la frappe suivante), dans un paragraphe ajouté si le bloc
+// termine le texte
+function insereBloc (bloc) {
+  commande()
+    .insertContent(bloc)
+    .command(({ tr, state }) => {
+      const apres = tr.selection.to
+      if (!tr.doc.resolve(apres).nodeAfter?.isTextblock) tr.insert(apres, state.schema.nodes.paragraph.create())
+      tr.setSelection(TextSelection.create(tr.doc, apres + 1))
+      return true
+    })
+    .run()
+}
+
 function appliqueInsertion () {
   const texte = saisie.value.trim()
   const type = insertion.value
   if (!texte || envoiEnCours.value) return
+  const echange = type === 'cadre' ? lienEchange(texte, ECHANGE) : null
+  if (echange && !echange.video) {
+    erreurEnvoi.value = 'Ce lien Échange n\'est visible que par les personnes ayant accès au fichier. ' +
+      'Dans Échange, créez un lien de partage public de la vidéo (« Partager » puis « Lien public ») et collez-le ici.'
+    return
+  }
   if (type === 'image') {
     commande().setImage({ src: texte, alt: texteAlternatif.value.trim() || null }).run()
   } else if (type === 'cadre') {
-    const attributs = attributsCadre(texte)
-    if (!attributs) return
-    // le curseur est placé après le cadre, qui resterait sinon sélectionné
-    // (et serait remplacé par la frappe suivante), dans un paragraphe ajouté
-    // si le cadre termine le texte
-    commande()
-      .insertContent({ type: 'cadre', attrs: { attributs } })
-      .command(({ tr, state }) => {
-        const apres = tr.selection.to
-        if (!tr.doc.resolve(apres).nodeAfter?.isTextblock) tr.insert(apres, state.schema.nodes.paragraph.create())
-        tr.setSelection(TextSelection.create(tr.doc, apres + 1))
-        return true
-      })
-      .run()
+    // un partage Échange est lu par le lecteur vidéo du navigateur (Échange
+    // refuse d'être affiché dans le cadre d'un autre site)
+    let bloc
+    if (echange) {
+      bloc = { type: 'video', attrs: { attributs: { controls: '', preload: 'metadata' }, sources: [{ src: echange.video }] } }
+    } else {
+      const attributs = attributsCadre(texte)
+      if (!attributs) return
+      bloc = { type: 'cadre', attrs: { attributs } }
+    }
+    insereBloc(bloc)
+  } else if (type === 'blocHtml') {
+    const contenu = htmlNormalise(texte)
+    if (!contenu) return
+    insereBloc({ type: 'blocHtml', attrs: { contenu } })
   } else {
     // le nom sert dans les liens « #nom » : sans espace
     commande().insertContent({ type: 'ancre', attrs: { name: texte.replace(/\s+/g, '-') } }).run()
@@ -363,13 +390,14 @@ const groupes = [
     { titre: 'Lien', icone: 'pi pi-link', actif: () => actif('link'), action: ouvreLien },
     { titre: 'Ancre (cible d\'un lien « #nom »)', icone: 'pi pi-bookmark', actif: () => nomSelectionne('ancre'), action: () => ouvreInsertion('ancre') },
     { titre: 'Insérer une image', icone: 'pi pi-image', actif: () => nomSelectionne('image'), action: () => ouvreInsertion('image') },
-    { titre: 'Cadre intégré (vidéo YouTube…)', icone: 'pi pi-youtube', actif: () => nomSelectionne('cadre'), action: () => ouvreInsertion('cadre') },
+    { titre: 'Vidéo (YouTube, Échange) ou cadre intégré', icone: 'pi pi-youtube', actif: () => nomSelectionne('cadre'), action: () => ouvreInsertion('cadre') },
     {
       titre: 'Insérer un tableau',
       icone: 'pi pi-table',
       action: () => commande().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(),
       inactif: () => actif('table')
     },
+    { titre: 'Code HTML', texte: 'HTML', actif: () => nomSelectionne('blocHtml'), action: () => ouvreInsertion('blocHtml') },
     { titre: 'Insérer une icône', icone: 'pi pi-gift', actif: () => nomSelectionne('icone'), action: ouvreIcone },
     { titre: 'Insérer un smiley', icone: 'pi pi-face-smile', action: (event) => choixEmoji.value.toggle(event) }
   ]
@@ -543,7 +571,19 @@ const outilsTableau = [
     >
       <form v-if="insertion" class="champ" @submit.prevent="appliqueInsertion">
         <label :for="id + '-insertion'">{{ INSERTIONS[insertion].libelle }}</label>
+        <Textarea
+          v-if="insertion === 'blocHtml'"
+          :id="id + '-insertion'"
+          v-model="saisie"
+          :placeholder="INSERTIONS[insertion].exemple"
+          class="code-html"
+          rows="12"
+          spellcheck="false"
+          autofocus
+          fluid
+        />
         <InputText
+          v-else
           :id="id + '-insertion'"
           v-model="saisie"
           :placeholder="INSERTIONS[insertion].exemple"
@@ -569,6 +609,20 @@ const outilsTableau = [
           <label :for="id + '-alt'">Description (lue à la place de l'image)</label>
           <InputText :id="id + '-alt'" v-model="texteAlternatif" size="large" fluid />
         </template>
+        <div v-else-if="insertion === 'cadre'" class="explication">
+          <p v-if="ECHANGE">
+            Pour une vidéo déposée sur Échange, collez son lien de partage public
+            (« Partager » puis « Lien public », de la forme {{ ECHANGE }}/s/…).
+          </p>
+          <Message v-if="erreurEnvoi" severity="error" :closable="false">{{ erreurEnvoi }}</Message>
+        </div>
+        <div v-else-if="insertion === 'blocHtml'" class="explication">
+          <p>
+            Le code est affiché tel quel dans le texte. Les scripts ne sont pas exécutés,
+            et une balise <code>&lt;style&gt;</code> s'appliquerait à tout le site.
+          </p>
+          <p>Pour le modifier ensuite, cliquez sur le bloc puis sur le bouton « HTML ».</p>
+        </div>
         <div v-else-if="insertion === 'ancre'" class="explication">
           <p>
             Une ancre est un repère invisible sur la page, placé à l'endroit du curseur.
@@ -783,6 +837,30 @@ const outilsTableau = [
   color: var(--p-text-muted-color);
   font-size: 0.8rem;
   font-weight: 400;
+}
+
+/* code HTML : le pourtour et le contenu sélectionnent le bloc */
+.zone :deep(.bloc-html) {
+  margin: 1em 0;
+  padding: 0.4rem;
+  border: 1px dashed var(--p-content-border-color);
+  border-radius: 6px;
+  white-space: normal;
+  overflow: auto;
+  cursor: pointer;
+}
+
+.zone :deep(.bloc-html > div) {
+  pointer-events: none;
+}
+
+.zone :deep(.bloc-html.ProseMirror-selectednode) {
+  outline: 2px solid var(--p-primary-color);
+}
+
+.code-html {
+  font-family: monospace;
+  font-size: 0.95rem;
 }
 
 .champ .choix-icone-editeur {

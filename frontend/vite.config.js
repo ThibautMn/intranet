@@ -9,6 +9,10 @@ const conf = parse(
   readFileSync(new URL('../installation/config_installation.yaml', import.meta.url), 'utf-8')
 )
 
+// adresse du Nextcloud « Échange » (liens de vidéos reconnus par l'éditeur) :
+// echange_url, à défaut le serveur du document de découverte OpenID
+const adresseEchange = conf.echange_url || conf.oidc_discovery_url || ''
+
 // module virtuel 'virtual:icones-tabler' : les icônes au trait de Tabler Icons
 // (la police des icônes pleines n'est pas chargée), lues au build dans sa CSS,
 // avec leurs mots-clés tirés des métadonnées (2 Mo, qu'on ne veut pas dans le bundle)
@@ -37,7 +41,8 @@ function iconesTabler() {
 export default defineConfig({
   plugins: [vue(), iconesTabler()],
   define: {
-    __SERVER__: JSON.stringify(conf.api_url || conf.public_url + '/api')
+    __SERVER__: JSON.stringify(conf.api_url || conf.public_url + '/api'),
+    __ECHANGE__: JSON.stringify(adresseEchange ? new URL(adresseEchange).origin : '')
   },
   resolve: {
     alias: {

@@ -121,6 +121,10 @@ ldap_base_path: "ou=Personnel,dc=exemple,dc=int"
 
 # Nom affiché sur le bouton.
 oidc_provider_name: "Échange"
+# Adresse d'Échange, pour insérer ses vidéos partagées dans les pages (lue au
+# build du front). Vide : le serveur d'oidc_discovery_url, ex.
+# "https://echange.exemple.fr"
+echange_url: ""
 # Document de découverte OpenID du Nextcloud, ex.
 # "https://echange.exemple.fr/index.php/.well-known/openid-configuration"
 oidc_discovery_url: ""

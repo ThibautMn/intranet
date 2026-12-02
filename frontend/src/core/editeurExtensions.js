@@ -220,3 +220,53 @@ export const Icone = Node.create({
     return ['i', { class: node.attrs.classe, 'aria-hidden': 'true' }]
   }
 })
+
+// HTML saisi tel quel (bouton « HTML ») : enregistré dans <div data-html>, son
+// intérieur n'est pas interprété par Tiptap, qui en supprimerait les balises
+// qu'il ne connaît pas. L'élément est créé dans un document inerte, qui ne
+// charge et n'exécute rien.
+function elementHtml (contenu) {
+  const element = document.implementation.createHTMLDocument('').createElement('div')
+  element.innerHTML = contenu
+  return element
+}
+
+// HTML tel que le navigateur le comprend (balises refermées…)
+export const htmlNormalise = (saisie) => elementHtml(saisie).innerHTML.trim()
+
+export const BlocHtml = Node.create({
+  name: 'blocHtml',
+  group: 'block',
+  atom: true,
+  draggable: true,
+
+  addAttributes () {
+    return {
+      contenu: { default: '', parseHTML: (element) => element.innerHTML, rendered: false }
+    }
+  },
+
+  parseHTML () {
+    // passe avant les règles qui liraient le <div>
+    return [{ tag: 'div[data-html]', priority: 100 }]
+  },
+
+  renderHTML ({ node }) {
+    const element = elementHtml(node.attrs.contenu)
+    element.setAttribute('data-html', '')
+    return element
+  },
+
+  // aperçu dans l'éditeur : le résultat est affiché, les clics sélectionnent
+  // le bloc entier (voir le style .bloc-html)
+  addNodeView () {
+    return ({ node }) => {
+      const dom = document.createElement('div')
+      dom.className = 'bloc-html'
+      const apercu = document.createElement('div')
+      apercu.innerHTML = node.attrs.contenu
+      dom.append(apercu)
+      return { dom }
+    }
+  }
+})
